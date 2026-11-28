@@ -780,26 +780,30 @@ _EMBEDDED_CATALOG: tuple[DocEntry, ...] = (
     # ------------------------------------------------------------------
     _entry(
         entry_id="studio_music_maker",
-        title="SID Music Maker (MOS 6581 Synth & Tracker)",
+        title="SID Music Maker & Multi-Track Composer (MOS 6581)",
         category="Creative Studio",
         domain="domain_4_creative_studio",
         summary=(
-            "3+ voice MOS 6581 SID-inspired polyphonic synthesizer with 24-bit phase accumulators, "
-            "Tri/Saw/Pulse/LFSR Noise, Hard Sync, Ring Mod, ADSR, Chamberlin SVF, and .WAV/.SIDZ/.IFF export."
+            "3-to-9 track MOS 6581 SID-inspired polyphonic synthesizer and step composer with "
+            "24-bit phase accumulators, Tri/Saw/Pulse/LFSR Noise, Hard Sync, Ring Mod, ADSR, "
+            "Chamberlin SVF, mute/solo, pattern playlists, and .WAV/.SIDZ/.IFF export."
         ),
         body=(
-            "Zoe's SID Music Maker honors Bob Yannes's MOS 6581 Sound Interface Device in pure Python stdlib.\n"
+            "Zoe's SID Music Maker honors Bob Yannes (MOS Technology 6581 SID, 1982) and C64 "
+            "tracker pioneers Rob Hubbard and Martin Galway in pure Python stdlib.\n"
             "1. Synthesis Architecture:\n"
             "   - 24-bit phase accumulators per voice with Triangle, Sawtooth, Variable-Width Pulse, and "
             "23-bit LFSR Noise waveforms.\n"
-            "   - Canonical 3-voice modulator routing (0<-2, 1<-0, 2<-1) supporting Hard Sync and Ring Modulation.\n"
+            "   - Modulator routing (0<-N-1, 1<-0, ...) supporting Hard Sync and Ring Modulation.\n"
             "   - Per-voice ADSR envelopes and resonant Chamberlin State Variable Filter (LP, BP, HP, NOTCH, OFF).\n"
-            "2. Sequencer & Export:\n"
-            "   - Pattern tracker with note_to_freq() / freq_to_sid_reg(), multi-sister collaborative voice tracks, "
-            "16-bit PCM .WAV rendering (render_wav_bytes), and EA IFF-85 FORM ZSID / .SIDZ score export.\n"
-            "3. Live OS Symbols: SIDEngine, SIDVoice, SIDFilter, note_to_freq."
+            "2. Multi-Track Sequencer & Export:\n"
+            "   - SIDEngine single-pattern tracker + MultiTrackSIDComposer / SIDSongProject supporting "
+            "3-9 sister-assigned SIDTrack channels, 8-32 steps per pattern, per-step {note, gate, accent}, "
+            "mute/solo, pattern order playlists, .WAV, .SIDZ, and EA IFF-85 FORM ZSID export, plus "
+            "oscilloscope & DFT spectrum rendering.\n"
+            "3. Live OS Symbols: SIDEngine, SIDVoice, SIDFilter, MultiTrackSIDComposer, SIDTrack, SIDSongProject, note_to_freq."
         ),
-        keywords=("studio", "music", "sid", "6581", "synth", "wav", "tracker", "adsr", "filter"),
+        keywords=("studio", "music", "sid", "6581", "synth", "wav", "tracker", "adsr", "filter", "multitrack"),
         sisters=("lumen", "tosi", "flora"),
         related_modules=("zoe_frontier_os.studio.music_maker",),
         tutorial_steps=(
@@ -816,6 +820,138 @@ _EMBEDDED_CATALOG: tuple[DocEntry, ...] = (
                 "Save a pattern score and verify IFF chunk structure.",
                 "studio_sid_iff",
                 "Verified IFF ZSID score bytes",
+            ),
+            _step(
+                2,
+                "Compose Multi-Track Sister Song & Render .WAV + Spectrum",
+                "Load a MultiTrackSIDComposer preset across sister tracks, verify mute/solo and pattern playlist compilation, and export .WAV + .SIDZ.",
+                "studio_sid_multitrack",
+                "Valid multi-track .WAV audio, .SIDZ bytes, and spectrum PNG",
+            ),
+        ),
+    ),
+    _entry(
+        entry_id="studio_kaleidoscope",
+        title="Deluxe Paint Kaleidoscope Symmetry Studio",
+        category="Creative Studio",
+        domain="domain_4_creative_studio",
+        summary=(
+            "Interactive N-fold (2-16) radial and dihedral mirror symmetry canvas with Bresenham "
+            "stroke interpolation, 16-color CLUT palette cycling, undo/redo, and raster/vector export."
+        ),
+        body=(
+            "Inspired by Dan Silva and Electronic Arts Deluxe Paint (1985, Commodore Amiga), "
+            "KaleidoscopeEngine brings real-time rotational/mirror painting and CLUT color cycling "
+            "to Zoe's Creative Studio in pure Python stdlib.\n"
+            "1. Dihedral Symmetry & Stroke Engine:\n"
+            "   - Supports 2..16 rotational sectors with optional mirror reflection (D_N symmetry).\n"
+            "   - Transforms floating-point stroke endpoints across all arms before integer Bresenham "
+            "rasterization and disk brush stamping (radius 1..16) for gap-free symmetric strokes.\n"
+            "2. Color Cycling, History & Export:\n"
+            "   - Non-destructive 16-color palette rotation (cycle_palette, render_cycle_frames), "
+            "snapshot undo/redo/clear, DrawingStudio layer promotion, and PNG / metafile / .IMG export.\n"
+            "3. Live OS Symbols: KaleidoscopeEngine, KaleidoscopeCanvas, KALEIDOSCOPE_PRESETS, KALEIDOSCOPE_PALETTES."
+        ),
+        keywords=("studio", "kaleidoscope", "deluxe paint", "symmetry", "mirror", "cycle", "pattern", "mandala"),
+        sisters=("gemma", "lumen", "flora"),
+        related_modules=("zoe_frontier_os.studio.kaleidoscope", "zoe_frontier_os.studio.drawing_studio"),
+        tutorial_steps=(
+            _step(
+                0,
+                "Paint 8-Fold Mirrored Mandala & Export PNG + .IMG",
+                "Apply symmetric strokes on KaleidoscopeEngine and verify PNG, .IMG, and metafile bytes.",
+                "studio_kaleidoscope_symmetry",
+                "Symmetric non-zero pixels and valid PNG/metafile/IMG outputs",
+            ),
+            _step(
+                1,
+                "Cycle CLUT Palette Registers & Verify Undo/Redo",
+                "Rotate active palette entries via cycle_palette() and confirm distinct animation frame digests plus undo/redo.",
+                "studio_kaleidoscope_cycle",
+                "Distinct cycled PNG digests and verified undo/redo state",
+            ),
+        ),
+    ),
+    _entry(
+        entry_id="studio_turtle_graphics",
+        title="Logo Turtle Graphics & Learnable Procedures",
+        category="Creative Studio",
+        domain="domain_4_creative_studio",
+        summary=(
+            "Pure-stdlib Logo interpreter with turtle motion/pen/arc commands, REPEAT/IFELSE, "
+            "learnable TO..END recursive procedures, built-in geometry lessons, and step bounds."
+        ),
+        body=(
+            "Honoring Seymour Papert, Wally Feurzeig, and Cynthia Solomon (Logo, 1967), "
+            "TurtleEngine implements a sandboxed recursive-descent Logo interpreter with zero eval/exec.\n"
+            "1. Turtle & Control Primitives:\n"
+            "   - Motion & pen: FD/BK/RT/LT/PU/PD/HOME/CS/CLEAN/SETXY/SETPOS/SETH/SETPC/SETPENSIZE/SETBG/ARC.\n"
+            "   - Control & scoping: REPEAT/REPCOUNT, IF, IFELSE, MAKE, LOCAL, LOCALMAKE, PRINT, STOP, "
+            "arithmetic & trigonometric reporters, and deterministic seeded RANDOM.\n"
+            "2. Learnable & Teachable Procedures:\n"
+            "   - TO <name> :params ... END registers procedure arity before body parsing so recursive "
+            "fractals (Koch snowflake, Sierpinski gasket, botanical trees) execute safely under max_steps & max_depth.\n"
+            "3. Live OS Symbols: TurtleEngine, TURTLE_LESSONS, TurtleSegment, TurtleArc."
+        ),
+        keywords=("studio", "logo", "turtle", "graphics", "geometry", "recursion", "procedure", "koch"),
+        sisters=("eliza", "sage", "gemma"),
+        related_modules=("zoe_frontier_os.studio.turtle_graphics",),
+        tutorial_steps=(
+            _step(
+                0,
+                "Teach TO HEX Procedure & Render PNG + Metafile",
+                "Define a parameterized TO HEX :size procedure, invoke it, and export PNG and metafile bytes.",
+                "studio_turtle_polygon",
+                "Learned HEX procedure, 6 segments, and valid PNG/metafile bytes",
+            ),
+            _step(
+                1,
+                "Run Recursive Fractal Lesson with Step Trace",
+                "Execute the built-in koch_snowflake lesson and verify bounded steps_used and non-empty trace.",
+                "studio_turtle_lesson",
+                "Completed fractal segments and bounded execution trace",
+            ),
+        ),
+    ),
+    _entry(
+        entry_id="studio_retro_langs",
+        title="1980s BASIC & Forth Sandboxed Interpreters",
+        category="Creative Studio",
+        domain="domain_4_creative_studio",
+        summary=(
+            "Pure-stdlib line-numbered 1980s BASIC (FOR/GOSUB/DIM/DATA/PLOT/LINE) and stack-based "
+            "Forth VM (: .. ;, DO..LOOP, BEGIN..UNTIL, VARIABLE) with zero eval/exec and step caps."
+        ),
+        body=(
+            "Honoring John G. Kemeny & Thomas E. Kurtz (Dartmouth BASIC, 1964) and Charles H. Moore "
+            "(Forth, 1970), retro_langs provides two authentic, sandboxed classic language VMs.\n"
+            "1. BasicInterpreter:\n"
+            "   - Line-numbered program store (LIST/NEW/CLEAR/RUN), PRINT (; and ,), LET, INPUT queue, "
+            "IF..THEN..ELSE, GOTO, GOSUB/RETURN, FOR..TO..STEP/NEXT, DIM 1D/2D arrays, DATA/READ/RESTORE, "
+            "math/string functions (1-based MID$), CLS/PLOT/LINE low-res graphics, and line-numbered errors.\n"
+            "2. ForthVM:\n"
+            "   - Data/return/loop stacks, : .. ; colon definitions, arithmetic/stack/comparison ops (-1/0), "
+            "IF..ELSE..THEN, DO..LOOP/+LOOP (I/J/LEAVE), BEGIN..UNTIL/WHILE..REPEAT, VARIABLE/CONSTANT/@/!/+!, "
+            "and WORDS dictionary inspection with strict max_steps & stack-depth guards.\n"
+            "3. Live OS Symbols: BasicInterpreter, ForthVM, BASIC_SAMPLES, FORTH_SAMPLES."
+        ),
+        keywords=("studio", "basic", "forth", "interpreter", "stack", "retro", "programming", "repl"),
+        sisters=("tosi", "mono", "eliza"),
+        related_modules=("zoe_frontier_os.studio.retro_langs",),
+        tutorial_steps=(
+            _step(
+                0,
+                "Run Line-Numbered BASIC Loop, DATA/READ & PLOT",
+                "Execute a BASIC program with FOR..NEXT, DATA/READ, and PLOT commands and inspect JSON-safe pixels.",
+                "studio_basic_run",
+                "Verified BASIC output lines, variables, and plotted pixels",
+            ),
+            _step(
+                1,
+                "Define & Execute Forth Colon Word with DO..LOOP",
+                "Compile : SQ DUP * ; and run a DO..LOOP over ForthVM.",
+                "studio_forth_eval",
+                "Verified Forth output, dictionary entry, and clean stack",
             ),
         ),
     ),

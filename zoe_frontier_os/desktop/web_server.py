@@ -142,6 +142,12 @@ class ZoeFrontierRequestHandler(BaseHTTPRequestHandler):
         # Quiet clean logging without ANSI escapes or tracebacks
         return
 
+    def handle(self) -> None:
+        try:
+            super().handle()
+        except (BrokenPipeError, ConnectionResetError):
+            self.close_connection = True
+
     def _send_bytes(
         self,
         status: int,
@@ -157,13 +163,24 @@ class ZoeFrontierRequestHandler(BaseHTTPRequestHandler):
         if close_conn:
             self.send_header("Connection", "close")
             self.close_connection = True
-        self.end_headers()
-        self.wfile.write(payload)
+        try:
+            self.end_headers()
+            self.wfile.write(payload)
+        except (BrokenPipeError, ConnectionResetError):
+            self.close_connection = True
 
     def _send_json(
         self, status: int, data: Any, *, close_conn: bool = False
     ) -> None:
-        raw = json.dumps(data, sort_keys=True).encode("utf-8")
+        try:
+            raw = json.dumps(data, sort_keys=True, allow_nan=False).encode("utf-8")
+        except (ValueError, TypeError, OverflowError) as exc:
+            status = HTTPStatus.INTERNAL_SERVER_ERROR
+            raw = json.dumps(
+                {"ok": False, "error": f"JSON serialization error: {exc}"},
+                sort_keys=True,
+                allow_nan=False,
+            ).encode("utf-8")
         self._send_bytes(
             status,
             "application/json; charset=utf-8",
@@ -373,7 +390,7 @@ class ZoeFrontierRequestHandler(BaseHTTPRequestHandler):
                         prompt, seats=seats, mode=mode, context=context
                     )
                     out_payload = res.to_dict()
-            except (ValueError, TypeError, KeyError) as exc:
+            except (ValueError, TypeError, KeyError, OverflowError) as exc:
                 self._send_json(
                     HTTPStatus.BAD_REQUEST,
                     {"ok": False, "error": str(exc)},
@@ -394,7 +411,7 @@ class ZoeFrontierRequestHandler(BaseHTTPRequestHandler):
                         payload.get("domain", ""),
                     )
                     out_petal = petal.to_dict()
-            except (ValueError, TypeError) as exc:
+            except (ValueError, TypeError, OverflowError) as exc:
                 self._send_json(
                     HTTPStatus.BAD_REQUEST,
                     {"ok": False, "error": str(exc)},
@@ -435,7 +452,7 @@ class ZoeFrontierRequestHandler(BaseHTTPRequestHandler):
                         )
                         return
                 self._send_json(HTTPStatus.OK, out_action)
-            except (ValueError, TypeError, KeyError) as exc:
+            except (ValueError, TypeError, KeyError, OverflowError) as exc:
                 self._send_json(
                     HTTPStatus.BAD_REQUEST,
                     {"ok": False, "error": str(exc)},
@@ -457,10 +474,16 @@ class ZoeFrontierRequestHandler(BaseHTTPRequestHandler):
             try:
                 with self.server.lock:
                     result = self.server.workbench.run_tool(tool, params)
-            except (ValueError, TypeError, KeyError) as exc:
+            except (ValueError, TypeError, KeyError, IndexError, OverflowError) as exc:
                 self._send_json(
                     HTTPStatus.BAD_REQUEST,
                     {"ok": False, "error": str(exc)},
+                )
+                return
+            except Exception as exc:
+                self._send_json(
+                    HTTPStatus.INTERNAL_SERVER_ERROR,
+                    {"ok": False, "error": f"Internal error: {exc}"},
                 )
                 return
             self._send_json(HTTPStatus.OK, result)

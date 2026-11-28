@@ -59,8 +59,11 @@ from zoe_frontier_os.science.petsc_core import (
 )
 from zoe_frontier_os.studio.drawing_studio import DrawingStudio
 from zoe_frontier_os.studio.flight_sim import FlightSim
-from zoe_frontier_os.studio.music_maker import SIDEngine
+from zoe_frontier_os.studio.kaleidoscope import KaleidoscopeEngine
+from zoe_frontier_os.studio.music_maker import MultiTrackSIDComposer, SIDEngine
 from zoe_frontier_os.studio.pc_revivals import PCRevivalsWorkbench
+from zoe_frontier_os.studio.retro_langs import BasicInterpreter, ForthVM
+from zoe_frontier_os.studio.turtle_graphics import TurtleEngine
 from zoe_frontier_os.teamwork.engine import TeamworkEngine
 from zoe_frontier_os.teamwork.seats import SeatRegistry
 
@@ -721,6 +724,128 @@ class DocsTeacher:
             return (
                 f"Saved SID score ({len(raw)}B)",
                 {"score_bytes": len(raw), "header": raw[:4].decode("ascii", errors="replace")},
+            )
+
+        if action == "studio_sid_multitrack":
+            comp = MultiTrackSIDComposer.from_preset("honeycomb_overture", sample_rate=22050)
+            wav = comp.render_wav_bytes(duration_sec=0.2)
+            sidz = comp.export_sidz()
+            spec_png = comp.render_spectrum_vdi(width=240, height=96, duration_sec=0.1).to_png_bytes()
+            return (
+                f"Rendered MultiTrackSIDComposer '{comp.title}' ({comp.num_tracks} tracks, {len(wav)}B WAV, {len(sidz)}B SIDZ)",
+                {
+                    "title": comp.title,
+                    "num_tracks": comp.num_tracks,
+                    "order": list(comp.order),
+                    "wav_bytes": len(wav),
+                    "sidz_bytes": len(sidz),
+                    "spectrum_png_bytes": len(spec_png),
+                },
+            )
+
+        if action == "studio_kaleidoscope_symmetry":
+            kal = KaleidoscopeEngine(width=96, height=96, sectors=8, mirror=True)
+            state = kal.apply_preset("mandala_8")
+            png = kal.to_png_bytes()
+            img = kal.export_img()
+            gem = kal.export_gem()
+            return (
+                f"Rendered 8-fold Deluxe Paint Kaleidoscope ({state['nonzero_pixels']} px, {len(png)}B PNG)",
+                {
+                    "sectors": state["sectors"],
+                    "mirror": state["mirror"],
+                    "nonzero_pixels": state["nonzero_pixels"],
+                    "png_bytes": len(png),
+                    "img_bytes": len(img),
+                    "gem_bytes": len(gem),
+                },
+            )
+
+        if action == "studio_kaleidoscope_cycle":
+            kal = KaleidoscopeEngine(width=64, height=64, sectors=6, mirror=True)
+            kal.stroke(32, 32, 54, 42, color=2, radius=2)
+            h1 = hashlib.sha256(kal.to_png_bytes()).hexdigest()[:12]
+            kal.cycle_palette(shift=3)
+            h2 = hashlib.sha256(kal.to_png_bytes()).hexdigest()[:12]
+            undone = kal.undo()
+            redone = kal.redo()
+            return (
+                f"Cycled kaleidoscope CLUT ({h1} -> {h2}) and verified undo/redo",
+                {
+                    "hash_before": h1,
+                    "hash_after": h2,
+                    "distinct_frames": h1 != h2,
+                    "undone": undone,
+                    "redone": redone,
+                },
+            )
+
+        if action == "studio_turtle_polygon":
+            tur = TurtleEngine(width=240, height=180)
+            res = tur.run("TO HEX :SIZE\n  REPEAT 6 [FD :SIZE RT 60]\nEND\nHEX 40")
+            png = tur.to_png_bytes()
+            gem = tur.export_gem()
+            return (
+                f"Taught Logo procedure HEX and drew {len(res['segments'])} segments ({len(png)}B PNG)",
+                {
+                    "ok": res["ok"],
+                    "procedures": res["procedures"],
+                    "segment_count": len(res["segments"]),
+                    "png_bytes": len(png),
+                    "gem_bytes": len(gem),
+                },
+            )
+
+        if action == "studio_turtle_lesson":
+            tur = TurtleEngine(width=240, height=180)
+            res = tur.run_lesson("koch_snowflake")
+            return (
+                f"Ran Logo lesson 'koch_snowflake' ({len(res['segments'])} segments, {res['steps_used']} steps)",
+                {
+                    "ok": res["ok"],
+                    "lesson_id": res["lesson_id"],
+                    "segment_count": len(res["segments"]),
+                    "steps_used": res["steps_used"],
+                    "trace_len": len(res["trace"]),
+                },
+            )
+
+        if action == "studio_basic_run":
+            bas = BasicInterpreter()
+            prog = (
+                "10 READ A, B\n"
+                "20 FOR I = A TO B\n"
+                "30 PLOT I * 10, 20 + I * 5, 3\n"
+                "40 NEXT I\n"
+                "50 PRINT \"SUM=\"; A + B\n"
+                "60 DATA 1, 4\n"
+                "70 END"
+            )
+            res = bas.run(prog)
+            png = bas.to_png_bytes()
+            return (
+                f"Executed 1980s BASIC ({res['steps_used']} steps, {res['pixels']['count']} plotted px)",
+                {
+                    "ok": res["ok"],
+                    "output": res["output"],
+                    "pixel_count": res["pixels"]["count"],
+                    "steps_used": res["steps_used"],
+                    "png_bytes": len(png),
+                },
+            )
+
+        if action == "studio_forth_eval":
+            vm = ForthVM()
+            res = vm.eval(": SQ DUP * ; 5 1 DO I SQ . LOOP")
+            return (
+                f"Evaluated Forth colon word & DO..LOOP ({res['steps_used']} steps, out={res['output'].strip()!r})",
+                {
+                    "ok": res["ok"],
+                    "output": res["output"],
+                    "stack": res["stack"],
+                    "dictionary": res["dictionary"],
+                    "steps_used": res["steps_used"],
+                },
             )
 
         if action == "studio_drawing_sprite":

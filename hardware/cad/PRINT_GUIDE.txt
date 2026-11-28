@@ -1,30 +1,100 @@
 ================================================================================
-  ZOE WORKSTATION V2 — 3D-PRINTABLE V0 HARDWARE PROTOTYPE KIT
-  6 Watertight Binary .STL Parts · 3 Parametric .SCAD Files · Interactive Viewer
+  ZOE WORKSTATION V2 — 3D-PRINTABLE HARDWARE PROTOTYPE KIT (PART 1 + PART 2)
+  11 Watertight Binary .STL Parts · 6 Parametric .SCAD Files · 3D Viewer
 ================================================================================
+
+SCALE & BUILD-PLATE ARCHITECTURE (1:2 BENCHTOP ENVELOPE + 1:1 INTERFACES)
+--------------------------------------------------------------------------------
+  Part 1 (01-06)      : 1:1 full mechanical functional scale.
+  Part 2 Hinges (10-11): 1:1 functional scale (7.0 mm ID flex barrel; 4x2 mm N52).
+  Part 2 Enclosure (07-09): 1:2 benchtop prototype chassis scale so the Center
+    Cradle (168.0 x 126.0 mm) and Wing Doors (83.0 x 126.0 x 11.4 mm) print flat
+    on standard 220-256 mm FDM beds with ZERO slicer scaling, while keeping ALL
+    Part 1 mating interfaces at 1:1 functional dimensions:
+      * Rear Twist-Lock Dock Pad  : 82.0 mm OD @ (0,0) (scalloped @ 45 deg) / 18.5 mm bore /
+                                    4x M4 through-bores @ 83.0 mm PCD (d=4.4 mm)
+      * Pen-Clicker Bezel Mount   : 2x M3 @ x=+/-16.5 mm (33.0 mm span, OD=7.6 mm,
+                                    open z=0..2.2 d=6.0 mm c'bore + z=2.2..22.8 mm d=3.4 mm);
+                                    42.8 mm clear ear span (x=+/-21.4) + 18.0 mm open channel
+      * Telescoping Mast Yoke     : 20.0 mm X / 17.6 mm Z D-flat (y=-63..-42.5, segs=64,
+                                    mid-band x=+/-10.0) + 3.6 mm X pin @ y=-51.0 mm
+      * Wing Hinge Mounting Cleats: 2x M3 d=2.7 mm self-tapping pilot @ y=+/-16.0 mm
+                                    (32.0 mm span, z=7.0..14.5 mm) + barrel relief
+      * 180 deg Bezel Magnet Lock : 2x 4.2x2.3 mm N52 pockets @ (+/-79.5, +28.0, z=0..2.3)
+      * Wing Hinge Assembly (10/11): Coaxial Z-split along Z_hinge=Y_cradle (0..18.8 stator
+                                    / flip Rotor 180 deg around X onto z=19.2..38.0,
+                                    0.3 mm rear detent magnet gap, 0..180 deg clear sweep)
+  Full 1:1 Reference Envelope (13.3" 16:10 Tri-Screen OLED = 286.5 x 179.0 mm):
+    Center Cradle = 328.0 x 252.0 mm; Wing Doors = 163.0 x 252.0 mm each.
+
+TWIST-LOCK & PEN-CLICKER / MAST MATING RECONCILIATION NOTES
+--------------------------------------------------------------------------------
+  1) Twist-Lock PCD: 01_biomimetic_twistlock.scad (line 30) defines mount_pcd =
+     70.0 mm, whereas 02_twistlock_receiver_female.stl places its 4x M4 ear
+     bosses at r = 41.5 mm (83.0 mm PCD @ 45 deg). 07 centers 02 at (0,0) matching
+     the 83.0 mm STL datum (y in [-41, +41]), clearing 03 by 2.0 mm and Mast by 1.5 mm.
+  2) Pen-Clicker Axis: 03_penclicker_barrel.stl sits upright along +Z_cradle at
+     (0.0, 55.0, z_off=10.8 mm, 0.3 mm above backplate z=10.5) inside the 42.8 mm
+     saddle cheeks (x=+/-21.4..+/-25.4), mounted onto 07's OD=7.6 mm M3 boss tops
+     (z=22.8 mm) via 2x M3 x 30 mm F-F hex standoffs + 2x M3 x 25 mm bottom screws
+     (ISO 7380 button-head d=5.7 mm, h<=1.65 mm or DIN 7984 low-profile SHCS
+     d=5.5 mm, h<=2.0 mm seated on flat z=2.2 mm inside d=6.0 mm front counterbore)
+     + 2x M3 x 12 mm top screws (through 03's 8.0 mm ears), driving twin 4 mm rods.
+  3) Mast D-Flat: 07 yoke bore is 20.0 mm (X) x 17.6 mm D-flat (Z, segs=64, depth 20.5 mm
+     at y=-63..-42.5, mid-band x=+/-10.0), matching 06 Stage-3 (19.6 x 17.2 mm) + X pin.
 
 RECOMMENDED FDM 3D-PRINT SETTINGS (0.4 mm Nozzle · PrusaSlicer / Bambu / Cura)
 --------------------------------------------------------------------------------
   Material        : PETG-CF, PA12 Nylon, or Tough PLA+ (Brass/Steel for V1 rotor)
-  Layer Height    : 0.16 mm (for crisp 45-deg cam teeth & 1.5 mm bayonet lead)
+  Layer Height    : 0.16 mm (0.20 mm acceptable for Center Cradle & Wing Doors)
   Perimeters/Walls: 4 walls (1.6 mm wall thickness) · 35% Gyroid infill
   Supports        : Tree supports touching buildplate ONLY on 02_twistlock_receiver
-  Clearance Built : 0.30-0.40 mm engineered into mating parts (no scaling needed)
+                    (all Part 2 STLs 07-11 are oriented face-down for 0 supports)
+  Clearance Built : 0.20-0.40 mm engineered into mating parts (no scaling needed)
 
-OFF-THE-SHELF BENCHTOP HARDWARE BOM (~$12)
+OFF-THE-SHELF HARDWARE BOM (PART 1 + PART 2)
 --------------------------------------------------------------------------------
-  - 1x Compression spring (10 mm OD x 30 mm free length, 0.8 mm wire) for Pen-Clicker
-  - 2x M3 x 12 mm socket-head cap screws (mount Pen-Clicker barrel to top bezel)
-  - 4x M4 x 12 mm flat-head screws (mount Female Twist-Lock dock to chassis)
-  - 2x M3 spring ball plungers (optional tactile detent click on Twist-Lock)
+  Part 1 (~$16):
+    - 1x Compression spring (10 mm OD x 30 mm free length, 0.8 mm wire) for Pen-Clicker
+    - 2x M3 x 30 mm F-F hex brass/nylon standoffs + 2x M3 x 25 mm bottom screws
+      (ISO 7380 button-head d=5.7 mm, h<=1.65 mm or DIN 7984 low-profile SHCS
+      d=5.5 mm, h<=2.0 mm; seats flat on z=2.2 mm through 20.6 mm boss into standoff)
+      + 2x M3 x 12 mm top screws (through 03's 8.0 mm ears into standoff)
+    - 4x M4 x 12 mm flat-head screws (mount Female Twist-Lock dock to Cradle)
+    - 2x M3 spring ball plungers (tactile detent click on Twist-Lock & Mast yoke)
+  Part 2 (~$18):
+    - 14x N52 Neodymium disc magnets (4 mm OD x 2 mm thick) for 0/15/25 deg rear
+      dual-track hinge detents (10x) and 180 deg closed bezel-pair lock on 07 & 08/09 (4x)
+    - 4x M3 x 12 mm SHCS (Stator-to-Cradle: seated at z=19.6 mm through 10/11
+      d=3.4 mm spine, stops at z=+7.6 mm inside 07's z=7.0..14.5 mm d=2.7 mm pilot
+      cleats; 7.0 mm engagement, >=2.4 mm clear of 14 mm barrel, zero -Z protrusion)
+    - 4x M3 x 6 mm DIN 7984 low-profile SHCS (d=5.5 mm, h<=2.0 mm, Z_c<=16.20 mm)
+      or ISO 7380 button-head (d=5.7 mm, h<=1.65 mm, Z_c<=15.85 mm) (Rotor-to-Door:
+      seated at z=14.2 mm through 10/11 d=3.4 mm spine, stops at z=+8.2 mm inside
+      08/09's z=6.8..10.0 mm d=2.7 mm pilot tabs; clears Stator r_in=18.8 mm Quadrant
+      Plate & |X_c|<=86.2 mm bridge web across 0..180 deg, zero -Z nuts needed).
+      Assembly order: Bolt Rotor to Door (08/09) before assembling hinge barrels,
+      or pivot hinge >= 25 deg to torque the -16.0 screw.
+      [Optional upgrade: 4x M3 brass heat-set inserts in 07 cleats]
+    - 2x 4 mm diameter stainless/brass latch rods (driven by Pen-Clicker into Door slots)
+    - 2x Hinge pivot pins / 7.0 mm ID flex-ribbon pass-through sleeves (<=6 mm FPC)
+    - 1x M5 x 35 mm mast hinge bolt + locknut (couples Stage-1 mast to weighted base)
 
-VERIFIED PART MANIFEST (ALL 6 PARTS WATERTIGHT · 0 OPEN EDGES)
+VERIFIED PART MANIFEST — PART 1 (01-06) & PART 2 (07-11) · 0 OPEN / 0 DEGENERATE
 --------------------------------------------------------------------------------
-  01_twistlock_puck_male.stl              73.1 x   73.1 x  17.0 mm  (37.58 cm3, 1884 tris)
-  02_twistlock_receiver_female.stl        82.0 x   82.0 x  14.5 mm  (47.10 cm3, 3004 tris)
-  03_penclicker_barrel.stl                42.0 x   24.0 x  56.0 mm  (13.33 cm3, 2520 tris)
-  04_penclicker_plunger_crown.stl         19.8 x   19.8 x  26.4 mm  ( 4.80 cm3, 1168 tris)
-  05_penclicker_indexing_rotor.stl        19.7 x   19.7 x  35.6 mm  ( 3.02 cm3, 1104 tris)
-  06_telescoping_mast_and_base.stl       140.0 x  143.8 x  72.0 mm  (144.42 cm3, 1620 tris)
+  [Part 1 · Core Mechanisms]
+  01_twistlock_puck_male.stl                73.1 x   73.1 x  17.0 mm  ( 37.58 cm3, 1884 tris, open=0, deg=0)
+  02_twistlock_receiver_female.stl          82.0 x   82.0 x  14.5 mm  ( 47.10 cm3, 3004 tris, open=0, deg=0)
+  03_penclicker_barrel.stl                  42.0 x   24.0 x  56.0 mm  ( 13.33 cm3, 2520 tris, open=0, deg=0)
+  04_penclicker_plunger_crown.stl           19.8 x   19.8 x  26.4 mm  (  4.80 cm3, 1168 tris, open=0, deg=0)
+  05_penclicker_indexing_rotor.stl          19.7 x   19.7 x  35.6 mm  (  3.02 cm3, 1104 tris, open=0, deg=0)
+  06_telescoping_mast_and_base.stl         140.0 x  143.8 x  72.0 mm  (144.42 cm3, 1620 tris, open=0, deg=0)
 
-Open viewer.html in any browser to spin and inspect every 3D part interactively.
+  [Part 2 · Tri-Screen Clamshell Enclosure]
+  07_center_oled_chassis_cradle.stl        168.0 x  126.0 x  31.1 mm  (197.93 cm3, 4472 tris, open=0, deg=0)
+  08_armored_wing_door_left.stl             83.0 x  126.0 x  11.4 mm  ( 84.76 cm3, 1048 tris, open=0, deg=0)
+  09_armored_wing_door_right.stl            83.0 x  126.0 x  11.4 mm  ( 84.76 cm3, 1048 tris, open=0, deg=0)
+  10_wing_hinge_15_25_detent_left.stl       85.6 x   64.0 x  38.0 mm  ( 13.44 cm3, 1956 tris, open=0, deg=0)
+  11_wing_hinge_15_25_detent_right.stl      85.6 x   64.0 x  38.0 mm  ( 13.44 cm3, 1956 tris, open=0, deg=0)
+
+Open viewer.html in any browser to inspect all 11 parts interactively in 3D.

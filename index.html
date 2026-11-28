@@ -1,0 +1,2189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<link rel="icon" href="data:,"/>
+<title>Zoe's Creative Intelligence Frontier OS &amp; Hardware Prototype Suite</title>
+<style>
+  :root {
+    --bg: #0b1120;
+    --panel: #152036;
+    --panel2: #0f172a;
+    --stage: #0e1626;
+    --border: #2b3d59;
+    --border-hover: #64748b;
+    --pink: #f35670;
+    --cyan: #38bdf8;
+    --gold: #f2c45c;
+    --gold-deep: #eab34b;
+    --mint: #34d399;
+    --violet: #7c3aed;
+    --text: #e2e8f0;
+    --heading: #f8fafc;
+    --muted: #94a3b8;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    max-width: 100%;
+  }
+
+  body {
+    margin: 0;
+    background:
+      radial-gradient(circle at 12% 0%, rgba(56, 189, 248, 0.08), transparent 36%),
+      radial-gradient(circle at 88% 8%, rgba(243, 86, 112, 0.09), transparent 34%),
+      var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    line-height: 1.55;
+    min-height: 100vh;
+    max-width: 100%;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--cyan);
+    outline-offset: 2px;
+  }
+
+  .skip-link {
+    position: absolute;
+    left: -9999px;
+    top: 8px;
+    z-index: 200;
+    background: var(--cyan);
+    color: var(--bg);
+    font-family: var(--mono);
+    font-weight: 700;
+    padding: 8px 14px;
+    border-radius: 6px;
+    text-decoration: none;
+  }
+
+  .skip-link:focus {
+    left: 12px;
+  }
+
+  a {
+    color: var(--cyan);
+    overflow-wrap: anywhere;
+  }
+
+  a:hover {
+    color: var(--gold);
+  }
+
+  code, pre, .mono {
+    font-family: var(--mono);
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    max-width: 100%;
+  }
+
+  /* Sticky Header */
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(21, 32, 54, 0.95);
+    backdrop-filter: blur(8px);
+    border-bottom: 2px solid var(--gold-deep);
+  }
+
+  .header-inner {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 10px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--heading);
+    text-decoration: none;
+    font-family: var(--mono);
+    font-weight: 700;
+    font-size: 0.92rem;
+    letter-spacing: 0.03em;
+    min-width: 0;
+  }
+
+  .brand-sub {
+    color: var(--gold);
+    font-weight: 600;
+    font-size: 0.78rem;
+  }
+
+  .nav-links {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .nav-links a {
+    color: var(--text);
+    text-decoration: none;
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    padding: 5px 9px;
+    border-radius: 5px;
+    border: 1px solid transparent;
+  }
+
+  .nav-links a:hover {
+    border-color: var(--border);
+    background: var(--panel2);
+    color: var(--cyan);
+  }
+
+  .btn-cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    background: var(--pink);
+    color: var(--bg) !important;
+    border: 1px solid rgba(255, 255, 255, 0.16) !important;
+    font-family: var(--mono);
+    font-weight: 700;
+    font-size: 0.8rem;
+    padding: 7px 13px;
+    border-radius: 6px;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .btn-cta:hover {
+    background: #fb7185;
+    color: var(--bg) !important;
+  }
+
+  /* Layout Container */
+  .container {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 24px 20px 56px;
+  }
+
+  section {
+    margin-bottom: 42px;
+    scroll-margin-top: 76px;
+  }
+
+  .section-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 16px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .section-kicker {
+    font-family: var(--mono);
+    font-size: 0.74rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--gold);
+    margin: 0 0 4px;
+  }
+
+  h2 {
+    margin: 0;
+    font-family: var(--mono);
+    font-size: 1.32rem;
+    color: var(--heading);
+    line-height: 1.25;
+  }
+
+  .section-note {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.9rem;
+    max-width: 62ch;
+  }
+
+  /* Hero Showcase */
+  .hero {
+    background: linear-gradient(155deg, rgba(21, 32, 54, 0.96), rgba(14, 22, 38, 0.98));
+    border: 1px solid var(--border);
+    border-top: 3px solid var(--pink);
+    border-radius: 10px;
+    padding: 24px;
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    gap: 24px;
+    align-items: center;
+  }
+
+  .hero-copy, .hero-media {
+    min-width: 0;
+  }
+
+  .hero-badge-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    color: var(--cyan);
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  .pill.mint { color: var(--mint); border-color: rgba(52, 211, 153, 0.4); }
+  .pill.gold { color: var(--gold); border-color: rgba(242, 196, 92, 0.4); }
+  .pill.pink { color: var(--pink); border-color: rgba(243, 86, 112, 0.45); }
+
+  h1 {
+    margin: 0 0 12px;
+    font-family: var(--mono);
+    font-size: clamp(1.38rem, 2.7vw, 2.08rem);
+    line-height: 1.2;
+    color: var(--heading);
+  }
+
+  .hero-lead {
+    margin: 0 0 16px;
+    color: var(--text);
+    font-size: 0.98rem;
+  }
+
+  .invariants-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0 0 18px;
+    padding: 10px 12px;
+    background: var(--stage);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+  }
+
+  .inv-chip {
+    font-family: var(--mono);
+    font-size: 0.76rem;
+    color: var(--mint);
+    background: rgba(52, 211, 153, 0.08);
+    border: 1px solid rgba(52, 211, 153, 0.35);
+    padding: 3px 8px;
+    border-radius: 4px;
+  }
+
+  .cta-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    font-family: var(--mono);
+    font-size: 0.84rem;
+    font-weight: 700;
+    padding: 9px 15px;
+    border-radius: 6px;
+    text-decoration: none;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+    max-width: 100%;
+    text-align: center;
+  }
+
+  .btn-primary {
+    background: var(--cyan);
+    color: var(--bg);
+  }
+
+  .btn-primary:hover {
+    background: #7dd3fc;
+    color: var(--bg);
+  }
+
+  .btn-secondary {
+    background: var(--panel2);
+    color: var(--gold);
+    border-color: var(--gold-deep);
+  }
+
+  .btn-secondary:hover {
+    background: #17253f;
+    color: var(--heading);
+  }
+
+  .btn-ghost {
+    background: var(--panel2);
+    color: var(--text);
+    border-color: var(--border);
+  }
+
+  .btn-ghost:hover {
+    border-color: var(--cyan);
+    color: var(--cyan);
+  }
+
+  .media-card {
+    background: var(--stage);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+  }
+
+  .media-card video {
+    width: 100%;
+    height: auto;
+    display: block;
+    border-radius: 6px;
+    background: #050914;
+    border: 1px solid var(--border);
+  }
+
+  .media-links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 10px;
+    font-family: var(--mono);
+    font-size: 0.76rem;
+  }
+
+  /* Blueprint Preview & Lightbox Trigger */
+  .blueprint-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.65fr);
+    gap: 18px;
+    margin-bottom: 18px;
+  }
+
+  .blueprint-figure {
+    margin: 0;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+    min-width: 0;
+  }
+
+  .blueprint-trigger {
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--stage);
+    cursor: zoom-in;
+    overflow: hidden;
+  }
+
+  .blueprint-trigger:hover {
+    border-color: var(--cyan);
+  }
+
+  .blueprint-trigger img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .blueprint-figure figcaption {
+    margin-top: 10px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+
+  .cad-actions-panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 14px;
+    min-width: 0;
+  }
+
+  .cad-actions-panel h3 {
+    margin: 0 0 6px;
+    font-family: var(--mono);
+    font-size: 1rem;
+    color: var(--gold);
+  }
+
+  .cad-stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .stat-box {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 10px;
+    min-width: 0;
+  }
+
+  .stat-box strong {
+    display: block;
+    font-family: var(--mono);
+    font-size: 0.98rem;
+    color: var(--heading);
+  }
+
+  .stat-box span {
+    font-size: 0.74rem;
+    color: var(--muted);
+  }
+
+  .doc-link-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  /* Filter Toolbar */
+  .filter-bar {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+    margin-bottom: 16px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .filter-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+
+  .filter-btn {
+    background: var(--panel2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 6px 11px;
+    font-family: var(--mono);
+    font-size: 0.77rem;
+    cursor: pointer;
+  }
+
+  .filter-btn:hover {
+    border-color: var(--border-hover);
+  }
+
+  .filter-btn.active {
+    background: #172a45;
+    border-color: var(--cyan);
+    color: var(--cyan);
+    font-weight: 700;
+  }
+
+  .search-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1 1 240px;
+    max-width: 360px;
+    min-width: 0;
+  }
+
+  .search-input {
+    width: 100%;
+    min-width: 0;
+    background: var(--panel2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 7px 10px;
+    font-family: var(--mono);
+    font-size: 0.8rem;
+  }
+
+  .search-input::placeholder {
+    color: var(--muted);
+  }
+
+  .shortcut-hint {
+    width: 100%;
+    font-family: var(--mono);
+    font-size: 0.73rem;
+    color: var(--muted);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  kbd {
+    display: inline-block;
+    padding: 1px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border-hover);
+    background: var(--panel2);
+    color: var(--gold);
+    font-family: var(--mono);
+    font-size: 0.72rem;
+  }
+
+  /* Parts Grid */
+  .parts-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
+    gap: 14px;
+  }
+
+  .part-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .part-card.is-hidden {
+    display: none;
+  }
+
+  .cad-empty-state {
+    grid-column: 1 / -1;
+    background: var(--panel);
+    border: 1px dashed var(--border-hover);
+    border-radius: 8px;
+    padding: 24px 18px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .cad-empty-state[hidden] {
+    display: none;
+  }
+
+  .cad-empty-title {
+    margin: 0;
+    font-family: var(--mono);
+    font-size: 0.96rem;
+    font-weight: 700;
+    color: var(--heading);
+    overflow-wrap: anywhere;
+  }
+
+  .cad-empty-desc {
+    margin: 0;
+    font-size: 0.86rem;
+    color: var(--muted);
+    max-width: 54ch;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+
+  .part-card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .part-title {
+    margin: 0;
+    font-family: var(--mono);
+    font-size: 0.92rem;
+    color: var(--heading);
+    overflow-wrap: anywhere;
+  }
+
+  .tag {
+    font-family: var(--mono);
+    font-size: 0.69rem;
+    padding: 2px 7px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    background: var(--panel2);
+    color: var(--cyan);
+    white-space: nowrap;
+  }
+
+  .tag.mint { color: var(--mint); border-color: rgba(52, 211, 153, 0.4); }
+  .tag.gold { color: var(--gold); border-color: rgba(242, 196, 92, 0.45); }
+  .tag.pink { color: var(--pink); border-color: rgba(243, 86, 112, 0.45); }
+
+  .part-file {
+    font-family: var(--mono);
+    font-size: 0.74rem;
+    color: var(--muted);
+    overflow-wrap: anywhere;
+  }
+
+  .part-specs {
+    margin: 0;
+    padding: 8px 10px;
+    list-style: none;
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-family: var(--mono);
+    font-size: 0.74rem;
+    display: grid;
+    gap: 4px;
+  }
+
+  .part-specs li {
+    color: var(--text);
+    overflow-wrap: anywhere;
+  }
+
+  .part-specs span {
+    color: var(--muted);
+  }
+
+  .part-notes {
+    margin: 0;
+    font-size: 0.82rem;
+    color: var(--muted);
+    overflow-wrap: anywhere;
+  }
+
+  .part-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-top: 6px;
+    border-top: 1px solid var(--border);
+  }
+
+  .dl-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--mono);
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: var(--mint);
+    text-decoration: none;
+    border: 1px solid rgba(52, 211, 153, 0.55);
+    background: rgba(52, 211, 153, 0.08);
+    padding: 5px 10px;
+    border-radius: 5px;
+  }
+
+  .dl-link:hover {
+    background: var(--mint);
+    color: var(--bg);
+  }
+
+  /* Two-Column Panels (Decks, Studio, Quickstart) */
+  .two-col {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 18px;
+    min-width: 0;
+  }
+
+  .card h3 {
+    margin: 0 0 8px;
+    font-family: var(--mono);
+    font-size: 1.04rem;
+    color: var(--heading);
+  }
+
+  .card p {
+    margin: 0 0 12px;
+    font-size: 0.9rem;
+    color: var(--text);
+  }
+
+  details.slide-outline {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 9px 12px;
+    margin: 12px 0;
+  }
+
+  details.slide-outline summary {
+    cursor: pointer;
+    font-family: var(--mono);
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--cyan);
+  }
+
+  .slide-list {
+    margin: 10px 0 2px;
+    padding-left: 20px;
+    font-family: var(--mono);
+    font-size: 0.76rem;
+    color: var(--text);
+    display: grid;
+    gap: 4px;
+  }
+
+  /* Honeycomb Mesh Card */
+  .honeycomb-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 18px;
+    margin-bottom: 18px;
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+    gap: 18px;
+    align-items: center;
+  }
+
+  .honeycomb-svg-wrap {
+    background: var(--stage);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px;
+    min-width: 0;
+  }
+
+  .honeycomb-svg-wrap svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .studio-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+
+  .studio-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--cyan);
+    border-radius: 8px;
+    padding: 16px;
+    min-width: 0;
+  }
+
+  .studio-card.pink { border-left-color: var(--pink); }
+  .studio-card.gold { border-left-color: var(--gold); }
+  .studio-card.mint { border-left-color: var(--mint); }
+  .studio-card.violet { border-left-color: var(--violet); }
+
+  .studio-card h3 {
+    margin: 0 0 6px;
+    font-family: var(--mono);
+    font-size: 1rem;
+    color: var(--heading);
+  }
+
+  .studio-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+
+  .subsystems-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+    gap: 12px;
+  }
+
+  .mini-card {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 13px;
+    min-width: 0;
+  }
+
+  .mini-card h4 {
+    margin: 0 0 5px;
+    font-family: var(--mono);
+    font-size: 0.88rem;
+    color: var(--gold);
+  }
+
+  .mini-card p {
+    margin: 0;
+    font-size: 0.83rem;
+    color: var(--muted);
+  }
+
+  /* Quick-Launch Commands */
+  .cmd-list {
+    display: grid;
+    gap: 10px;
+  }
+
+  .cmd-row {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px;
+    align-items: center;
+  }
+
+  .cmd-label {
+    font-family: var(--mono);
+    font-size: 0.74rem;
+    color: var(--gold);
+    margin-bottom: 4px;
+  }
+
+  .cmd-code {
+    margin: 0;
+    font-family: var(--mono);
+    font-size: 0.81rem;
+    color: var(--heading);
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 8px 10px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .copy-btn {
+    background: var(--panel2);
+    color: var(--cyan);
+    border: 1px solid var(--cyan);
+    border-radius: 5px;
+    padding: 7px 12px;
+    font-family: var(--mono);
+    font-size: 0.76rem;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .copy-btn:hover {
+    background: var(--cyan);
+    color: var(--bg);
+  }
+
+  .copy-btn.copied {
+    border-color: var(--mint);
+    background: var(--mint);
+    color: var(--bg);
+  }
+
+  .repo-files-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+
+  .status-live {
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    color: var(--mint);
+    min-height: 1.2em;
+    margin-top: 8px;
+  }
+
+  /* Credits & Footer */
+  .credits-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .credit-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px;
+    min-width: 0;
+  }
+
+  .credit-card h3 {
+    margin: 0 0 6px;
+    font-family: var(--mono);
+    font-size: 0.9rem;
+    color: var(--gold);
+  }
+
+  .credit-card p {
+    margin: 0;
+    font-size: 0.84rem;
+    color: var(--text);
+  }
+
+  footer.site-footer {
+    border-top: 1px solid var(--border);
+    padding-top: 18px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+
+  .footer-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+  }
+
+  /* Lightbox Modal */
+  .lightbox {
+    position: fixed;
+    inset: 0;
+    z-index: 300;
+    background: rgba(5, 9, 20, 0.92);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+  }
+
+  .lightbox.open {
+    display: flex;
+  }
+
+  .lightbox-dialog {
+    background: var(--panel);
+    border: 1px solid var(--cyan);
+    border-radius: 10px;
+    max-width: min(1160px, 100%);
+    max-height: 92vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .lightbox-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    font-family: var(--mono);
+    font-size: 0.82rem;
+    color: var(--heading);
+  }
+
+  .lightbox-close {
+    background: var(--panel2);
+    color: var(--text);
+    border: 1px solid var(--border-hover);
+    border-radius: 5px;
+    padding: 5px 11px;
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    cursor: pointer;
+  }
+
+  .lightbox-close:hover {
+    border-color: var(--pink);
+    color: var(--pink);
+  }
+
+  .lightbox-body {
+    padding: 12px;
+    overflow: auto;
+    background: var(--stage);
+  }
+
+  .lightbox-body img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin: 0 auto;
+    border-radius: 4px;
+  }
+
+  /* Responsive Breakpoints */
+  @media (max-width: 960px) {
+    .hero,
+    .blueprint-grid,
+    .honeycomb-card,
+    .two-col,
+    .studio-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @media (max-width: 600px) {
+    .header-inner {
+      padding: 10px 12px;
+    }
+
+    .container {
+      padding: 16px 12px 42px;
+    }
+
+    .hero {
+      padding: 16px;
+    }
+
+    .cmd-row {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .copy-btn {
+      justify-self: start;
+    }
+
+    .cad-stats {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>
+</head>
+<body>
+<a class="skip-link" href="#showcase">Skip to main content</a>
+
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand" href="#showcase">
+      <svg width="28" height="28" viewBox="0 0 36 36" aria-hidden="true">
+        <polygon points="34,18 26,31.8 10,31.8 2,18 10,4.2 26,4.2" fill="#152036" stroke="#eab34b" stroke-width="2.2"/>
+        <polygon points="26,18 22,24.9 14,24.9 10,18 14,11.1 22,11.1" fill="#f35670" fill-opacity="0.25" stroke="#f35670" stroke-width="1.6"/>
+        <circle cx="18" cy="18" r="3" fill="#38bdf8"/>
+      </svg>
+      <span>ZOE FRONTIER OS <span class="brand-sub">v0.1.0</span></span>
+    </a>
+
+    <nav class="nav-links" aria-label="Primary sections">
+      <a href="#showcase">Showcase</a>
+      <a href="#cad-kit">CAD Kit</a>
+      <a href="#presentations">Decks</a>
+      <a href="#creative-studio">Creative Studio</a>
+      <a href="#quickstart">Quickstart</a>
+      <a href="#credits">Credits</a>
+      <a class="btn-cta" href="hardware/cad/viewer.html">Launch 3D CAD Viewer</a>
+    </nav>
+  </div>
+</header>
+
+<main class="container">
+  <!-- 1. HERO & OS WELCOME SHOWCASE -->
+  <section id="showcase" aria-labelledby="hero-title">
+    <div class="hero">
+      <div class="hero-copy">
+        <div class="hero-badge-row">
+          <span class="pill mint">100% Pure Python Stdlib</span>
+          <span class="pill gold">Zero Markdown Files</span>
+          <span class="pill">11 Watertight .STL Parts</span>
+          <span class="pill pink">12-Tab Creative Workbench</span>
+        </div>
+        <h1 id="hero-title">Zoe's Creative Intelligence Frontier OS &amp; Hardware Prototype Suite</h1>
+        <p class="hero-lead">
+          An offline-first personal computer frontier built from scratch in pure Python stdlib by Nicholas Michael Kloster: uniting a Digital Research GEM-inspired kernel, 9-sister Honeycomb routing, four classic PC-era creative studios, and a 3D-printable Tri-Screen Folding Workstation CAD kit.
+        </p>
+        <div class="invariants-strip" aria-label="Epistemic Invariants">
+          <span class="inv-chip">executed=False</span>
+          <span class="inv-chip">sentience_claimed=False</span>
+          <span class="inv-chip">tokens_used=0</span>
+        </div>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="hardware/cad/viewer.html">Launch 3D CAD Viewer</a>
+          <a class="btn btn-secondary" href="#quickstart">Quick-Launch Commands</a>
+          <a class="btn btn-ghost" href="https://github.com/Nicholas-Michael-Kloster/zoe-frontier-os">GitHub Repository</a>
+        </div>
+      </div>
+
+      <div class="hero-media">
+        <div class="media-card">
+          <video controls preload="none" poster="zoe_frontier_os/desktop/media/zoe_welcome_poster.jpg">
+            <source src="zoe_frontier_os/desktop/media/zoe_welcome_720p.mp4" type="video/mp4"/>
+            Your browser does not support inline HTML5 MP4 video. Use the direct video link below.
+          </video>
+          <div class="media-links">
+            <a href="zoe_frontier_os/desktop/media/zoe_welcome_poster.jpg">Welcome Poster (1600×900 JPG)</a>
+            <a href="zoe_frontier_os/desktop/media/zoe_welcome_720p.mp4" download>Download Greeting (720p MP4 · 1.98 MB)</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. UNIFIED HARDWARE CAD KIT GALLERY & BLUEPRINT PREVIEW -->
+  <section id="cad-kit" aria-labelledby="cad-heading">
+    <div class="section-head">
+      <div>
+        <p class="section-kicker">Track 1 · Hardware Prototype Suite (Parts 1 &amp; 2)</p>
+        <h2 id="cad-heading">3D-Printable CAD Kit Gallery &amp; Blueprint Sheet</h2>
+      </div>
+      <p class="section-note">
+        11 watertight binary .STL meshes (0 open edges, 0 non-manifold edges) paired with 6 parametric OpenSCAD sources. Part 1 mechanisms &amp; Part 2 wing hinges print at 1:1; clamshell cradle &amp; wing doors print at 1:2 benchtop envelope with full 1:1 mounting interfaces.
+      </p>
+    </div>
+
+    <div class="blueprint-grid">
+      <figure class="blueprint-figure">
+        <button type="button" class="blueprint-trigger" id="blueprintBtn" aria-label="Zoom CAD Kit 11-Part Preview Blueprint">
+          <img src="hardware/cad/cad_kit_preview.png" alt="Zoe Workstation CAD Kit 11-Part Preview"/>
+        </button>
+        <figcaption>
+          <span>2280 × 1368 Blueprint Preview · Click image or press <kbd>Z</kbd> to inspect full size</span>
+          <a href="hardware/cad/cad_kit_preview.png" download>Download Blueprint PNG</a>
+        </figcaption>
+      </figure>
+
+      <aside class="cad-actions-panel" aria-label="CAD Kit Summary and Documents">
+        <div>
+          <h3>Verified Kit Metrics</h3>
+          <div class="cad-stats">
+            <div class="stat-box"><strong>11 .STL</strong><span>Watertight (0 open edges)</span></div>
+            <div class="stat-box"><strong>6 .SCAD</strong><span>Parametric sources</span></div>
+            <div class="stat-box"><strong>21,780</strong><span>Total triangles</span></div>
+            <div class="stat-box"><strong>644.58 cm³</strong><span>Total solid volume</span></div>
+          </div>
+        </div>
+
+        <div class="doc-link-stack">
+          <a class="btn btn-primary" href="hardware/cad/viewer.html">Open Interactive 3D STL Viewer</a>
+          <a class="btn btn-secondary" href="hardware/cad/PRINT_GUIDE.txt">Read Print &amp; BOM Guide (PRINT_GUIDE.txt)</a>
+          <a class="btn btn-ghost" href="hardware/cad/manifest.json">Inspect Geometry Manifest (manifest.json)</a>
+        </div>
+      </aside>
+    </div>
+
+    <div class="filter-bar" role="region" aria-label="CAD Asset Filters">
+      <div class="filter-buttons" role="group" aria-label="Filter CAD parts by category">
+        <button type="button" class="filter-btn active" data-filter="all" aria-pressed="true">All (17)</button>
+        <button type="button" class="filter-btn" data-filter="part1" aria-pressed="false">Part 1 · Mechanisms (6 STLs)</button>
+        <button type="button" class="filter-btn" data-filter="part2" aria-pressed="false">Part 2 · Clamshell (5 STLs)</button>
+        <button type="button" class="filter-btn" data-filter="scad" aria-pressed="false">Parametric .SCAD (6)</button>
+      </div>
+      <div class="search-wrap">
+        <input id="cadSearch" class="search-input" type="search" aria-label="Search CAD files" placeholder="Search parts, mm, hinge, twistlock..."/>
+      </div>
+      <div class="shortcut-hint">
+        <span>Shortcuts: <kbd>1</kbd>–<kbd>4</kbd> filter · <kbd>/</kbd> search · <kbd>Z</kbd> zoom blueprint · <kbd>Esc</kbd> close</span>
+        <span id="cadCountLabel">Showing 17 of 17 CAD assets</span>
+      </div>
+    </div>
+
+    <div class="parts-grid" id="cadGrid">
+      <!-- Part 1 STLs (01..06) -->
+      <article class="part-card" data-category="part1" data-search="01 twistlock puck male bayonet helical 73.1 17.0 1884 01_biomimetic_twistlock">
+        <div>
+          <div class="part-card-top">
+            <h3 class="part-title">01 · Biomimetic Twist-Lock (Male Puck)</h3>
+            <span class="tag">Part 1 · STL</span>
+          </div>
+          <div class="part-file">hardware/cad/stl/01_twistlock_puck_male.stl</div>
+        </div>
+        <ul class="part-specs">
+          <li><span>Dims:</span> 73.1 × 73.1 × 17.0 mm · 1:1 functional</li>
+          <li><span>Mesh:</span> 1,884 tris · 37.58 cm³ · 94,284 B</li>
+          <li><span>Status:</span> watertight: 0 open edges</li>
+        </ul>
+        <p class="part-notes">72 mm OD bayonet flange + 3 helical lugs; 18 mm coaxial cable bore.</p>
+        <div class="part-foot">
+          <span class="tag mint">watertight: 0 open edges</span>
+          <a class="dl-link" href="hardware/cad/stl/01_twistlock_puck_male.stl" download>Download .STL</a>
+        </div>
+      </article>
+
+      <article class="part-card" data-category="part1" data-search="02 twistlock receiver female dock 82.0 14.5 3004 83.0 m4 01_biomimetic_twistlock">
+        <div>
+          <div class="part-card-top">
+            <h3 class="part-title">02 · Biomimetic Twist-Lock (Female Dock)</h3>
+            <span class="tag">Part 1 · STL</span>
+          </div>
+          <div class="part-file">hardware/cad/stl/02_twistlock_receiver_female.stl</div>
+        </div>
+        <ul class="part-specs">
+          <li><span>Dims:</span> 82.0 × 82.0 × 14.5 mm · 1:1 functional</li>
+          <li><span>Mesh:</span> 3,004 tris · 47.10 cm³ · 150,284 B</li>
+          <li><span>Status:</span> watertight: 0 open edges</li>
+        </ul>
+        <p class="part-notes">82 mm OD receiver; 4× M4 ear bosses at 83.0 mm PCD (r=41.5 mm @ 45°).</p>
+        <div class="part-foot">
+          <span class="tag mint">watertight: 0 open edges</span>
+          <a class="dl-link" href="hardware/cad/stl/02_twistlock_receiver_female.stl" download>Download .STL</a>
+        </div>
+      </article>
+
+      <article class="part-card" data-category="part1" data-search="03 penclicker barrel slotted 42.0 24.0 56.0 2520 m3 02_penclicker_thrust_cam">
+        <div>
+          <div class="part-card-top">
+            <h3 class="part-title">03 · Pen-Clicker Slotted Barrel</h3>
+            <span class="tag">Part 1 · STL</span>
+          </div>
+          <div class="part-file">hardware/cad/stl/03_penclicker_barrel.stl</div>
+        </div>
+        <ul class="part-specs">
+          <li><span>Dims:</span> 42.0 × 24.0 × 56.0 mm · 1:1 functional</li>
+          <li><span>Mesh:</span> 2,520 tris · 13.33 cm³ · 126,084 B</li>
+          <li><span>Status:</span> watertight: 0 open edges</li>
+        </ul>
+        <p class="part-notes">24 mm OD; twin M3 ears at 33.0 mm span; 8.4 mm bottom latch-rod pass-through bore.</p>
+        <div class="part-foot">
+          <span class="tag mint">watertight: 0 open edges</span>
+          <a class="dl-link" href="hardware/cad/stl/03_penclicker_barrel.stl" download>Download .STL</a>
+        </div>
+      </article>
+
+      <article class="part-card" data-category="part1" data-search="04 penclicker plunger crown sawtooth 19.8 26.45 1168 02_penclicker_thrust_cam">
+        <div>
+          <div class="part-card-top">
+            <h3 class="part-title">04 · Pen-Clicker Plunger Crown</h3>
+            <span class="tag">Part 1 · STL</span>
+          </div>
+          <div class="part-file">hardware/cad/stl/04_penclicker_plunger_crown.stl</div>
+        </div>
+        <ul class="part-specs">
+          <li><span>Dims:</span> 19.8 × 19.8 × 26.45 mm · 1:1 functional</li>
+          <li><span>Mesh:</span> 1,168 tris · 4.80 cm³ · 58,484 B</li>
+          <li><span>Status:</span> watertight: 0 open edges</li>
+        </ul>
+        <p class="part-notes">4-tooth 45° sawtooth thrust driver riding deep barrel guide flutes.</p>
+        <div class="part-foot">
+          <span class="tag mint">watertight: 0 open edges</span>
+          <a class="dl-link" href="hardware/cad/stl/04_penclicker_plunger_crown.stl" download>Download .STL</a>
+        </div>
+      </article>
+
+      <article class="part-card" data-category="part1" data-search="05 penclicker indexing rotor cam 19.7 35.6 1104 02_penclicker_thrust_cam">
+        <div>
+          <div class="part-card-top">
+            <h3 class="part-title">05 · Pen-Clicker Indexing Rotor Cam</h3>
+            <span class="tag">Part 1 · STL</span>
+          </div>
+          <div class="part-file">hardware/cad/stl/05_penclicker_indexing_rotor.stl</div>
+        </div>
+        <ul class="part-specs">
+          <li><span>Dims:</span> 19.7 × 19.7 × 35.6 mm · 1:1 functional</li>
+          <li><span>Mesh:</span> 1,104 tris · 3.02 cm³ · 55,284 B</li>
+          <li><span>Status:</span> watertight: 0 open edges</li>
+        </ul>
+        <p class="part-notes">45°/click rotary indexing cam with 7.4 mm guide stem inside return spring.</p>
+        <div class="part-foot">
+          <span class="tag mint">watertight: 0 open edges</span>
+          <a class="dl-link" href="hardware/cad/stl/05_penclicker_indexing_rotor.stl" download>Download .STL</a>
+        </div>
+      </article>
+
+      <article class="part-card" data-category="part1" data-search="06 telescoping mast base nest d-flat 140.0 143.8 72.0 1620 03_telescoping_stand_v0">
+        <div>
+          <div class="part-card-top">
+            <h3 class="part-title">06 · 3-Stage Telescoping Mast &amp; Base Nest</h3>
+            <span class="tag">Part 1 · STL</span>
+          </div>
+          <div class="part-file">hardware/cad/stl/06_telescoping_mast_and_base.stl</div>
+        </div>
+        <ul class="part-specs">
+          <li><span>Dims:</span> 140.0 × 143.8 × 72.0 mm · 1:1 functional</li>
+          <li><span>Mesh:</span> 1,620 tris · 144.42 cm³ · 81,084 B</li>
+          <li><span>Status:</span> watertight: 0 open edges</li>
+        </ul>
+        <p class="part-notes">Stage-3 anti-rotation D-flat mast (19.6 mm OD / 17.2 mm flat) + 40 mm base nest channel.</p>
+        <div class="part-foot">
+          <span class="tag mint">watertight: 0 open edges</span>
+          <a class="dl-link" href="hardware/cad/stl/06_telescoping_mast_and_base.stl" download>Download .STL</a>
+        </div>
+      </article>
+
+      <!-- Part 2 STLs (07..11) -->
+      <article class="part-card" data-category="part2" data-search="07 center oled chassis cradle clamshell 168.0 126.0 31.1 328 252 4472 04_center_oled_cradle">
+        <div>
+          <div class="part-card-top">
+            <h3 class="part-title">07 · Center OLED Chassis Cradle</h3>
+            <span class="tag gold">Part 2 · STL</span>
+          </div>
+          <div class="part-file">hardware/cad/stl/07_center_oled_chassis_cradle.stl</div>
+        </div>
+        <ul class="part-specs">
+          <li><span>Dims:</span> 168.0 × 126.0 × 31.1 mm (1:2 env · 328×252 mm 1:1 ref)</li>
+          <li><span>Mesh:</span> 4,472 tris · 197.93 cm³ · 223,684 B</li>
+          <li><span>Scale:</span> 1:2 benchtop envelope / 1:1 interfaces</li>
+        </ul>
+        <p class="part-notes">1:1 Twist-Lock pad (83 mm M4 PCD), 33 mm Pen-Clicker M3 saddle, D-flat mast yoke, 32 mm M3 hinge cleats, and N52 bezel pockets.</p>
+        <div class="part-foot">
+          <span class="tag mint">watertight: 0 open edges</span>
+          <a class="dl-link" href="hardware/cad/stl/07_center_oled_chassis_cradle.stl" download>Download .STL</a>
+        </div>
+      </article>
+
+      <article class="part-card" data-category="part2" data-search="08 armored wing door left clamshell 83.0 126.0 11.4 163 252 1048 05_armored_wing_doors">
+        <div>
+          <div class="part-card-top">
+            <h3 class="part-title">08 · Armored Wing Door (Left)</h3>
+            <span class="tag gold">Part 2 · STL</span>
+          </div>
+          <div class="part-file">hardware/cad/stl/08_armored_wing_door_left.stl</div>
+        </div>
+        <ul class="part-specs">
+          <li><span>Dims:</span> 83.0 × 126.0 × 11.4 mm (1:2 env · 163×252 mm 1:1 ref)</li>
+          <li><span>Mesh:</span> 1,048 tris · 84.76 cm³ · 52,484 B</li>
+          <li><span>Scale:</span> 1:2 benchtop envelope / 1:1 interfaces</li>
+        </ul>
+        <p class="part-notes">1.0 mm center seam allowance, M3 hinge tabs, 180° bezel N52 alignment magnet, and top-inner latch catch.</p>
+        <div class="part-foot">
+          <span class="tag mint">watertight: 0 open edges</span>
+          <a class="dl-link" href="hardware/cad/stl/08_armored_wing_door_left.stl" download>Download .STL</a>
+        </div>
+      </article>
+
+      <article class="part-card" data-category="part2" data-search="09 armored wing door right clamshell 83.0 126.0 11.4 163 252 1048 05_armored_wing_doors">
+        <div>
+          <div class="part-card-top">
+            <h3 class="part-title">09 · Armored Wing Door (Right)</h3>
+            <span class="tag gold">Part 2 · STL</span>
+          </div>
+          <div class="part-file">hardware/cad/stl/09_armored_wing_door_right.stl</div>
+        </div>
+        <ul class="part-specs">
+          <li><span>Dims:</span> 83.0 × 126.0 × 11.4 mm (1:2 env · 163×252 mm 1:1 ref)</li>
+          <li><span>Mesh:</span> 1,048 tris · 84.76 cm³ · 52,484 B</li>
+          <li><span>Scale:</span> 1:2 benchtop envelope / 1:1 interfaces</li>
+        </ul>
+        <p class="part-notes">Mirror twin of Left Wing Door with -X M3 hinge tabs, N52 bezel pocket, and top-inner latch catch.</p>
+        <div class="part-foot">
+          <span class="tag mint">watertight: 0 open edges</span>
+          <a class="dl-link" href="hardware/cad/stl/09_armored_wing_door_right.stl" download>Download .STL</a>
+        </div>
+      </article>
+
+      <article class="part-card" data-category="part2" data-search="10 wing hinge 15 25 detent left magnetic flex 85.57 64.0 38.0 1956 06_magnetic_detent_wing_hinges">
+        <div>
+          <div class="part-card-top">
+            <h3 class="part-title">10 · 15°/25° Magnetic Detent Hinge (Left)</h3>
+            <span class="tag pink">Part 2 · 1:1 STL</span>
+          </div>
+          <div class="part-file">hardware/cad/stl/10_wing_hinge_15_25_detent_left.stl</div>
+        </div>
+        <ul class="part-specs">
+          <li><span>Dims:</span> 85.57 × 64.0 × 38.0 mm · 1:1 functional</li>
+          <li><span>Mesh:</span> 1,956 tris · 13.44 cm³ · 97,884 B</li>
+          <li><span>Status:</span> watertight: 0 open edges</li>
+        </ul>
+        <p class="part-notes">Coaxial Z-split hinge with 7.0 mm ID hollow flex barrel, 0°/15°/25° N52 detent seats, and 0..180° fold clearance.</p>
+        <div class="part-foot">
+          <span class="tag mint">watertight: 0 open edges</span>
+          <a class="dl-link" href="hardware/cad/stl/10_wing_hinge_15_25_detent_left.stl" download>Download .STL</a>
+        </div>
+      </article>
+
+      <article class="part-card" data-category="part2" data-search="11 wing hinge 15 25 detent right magnetic flex 85.57 64.0 38.0 1956 06_magnetic_detent_wing_hinges">
+        <div>
+          <div class="part-card-top">
+            <h3 class="part-title">11 · 15°/25° Magnetic Detent Hinge (Right)</h3>
+            <span class="tag pink">Part 2 · 1:1 STL</span>
+          </div>
+          <div class="part-file">hardware/cad/stl/11_wing_hinge_15_25_detent_right.stl</div>
+        </div>
+        <ul class="part-specs">
+          <li><span>Dims:</span> 85.57 × 64.0 × 38.0 mm · 1:1 functional</li>
+          <li><span>Mesh:</span> 1,956 tris · 13.44 cm³ · 97,884 B</li>
+          <li><span>Status:</span> watertight: 0 open edges</li>
+        </ul>
+        <p class="part-notes">Mirror twin of Left Hinge: 7.0 mm ID flex-ribbon barrel, 0°/15°/25° rear N52 tracks, V-ridge alignment stop.</p>
+        <div class="part-foot">
+          <span class="tag mint">watertight: 0 open edges</span>
+          <a class="dl-link" href="hardware/cad/stl/11_wing_hinge_15_25_detent_right.stl" download>Download .STL</a>
+        </div>
+      </article>
+
+      <!-- Parametric .SCAD Sources (01..06) -->
+      <article class="part-card" data-category="scad" data-search="scad 01 biomimetic twistlock bayonet 4605">
+        <div>
+          <div class="part-card-top">
+            <h3 class="part-title">01_biomimetic_twistlock.scad</h3>
+            <span class="tag">Parametric .SCAD</span>
+          </div>
+          <div class="part-file">hardware/cad/01_biomimetic_twistlock.scad</div>
+        </div>
+        <ul class="part-specs">
+          <li><span>Source:</span> 121 lines · 4,605 B</li>
+          <li><span>Outputs:</span> STL 01 (Male Puck) &amp; STL 02 (Female Dock)</li>
+        </ul>
+        <p class="part-notes">Assembly A: 72 mm OD male bayonet puck + 78/82 mm female dock, 3 helical lugs, 18 mm coaxial bore.</p>
+        <div class="part-foot">
+          <span class="tag">OpenSCAD</span>
+          <a class="dl-link" href="hardware/cad/01_biomimetic_twistlock.scad" download>Download .SCAD</a>
+        </div>
+      </article>
+
+      <article class="part-card" data-category="scad" data-search="scad 02 penclicker thrust cam barrel plunger rotor 4696">
+        <div>
+          <div class="part-card-top">
+            <h3 class="part-title">02_penclicker_thrust_cam.scad</h3>
+            <span class="tag">Parametric .SCAD</span>
+          </div>
+          <div class="part-file">hardware/cad/02_penclicker_thrust_cam.scad</div>
+        </div>
+        <ul class="part-specs">
+          <li><span>Source:</span> 124 lines · 4,696 B</li>
+          <li><span>Outputs:</span> STL 03, STL 04, &amp; STL 05</li>
+        </ul>
+        <p class="part-notes">Assembly B: 24 mm OD × 56 mm slotted barrel, 4-tooth 45° sawtooth plunger crown, and indexing rotor cam.</p>
+        <div class="part-foot">
+          <span class="tag">OpenSCAD</span>
+          <a class="dl-link" href="hardware/cad/02_penclicker_thrust_cam.scad" download>Download .SCAD</a>
+        </div>
+      </article>
+
+      <article class="part-card" data-category="scad" data-search="scad 03 telescoping stand v0 mast base 2544">
+        <div>
+          <div class="part-card-top">
+            <h3 class="part-title">03_telescoping_stand_v0.scad</h3>
+            <span class="tag">Parametric .SCAD</span>
+          </div>
+          <div class="part-file">hardware/cad/03_telescoping_stand_v0.scad</div>
+        </div>
+        <ul class="part-specs">
+          <li><span>Source:</span> 65 lines · 2,544 B</li>
+          <li><span>Outputs:</span> STL 06 (Mast &amp; Base Nest)</li>
+        </ul>
+        <p class="part-notes">Assembly C: 3-stage nested anti-rotation D-flat telescoping mast &amp; 140 × 100 × 16 mm weighted base nest.</p>
+        <div class="part-foot">
+          <span class="tag">OpenSCAD</span>
+          <a class="dl-link" href="hardware/cad/03_telescoping_stand_v0.scad" download>Download .SCAD</a>
+        </div>
+      </article>
+
+      <article class="part-card" data-category="scad" data-search="scad 04 center oled cradle clamshell 11734">
+        <div>
+          <div class="part-card-top">
+            <h3 class="part-title">04_center_oled_cradle.scad</h3>
+            <span class="tag gold">Parametric .SCAD</span>
+          </div>
+          <div class="part-file">hardware/cad/04_center_oled_cradle.scad</div>
+        </div>
+        <ul class="part-specs">
+          <li><span>Source:</span> 222 lines · 11,734 B</li>
+          <li><span>Outputs:</span> STL 07 (Center OLED Cradle)</li>
+        </ul>
+        <p class="part-notes">Part 2A: Center OLED cradle (168 × 126 mm @ 1:2; 328 × 252 mm 1:1 ref) with 1:1 Twist-Lock, Pen-Clicker &amp; Mast interfaces.</p>
+        <div class="part-foot">
+          <span class="tag">OpenSCAD</span>
+          <a class="dl-link" href="hardware/cad/04_center_oled_cradle.scad" download>Download .SCAD</a>
+        </div>
+      </article>
+
+      <article class="part-card" data-category="scad" data-search="scad 05 armored wing doors left right clamshell 6653">
+        <div>
+          <div class="part-card-top">
+            <h3 class="part-title">05_armored_wing_doors.scad</h3>
+            <span class="tag gold">Parametric .SCAD</span>
+          </div>
+          <div class="part-file">hardware/cad/05_armored_wing_doors.scad</div>
+        </div>
+        <ul class="part-specs">
+          <li><span>Source:</span> 143 lines · 6,653 B</li>
+          <li><span>Outputs:</span> STL 08 (Left Door) &amp; STL 09 (Right Door)</li>
+        </ul>
+        <p class="part-notes">Part 2B: Armored Left &amp; Right Wing Doors (83 × 126 × 11.4 mm @ 1:2; 163 × 252 mm 1:1 ref), 1.0 mm seam &amp; top latch catches.</p>
+        <div class="part-foot">
+          <span class="tag">OpenSCAD</span>
+          <a class="dl-link" href="hardware/cad/05_armored_wing_doors.scad" download>Download .SCAD</a>
+        </div>
+      </article>
+
+      <article class="part-card" data-category="scad" data-search="scad 06 magnetic detent wing hinges 15 25 8669">
+        <div>
+          <div class="part-card-top">
+            <h3 class="part-title">06_magnetic_detent_wing_hinges.scad</h3>
+            <span class="tag pink">Parametric .SCAD</span>
+          </div>
+          <div class="part-file">hardware/cad/06_magnetic_detent_wing_hinges.scad</div>
+        </div>
+        <ul class="part-specs">
+          <li><span>Source:</span> 202 lines · 8,669 B</li>
+          <li><span>Outputs:</span> STL 10 (Left Hinge) &amp; STL 11 (Right Hinge)</li>
+        </ul>
+        <p class="part-notes">Part 2C: 15°/25° magnetic detent wing hinges with 7.0 mm ID hollow flex barrel, 0..180° fold, and zero-support printability.</p>
+        <div class="part-foot">
+          <span class="tag">OpenSCAD</span>
+          <a class="dl-link" href="hardware/cad/06_magnetic_detent_wing_hinges.scad" download>Download .SCAD</a>
+        </div>
+      </article>
+
+      <div id="cadEmptyState" class="cad-empty-state" hidden role="status" aria-live="polite">
+        <p class="cad-empty-title">No matching CAD assets found</p>
+        <p class="cad-empty-desc" id="cadEmptyDesc">No STL parts or parametric .SCAD sources match the current search or category filter.</p>
+        <button type="button" class="btn btn-secondary" id="cadResetBtn">Reset filter / Show all 17</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. HARDWARE ENGINEERING POWERPOINT DECKS -->
+  <section id="presentations" aria-labelledby="decks-heading">
+    <div class="section-head">
+      <div>
+        <p class="section-kicker">Architecture &amp; Kinematics Decks</p>
+        <h2 id="decks-heading">Hardware Engineering PowerPoint Decks</h2>
+      </div>
+      <p class="section-note">
+        Download both engineering decks (.pptx) or expand the verified slide outlines below to inspect the mechanical evolution from V1 folding kinematics to V2 biomimetic coupling.
+      </p>
+    </div>
+
+    <div class="two-col">
+      <article class="card">
+        <div class="part-card-top">
+          <h3>Zoe Folding Workstation Prototype (V1)</h3>
+          <span class="tag gold">12 Slides · 361 KB</span>
+        </div>
+        <p>Full system architecture covering the tri-screen clamshell problem, core kinematics, rear compute bay, display stack, scale envelope, and execution roadmap.</p>
+        <details class="slide-outline">
+          <summary>Inspect All 12 Verified Slide Titles</summary>
+          <ol class="slide-list">
+            <li>HARDWARE PROTOTYPE VISION · CREATIVE INTELLIGENCE FRONTIER</li>
+            <li>01 · THE PROBLEM</li>
+            <li>02 · CORE KINEMATICS</li>
+            <li>03 · REAR COMPUTE ARCHITECTURE</li>
+            <li>04 · DISPLAY ARCHITECTURE</li>
+            <li>05 · MECHANICAL BREAKTHROUGH</li>
+            <li>06 · PHYSICAL SCALE &amp; FOOTPRINT</li>
+            <li>07 · ENGINEERING RIGOR</li>
+            <li>08 · HARDWARE × SOFTWARE SYNERGY</li>
+            <li>09 · TARGET USERS &amp; MARKET PULL</li>
+            <li>10 · EXECUTION PLAN</li>
+            <li>11 · NEXT FRONTIER</li>
+          </ol>
+        </details>
+        <a class="dl-link" href="hardware/presentations/Zoe_Folding_Workstation_Prototype.pptx" download>Download V1 Deck (.PPTX · 361 KB)</a>
+      </article>
+
+      <article class="card">
+        <div class="part-card-top">
+          <h3>Zoe Workstation V2 · Biomimetic Pen-Clicker</h3>
+          <span class="tag pink">10 Slides · 325 KB</span>
+        </div>
+        <p>Deep dive into the V2 mechanical leap: biomimetic twist-lock coupling, sawtooth pen-clicker indexing latch, deployment choreography, and buildable tolerances.</p>
+        <details class="slide-outline">
+          <summary>Inspect All 10 Verified Slide Titles</summary>
+          <ol class="slide-list">
+            <li>ZOE FOLDING WORKSTATION · MECHANICAL EVOLUTION V2</li>
+            <li>01 · ARCHITECTURAL LEAP</li>
+            <li>02 · BIOMIMETIC COUPLING</li>
+            <li>03 · MECHANISM SELECTION</li>
+            <li>04 · PRECISION MECHANISM</li>
+            <li>05 · DEPLOYMENT CHOREOGRAPHY</li>
+            <li>06 · UNIFIED ARCHITECTURE</li>
+            <li>07 · HIDDEN SUPERPOWER</li>
+            <li>08 · BUILDABLE TOMORROW</li>
+            <li>09 · CLOSING</li>
+          </ol>
+        </details>
+        <a class="dl-link" href="hardware/presentations/Zoe_Workstation_V2_Biomimetic_PenClicker.pptx" download>Download V2 Deck (.PPTX · 325 KB)</a>
+      </article>
+    </div>
+  </section>
+
+  <!-- 4. CREATIVE STUDIO EXPANSION & FRONTIER OS ARCHITECTURE -->
+  <section id="creative-studio" aria-labelledby="studio-heading">
+    <div class="section-head">
+      <div>
+        <p class="section-kicker">Track 2 · Pure-Stdlib OS &amp; Creative Studio Expansion</p>
+        <h2 id="studio-heading">Creative Studio Engines &amp; 9-Sister Honeycomb Architecture</h2>
+      </div>
+      <p class="section-note">
+        Original pure-Python stdlib engines integrated into a 12-tab browser Workbench and native Tkinter GEM Desktop — zero external dependencies, deterministic execution, and 26 embedded manuals / 53 tutorial steps.
+      </p>
+    </div>
+
+    <div class="honeycomb-card">
+      <div class="honeycomb-svg-wrap">
+        <svg viewBox="0 0 640 300" role="img" aria-labelledby="hex-svg-title hex-svg-desc">
+          <title id="hex-svg-title">9-Sister Flat-Topped Hexagonal Honeycomb Mesh</title>
+          <desc id="hex-svg-desc">Flat-topped hexagonal grid centered on zoe (0,0) with outer ring gemma (0,-1), tosi (1,-1), mono (2,-1), tetra (1,0), eliza (0,1), sage (-1,1), flora (-2,1), and lumen (-1,0).</desc>
+          <g stroke="#2b3d59" stroke-width="1.6" stroke-dasharray="4 3">
+            <line x1="320" y1="150" x2="320" y2="56.5"/>
+            <line x1="320" y1="150" x2="401" y2="103.2"/>
+            <line x1="401" y1="103.2" x2="482" y2="150"/>
+            <line x1="320" y1="150" x2="401" y2="196.8"/>
+            <line x1="320" y1="150" x2="320" y2="243.5"/>
+            <line x1="320" y1="150" x2="239" y2="196.8"/>
+            <line x1="239" y1="196.8" x2="158" y2="150"/>
+            <line x1="320" y1="150" x2="239" y2="103.2"/>
+          </g>
+          <!-- flora (-2,1) -->
+          <g transform="translate(158,150)">
+            <polygon points="48,0 24,41.6 -24,41.6 -48,0 -24,-41.6 24,-41.6" fill="#0f172a" stroke="#34d399" stroke-width="2"/>
+            <text y="-4" text-anchor="middle" fill="#f8fafc" font-family="ui-monospace,monospace" font-size="13" font-weight="700">flora</text>
+            <text y="14" text-anchor="middle" fill="#34d399" font-family="ui-monospace,monospace" font-size="10">(-2,1) · Flora</text>
+          </g>
+          <!-- lumen (-1,0) -->
+          <g transform="translate(239,103.2)">
+            <polygon points="48,0 24,41.6 -24,41.6 -48,0 -24,-41.6 24,-41.6" fill="#0f172a" stroke="#f2c45c" stroke-width="2"/>
+            <text y="-4" text-anchor="middle" fill="#f8fafc" font-family="ui-monospace,monospace" font-size="13" font-weight="700">lumen</text>
+            <text y="14" text-anchor="middle" fill="#f2c45c" font-family="ui-monospace,monospace" font-size="10">(-1,0) · Light</text>
+          </g>
+          <!-- sage (-1,1) -->
+          <g transform="translate(239,196.8)">
+            <polygon points="48,0 24,41.6 -24,41.6 -48,0 -24,-41.6 24,-41.6" fill="#0f172a" stroke="#34d399" stroke-width="2"/>
+            <text y="-4" text-anchor="middle" fill="#f8fafc" font-family="ui-monospace,monospace" font-size="13" font-weight="700">sage</text>
+            <text y="14" text-anchor="middle" fill="#34d399" font-family="ui-monospace,monospace" font-size="10">(-1,1) · Docs</text>
+          </g>
+          <!-- gemma (0,-1) -->
+          <g transform="translate(320,56.5)">
+            <polygon points="48,0 24,41.6 -24,41.6 -48,0 -24,-41.6 24,-41.6" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
+            <text y="-4" text-anchor="middle" fill="#f8fafc" font-family="ui-monospace,monospace" font-size="13" font-weight="700">gemma</text>
+            <text y="14" text-anchor="middle" fill="#38bdf8" font-family="ui-monospace,monospace" font-size="10">(0,-1) · GEM</text>
+          </g>
+          <!-- zoe (0,0) -->
+          <g transform="translate(320,150)">
+            <polygon points="48,0 24,41.6 -24,41.6 -48,0 -24,-41.6 24,-41.6" fill="#23182b" stroke="#f35670" stroke-width="2.6"/>
+            <text y="-4" text-anchor="middle" fill="#f8fafc" font-family="ui-monospace,monospace" font-size="14" font-weight="700">zoe</text>
+            <text y="14" text-anchor="middle" fill="#f35670" font-family="ui-monospace,monospace" font-size="10">(0,0) · Center</text>
+          </g>
+          <!-- eliza (0,1) -->
+          <g transform="translate(320,243.5)">
+            <polygon points="48,0 24,41.6 -24,41.6 -48,0 -24,-41.6 24,-41.6" fill="#0f172a" stroke="#7c3aed" stroke-width="2"/>
+            <text y="-4" text-anchor="middle" fill="#f8fafc" font-family="ui-monospace,monospace" font-size="13" font-weight="700">eliza</text>
+            <text y="14" text-anchor="middle" fill="#c4b5fd" font-family="ui-monospace,monospace" font-size="10">(0,1) · Gear1</text>
+          </g>
+          <!-- tosi (1,-1) -->
+          <g transform="translate(401,103.2)">
+            <polygon points="48,0 24,41.6 -24,41.6 -48,0 -24,-41.6 24,-41.6" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
+            <text y="-4" text-anchor="middle" fill="#f8fafc" font-family="ui-monospace,monospace" font-size="13" font-weight="700">tosi</text>
+            <text y="14" text-anchor="middle" fill="#38bdf8" font-family="ui-monospace,monospace" font-size="10">(1,-1) · Sim</text>
+          </g>
+          <!-- tetra (1,0) -->
+          <g transform="translate(401,196.8)">
+            <polygon points="48,0 24,41.6 -24,41.6 -48,0 -24,-41.6 24,-41.6" fill="#0f172a" stroke="#f2c45c" stroke-width="2"/>
+            <text y="-4" text-anchor="middle" fill="#f8fafc" font-family="ui-monospace,monospace" font-size="13" font-weight="700">tetra</text>
+            <text y="14" text-anchor="middle" fill="#f2c45c" font-family="ui-monospace,monospace" font-size="10">(1,0) · CAD</text>
+          </g>
+          <!-- mono (2,-1) -->
+          <g transform="translate(482,150)">
+            <polygon points="48,0 24,41.6 -24,41.6 -48,0 -24,-41.6 24,-41.6" fill="#0f172a" stroke="#f35670" stroke-width="2"/>
+            <text y="-4" text-anchor="middle" fill="#f8fafc" font-family="ui-monospace,monospace" font-size="13" font-weight="700">mono</text>
+            <text y="14" text-anchor="middle" fill="#f35670" font-family="ui-monospace,monospace" font-size="10">(2,-1) · Font</text>
+          </g>
+        </svg>
+      </div>
+      <div>
+        <h3 style="margin:0 0 8px;font-family:var(--mono);color:var(--heading);font-size:1.06rem;">9-Sister Flat-Topped Hexagonal Honeycomb</h3>
+        <p style="margin:0 0 10px;font-size:0.9rem;">
+          Tasks route deterministically across the 9 canonical seats — <code>zoe (0,0)</code> flanked by <code>gemma</code>, <code>tosi</code>, <code>mono</code>, <code>tetra</code>, <code>eliza</code>, <code>sage</code>, <code>flora</code>, and <code>lumen</code> — with isolated Roundtable petal capsules, hex BFS traversal, and zero external API calls.
+        </p>
+        <div class="hero-badge-row" style="margin-bottom:0;">
+          <span class="pill">Hex BFS Routing</span>
+          <span class="pill gold">Roundtable Capsules</span>
+          <span class="pill mint">Offline /teamwork/teamwork</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="studio-grid">
+      <article class="studio-card pink">
+        <h3>Deluxe Paint Kaleidoscope</h3>
+        <div class="studio-meta">
+          <span class="tag pink">2–16 Fold Symmetry</span>
+          <span class="tag">CLUT Color Cycling</span>
+          <span class="tag mint">PNG / .GEM / .IMG</span>
+        </div>
+        <p>Interactive radial and dihedral mirror (D_N) symmetry brush with Bresenham + disk brush (radius 1–16), four 16-color CLUT palettes (<code>deluxe_rainbow</code>, <code>gem_neon</code>, <code>rose_garden</code>, <code>c64_phosphor</code>), live color cycling, undo/redo, and direct export to VDI PNG, <code>.GEM</code> metafile, or planar RLE <code>.IMG</code>. Presets: <code>mandala_8</code>, <code>rose_petal_12</code>, <code>crystal_star_6</code>, <code>honeycomb_hex_6</code>.</p>
+      </article>
+
+      <article class="studio-card mint">
+        <h3>Learnable / Teachable Logo Turtle Graphics</h3>
+        <div class="studio-meta">
+          <span class="tag mint">TO..END Procedures</span>
+          <span class="tag">6 Guided Lessons</span>
+          <span class="tag">Recursion Guarded</span>
+        </div>
+        <p>Recursive-descent Logo interpreter (zero <code>eval</code>/<code>exec</code>) supporting <code>FD/BK/RT/LT/PU/PD/HOME/CS/ARC</code>, <code>REPEAT/REPCOUNT</code>, <code>IF/IFELSE</code>, <code>MAKE/LOCAL</code>, and user-defined <code>TO &lt;name&gt; :params ... END</code> procedures with bounded step and depth limits. Built-in lessons: <code>square_spiral</code>, <code>koch_snowflake</code>, <code>sierpinski_triangle</code>, <code>binary_tree</code>, <code>polygon_flower</code>, and <code>honeycomb_sisters</code>.</p>
+      </article>
+
+      <article class="studio-card gold">
+        <h3>1980s BASIC &amp; Forth Interpreters</h3>
+        <div class="studio-meta">
+          <span class="tag gold">Sandboxed VMs</span>
+          <span class="tag">Zero eval / exec</span>
+          <span class="tag">160×100 VDI Plot</span>
+        </div>
+        <p>Line-numbered microcomputer BASIC (<code>LIST/RUN/PRINT/LET/INPUT/IF..THEN..ELSE/GOTO/GOSUB/FOR..NEXT/DIM/DATA..READ/MID$</code> + <code>CLS/PLOT/LINE</code> pixel canvas) alongside a threaded Forth stack VM (<code>: .. ;</code> colon words, data/return/loop stacks, <code>DO..LOOP</code>, <code>BEGIN..UNTIL</code>, <code>VARIABLE/CONSTANT/@/!</code>, <code>WORDS</code>), both bounded by deterministic <code>max_steps</code>.</p>
+      </article>
+
+      <article class="studio-card violet">
+        <h3>Multi-Track MOS 6581 SID Composer</h3>
+        <div class="studio-meta">
+          <span class="tag">3–9 Sister Voices</span>
+          <span class="tag">SVF Filter + Sync</span>
+          <span class="tag mint">.WAV / .SIDZ / .IFF</span>
+        </div>
+        <p>Multi-track C64 chiptune sequencer spanning 3 to 9 sister tracks (<code>zoe..lumen</code>) with 24-bit phase accumulators, Tri/Saw/Variable-PW Pulse/23-bit LFSR Noise, Hard Sync, Ring Modulation, ADSR envelopes, and Chamberlin SVF (<code>LP/BP/HP/NOTCH</code>). Exports 16-bit PCM <code>.WAV</code>, <code>.SIDZ</code>, EA IFF-85 <code>FORM ZSID</code> (<code>.IFF</code>), plus VDI oscilloscope and DFT spectrum views.</p>
+      </article>
+    </div>
+
+    <div class="subsystems-grid" aria-label="Additional Frontier OS Subsystems">
+      <div class="mini-card">
+        <h4>12-Tab Browser Workbench</h4>
+        <p>Stateful session APIs serving Honeycomb, Presentation Team, ZoeMono, SID, C64 Sprites/Artline, Flight Sim, PETSc, Revivals, Kaleidoscope, Logo Turtle, BASIC &amp; Forth, and SID Multi-Track.</p>
+      </div>
+      <div class="mini-card">
+        <h4>GEM Kernel &amp; Presentation Team</h4>
+        <p>VDI &amp; GDOS workstation, GEM 3.1 Beziers, 12-library AES window manager, Resource Construction Set, WordChart (11 templates), Draw Plus, GEM Graph, and Desktop Publisher R2.</p>
+      </div>
+      <div class="mini-card">
+        <h4>ZoeMono &amp; Font Maker</h4>
+        <p>Mathematically generated ZoeMono (119 glyphs), ZoeMono Italic, 11 programming ligatures, hot OS font switching, and Bitstream Fontware <code>.FNT</code> creation.</p>
+      </div>
+      <div class="mini-card">
+        <h4>C64 Sprites, Artline &amp; 6-DOF Flight Sim</h4>
+        <p>24×21 multicolor sprite editor, Artline Bezier studio, subLOGIC FS II-inspired 6-DOF flight simulator with six-pack cockpit, plus 8 live PC-era revivals.</p>
+      </div>
+      <div class="mini-card">
+        <h4>PETSc Suite &amp; Open Archive</h4>
+        <p>Pure-stdlib IS, Vec, Mat, DMDA/DMPlex, PC, KSP (CG/GMRES/BiCGSTAB), SNES, TS, and Tao solvers alongside a 34-node 1974–2026 Software-Lineage DAG Explorer.</p>
+      </div>
+      <div class="mini-card">
+        <h4>26 Manuals · 53 Tutorial Steps</h4>
+        <p>Embedded in-OS documentation catalog (zero Markdown files) and interactive Teacher rendering lessons directly into WordCharts, Publisher pages, or HyperCard stacks.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. QUICK-LAUNCH COMMANDS & REPO DOCS -->
+  <section id="quickstart" aria-labelledby="quickstart-heading">
+    <div class="section-head">
+      <div>
+        <p class="section-kicker">Track 3 · Public Quick-Launch &amp; Verification</p>
+        <h2 id="quickstart-heading">Quick-Launch Commands &amp; Repository Documents</h2>
+      </div>
+      <p class="section-note">
+        Zero pip dependencies required. Clone the public repository and launch the 12-tab Workbench, Tkinter GEM Desktop, CLI teamwork router, or invariant verification suite with pure Python stdlib.
+      </p>
+    </div>
+
+    <div class="repo-files-strip" aria-label="Root Repository Files">
+      <a class="btn btn-secondary" href="README.txt">README.txt (Plain-Text Overview)</a>
+      <a class="btn btn-ghost" href="LICENSE">LICENSE (MIT)</a>
+      <a class="btn btn-ghost" href="pyproject.toml">pyproject.toml</a>
+      <a class="btn btn-ghost" href="zoe-frontier">zoe-frontier (CLI Launcher)</a>
+    </div>
+
+    <div class="cmd-list" aria-label="Copyable CLI Commands">
+      <div class="cmd-row">
+        <div>
+          <div class="cmd-label">1. Clone Repository</div>
+          <pre class="cmd-code">git clone https://github.com/Nicholas-Michael-Kloster/zoe-frontier-os.git &amp;&amp; cd zoe-frontier-os</pre>
+        </div>
+        <button type="button" class="copy-btn" data-copy="git clone https://github.com/Nicholas-Michael-Kloster/zoe-frontier-os.git &amp;&amp; cd zoe-frontier-os">Copy</button>
+      </div>
+
+      <div class="cmd-row">
+        <div>
+          <div class="cmd-label">2. Launch 12-Tab Interactive Browser Workbench</div>
+          <pre class="cmd-code">./zoe-frontier serve --port 8780</pre>
+        </div>
+        <button type="button" class="copy-btn" data-copy="./zoe-frontier serve --port 8780">Copy</button>
+      </div>
+
+      <div class="cmd-row">
+        <div>
+          <div class="cmd-label">3. Check Epistemic Contract &amp; Seat Status</div>
+          <pre class="cmd-code">./zoe-frontier status --json</pre>
+        </div>
+        <button type="button" class="copy-btn" data-copy="./zoe-frontier status --json">Copy</button>
+      </div>
+
+      <div class="cmd-row">
+        <div>
+          <div class="cmd-label">4. Launch Native Tkinter GEM Desktop</div>
+          <pre class="cmd-code">./zoe-frontier desktop --tk</pre>
+        </div>
+        <button type="button" class="copy-btn" data-copy="./zoe-frontier desktop --tk">Copy</button>
+      </div>
+
+      <div class="cmd-row">
+        <div>
+          <div class="cmd-label">5. Run Offline 9-Sister /teamwork/teamwork Routing</div>
+          <pre class="cmd-code">./zoe-frontier teamwork "/teamwork/teamwork Design a GEM VDI diagram" --json</pre>
+        </div>
+        <button type="button" class="copy-btn" data-copy='./zoe-frontier teamwork "/teamwork/teamwork Design a GEM VDI diagram" --json'>Copy</button>
+      </div>
+
+      <div class="cmd-row">
+        <div>
+          <div class="cmd-label">6. Verify Pure-Stdlib &amp; Epistemic Invariants</div>
+          <pre class="cmd-code">/usr/bin/python3 -m zoe_frontier_os.docs_library.verify_invariants --json</pre>
+        </div>
+        <button type="button" class="copy-btn" data-copy="/usr/bin/python3 -m zoe_frontier_os.docs_library.verify_invariants --json">Copy</button>
+      </div>
+
+      <div class="cmd-row">
+        <div>
+          <div class="cmd-label">7. Run Full Stdlib Unit, Studio &amp; Adversarial Test Suite</div>
+          <pre class="cmd-code">/usr/bin/python3 -m unittest discover -s zoe_frontier_os/tests -p "test_*.py" -v</pre>
+        </div>
+        <button type="button" class="copy-btn" data-copy='/usr/bin/python3 -m unittest discover -s zoe_frontier_os/tests -p "test_*.py" -v'>Copy</button>
+      </div>
+    </div>
+    <div id="copyStatus" class="status-live" role="status" aria-live="polite"></div>
+  </section>
+
+  <!-- 6. INSPIRATIONS, ACKNOWLEDGEMENTS & COMPANION LINKS -->
+  <section id="credits" aria-labelledby="credits-heading">
+    <div class="section-head">
+      <div>
+        <p class="section-kicker">Lineage &amp; Attributions</p>
+        <h2 id="credits-heading">Historical Inspirations, Acknowledgements &amp; Companion Projects</h2>
+      </div>
+      <p class="section-note">
+        Every subsystem in Zoe Frontier OS is original pure-Python stdlib code written from scratch, honoring the pioneers whose ideas shaped personal creative computing.
+      </p>
+    </div>
+
+    <div class="credits-grid">
+      <article class="credit-card">
+        <h3>Dan Silva &amp; Electronic Arts — Deluxe Paint (1985)</h3>
+        <p>Commodore Amiga pioneer whose real-time radial symmetry brush and color-register cycling inspired the Zoe Kaleidoscope Studio.</p>
+      </article>
+      <article class="credit-card">
+        <h3>Seymour Papert, Wally Feurzeig &amp; Cynthia Solomon — Logo (1967, BBN)</h3>
+        <p>Creators of constructionist turtle geometry and learnable procedural microworlds, honored by Zoe's teachable Logo Turtle engine.</p>
+      </article>
+      <article class="credit-card">
+        <h3>John G. Kemeny &amp; Thomas E. Kurtz — Dartmouth BASIC (1964)</h3>
+        <p>Pioneers of approachable interactive programming whose lineage shaped 1980s home-computer BASIC interpreters.</p>
+      </article>
+      <article class="credit-card">
+        <h3>Charles H. Moore — Forth (1970)</h3>
+        <p>Creator of concatenative threaded stack machines (FIG-Forth / Forth-83) that inspired Zoe's sandboxed Forth VM.</p>
+      </article>
+      <article class="credit-card">
+        <h3>Bob Yannes, Rob Hubbard &amp; Martin Galway — MOS 6581 SID (1982)</h3>
+        <p>Architect of the Commodore 64 SID chip and pioneering tracker composers honored by Zoe's 3–9 voice multi-track SID composer.</p>
+      </article>
+      <article class="credit-card">
+        <h3>Digital Research GEM · subLOGIC FS II · Argonne PETSc</h3>
+        <p>Honoring Digital Research GEM (VDI/GDOS/AES/RCS), subLOGIC Flight Simulator II 6-DOF instrumentation, and Argonne PETSc composable solvers.</p>
+      </article>
+    </div>
+
+    <footer class="site-footer">
+      <div>Copyright &copy; 2026 Nicholas Michael Kloster · MIT License · Zero Markdown Files · Pure Python Stdlib</div>
+      <div class="footer-links">
+        <a href="https://github.com/Nicholas-Michael-Kloster/zoe-frontier-os">zoe-frontier-os Repo</a>
+        <a href="https://github.com/Nicholas-Michael-Kloster/Zoe">Zoe Monorepo</a>
+        <a href="https://nicholas-michael-kloster.github.io/fieldglass/">Fieldglass Observatory</a>
+      </div>
+    </footer>
+  </section>
+</main>
+
+<!-- Blueprint Lightbox Modal -->
+<div id="blueprintLightbox" class="lightbox" role="dialog" aria-modal="true" aria-labelledby="lightboxTitle" aria-hidden="true">
+  <div class="lightbox-dialog">
+    <div class="lightbox-bar">
+      <span id="lightboxTitle">Zoe Workstation CAD Kit · 11-Part Blueprint Preview (2280 × 1368)</span>
+      <button type="button" class="lightbox-close" id="lightboxClose">Close (Esc)</button>
+    </div>
+    <div class="lightbox-body">
+      <img src="hardware/cad/cad_kit_preview.png" alt="Zoe Workstation CAD Kit 11-Part Blueprint Enlarged View"/>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var filterBtns = Array.prototype.slice.call(document.querySelectorAll(".filter-btn"));
+  var partCards = Array.prototype.slice.call(document.querySelectorAll("#cadGrid .part-card"));
+  var searchInput = document.getElementById("cadSearch");
+  var countLabel = document.getElementById("cadCountLabel");
+  var emptyState = document.getElementById("cadEmptyState");
+  var emptyDesc = document.getElementById("cadEmptyDesc");
+  var resetBtn = document.getElementById("cadResetBtn");
+  var activeCategory = "all";
+
+  function applyCadFilter() {
+    var rawQuery = searchInput ? searchInput.value.trim() : "";
+    var query = rawQuery.toLowerCase();
+    var visible = 0;
+    partCards.forEach(function (card) {
+      var cat = card.getAttribute("data-category") || "";
+      var haystack = ((card.getAttribute("data-search") || "") + " " + card.textContent).toLowerCase();
+      var matchesCat = activeCategory === "all" || cat === activeCategory;
+      var matchesQuery = !query || haystack.indexOf(query) !== -1;
+      var show = matchesCat && matchesQuery;
+      card.classList.toggle("is-hidden", !show);
+      if (show) {
+        visible += 1;
+      }
+    });
+    if (countLabel) {
+      countLabel.textContent = "Showing " + visible + " of " + partCards.length + " CAD assets";
+    }
+    if (emptyState) {
+      emptyState.hidden = visible > 0;
+      if (visible === 0 && emptyDesc) {
+        emptyDesc.textContent = rawQuery
+          ? 'No STL parts or parametric .SCAD sources match "' + rawQuery + '" in this view.'
+          : "No STL parts or parametric .SCAD sources match the current filter.";
+      }
+    }
+  }
+
+  function setCategory(cat) {
+    activeCategory = cat;
+    filterBtns.forEach(function (btn) {
+      var isActive = btn.getAttribute("data-filter") === cat;
+      btn.classList.toggle("active", isActive);
+      btn.setAttribute("aria-pressed", isActive ? "true" : "false");
+    });
+    applyCadFilter();
+  }
+
+  filterBtns.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      setCategory(btn.getAttribute("data-filter") || "all");
+    });
+  });
+
+  if (searchInput) {
+    searchInput.addEventListener("input", applyCadFilter);
+  }
+
+  if (resetBtn) {
+    resetBtn.addEventListener("click", function () {
+      if (searchInput) {
+        searchInput.value = "";
+      }
+      setCategory("all");
+      if (searchInput) {
+        searchInput.focus();
+      } else if (filterBtns.length > 0) {
+        filterBtns[0].focus();
+      }
+    });
+  }
+
+  // Lightbox Modal
+  var lightbox = document.getElementById("blueprintLightbox");
+  var blueprintBtn = document.getElementById("blueprintBtn");
+  var lightboxClose = document.getElementById("lightboxClose");
+  var lastFocusedBeforeModal = null;
+
+  function openLightbox() {
+    if (!lightbox) return;
+    lastFocusedBeforeModal = document.activeElement;
+    lightbox.classList.add("open");
+    lightbox.setAttribute("aria-hidden", "false");
+    if (lightboxClose) {
+      lightboxClose.focus();
+    }
+  }
+
+  function closeLightbox() {
+    if (!lightbox || !lightbox.classList.contains("open")) return;
+    lightbox.classList.remove("open");
+    lightbox.setAttribute("aria-hidden", "true");
+    if (lastFocusedBeforeModal && typeof lastFocusedBeforeModal.focus === "function") {
+      lastFocusedBeforeModal.focus();
+    }
+  }
+
+  function getLightboxFocusables() {
+    if (!lightbox) return [];
+    return Array.prototype.slice.call(
+      lightbox.querySelectorAll(
+        'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      )
+    ).filter(function (el) {
+      return el.getClientRects().length > 0 || el === document.activeElement;
+    });
+  }
+
+  if (blueprintBtn) {
+    blueprintBtn.addEventListener("click", openLightbox);
+  }
+  if (lightboxClose) {
+    lightboxClose.addEventListener("click", closeLightbox);
+  }
+  if (lightbox) {
+    lightbox.addEventListener("click", function (ev) {
+      if (ev.target === lightbox) {
+        closeLightbox();
+      }
+    });
+  }
+
+  // Keyboard shortcuts: 1-4 filters, / search, Z lightbox, Esc close, Tab focus trap
+  document.addEventListener("keydown", function (ev) {
+    if (ev.key === "Escape") {
+      closeLightbox();
+      return;
+    }
+    if (lightbox && lightbox.classList.contains("open")) {
+      if (ev.key === "Tab") {
+        var focusables = getLightboxFocusables();
+        if (focusables.length === 0) {
+          ev.preventDefault();
+          return;
+        }
+        var first = focusables[0];
+        var last = focusables[focusables.length - 1];
+        var active = document.activeElement;
+        if (!lightbox.contains(active) || focusables.length === 1) {
+          ev.preventDefault();
+          (ev.shiftKey ? last : first).focus();
+          return;
+        }
+        if (ev.shiftKey && active === first) {
+          ev.preventDefault();
+          last.focus();
+        } else if (!ev.shiftKey && active === last) {
+          ev.preventDefault();
+          first.focus();
+        }
+        return;
+      }
+      if (!ev.metaKey && !ev.ctrlKey && !ev.altKey && (ev.key === "z" || ev.key === "Z")) {
+        closeLightbox();
+      }
+      return;
+    }
+    var tag = document.activeElement ? document.activeElement.tagName.toLowerCase() : "";
+    if (tag === "input" || tag === "textarea" || ev.metaKey || ev.ctrlKey || ev.altKey) {
+      return;
+    }
+    if (ev.key === "1") { setCategory("all"); }
+    else if (ev.key === "2") { setCategory("part1"); }
+    else if (ev.key === "3") { setCategory("part2"); }
+    else if (ev.key === "4") { setCategory("scad"); }
+    else if (ev.key === "/") {
+      if (searchInput) {
+        ev.preventDefault();
+        searchInput.focus();
+      }
+    } else if (ev.key === "z" || ev.key === "Z") {
+      openLightbox();
+    }
+  });
+
+  // Copy-to-Clipboard buttons with textarea fallback
+  var copyStatus = document.getElementById("copyStatus");
+  var copyBtns = Array.prototype.slice.call(document.querySelectorAll(".copy-btn"));
+
+  function fallbackCopy(text) {
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.left = "-9999px";
+    document.body.appendChild(ta);
+    ta.select();
+    var ok = false;
+    try {
+      ok = document.execCommand("copy");
+    } catch (_err) {
+      ok = false;
+    }
+    document.body.removeChild(ta);
+    return ok;
+  }
+
+  function markCopied(btn, cmd) {
+    var orig = btn.getAttribute("data-orig-label") || btn.textContent;
+    btn.setAttribute("data-orig-label", orig);
+    btn.textContent = "Copied!";
+    btn.classList.add("copied");
+    if (copyStatus) {
+      copyStatus.textContent = "Copied command to clipboard: " + cmd;
+    }
+    window.setTimeout(function () {
+      btn.textContent = orig;
+      btn.classList.remove("copied");
+    }, 1800);
+  }
+
+  copyBtns.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var cmd = btn.getAttribute("data-copy") || "";
+      if (!cmd) return;
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+        navigator.clipboard.writeText(cmd).then(function () {
+          markCopied(btn, cmd);
+        }, function () {
+          if (fallbackCopy(cmd)) {
+            markCopied(btn, cmd);
+          } else if (copyStatus) {
+            copyStatus.textContent = "Copy unavailable; select command text directly.";
+          }
+        });
+      } else {
+        if (fallbackCopy(cmd)) {
+          markCopied(btn, cmd);
+        } else if (copyStatus) {
+          copyStatus.textContent = "Copy unavailable; select command text directly.";
+        }
+      }
+    });
+  });
+
+  applyCadFilter();
+})();
+</script>
+</body>
+</html>

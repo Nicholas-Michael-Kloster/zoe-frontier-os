@@ -42,14 +42,25 @@ from zoe_frontier_os.studio.drawing_studio import DrawingStudio
 from zoe_frontier_os.studio.music_maker import SIDEngine
 from zoe_frontier_os.teamwork.engine import TeamworkEngine
 from zoe_frontier_os.teamwork.seats import SeatRegistry
-from zoe_frontier_os.tests_e2e.test_r5_invariants import (
-    RUN_START_EPOCH,
-    _is_permitted_external_cache_dir,
-    _is_permitted_external_cache_file,
-    _is_permitted_external_monorepo_dir,
-    _is_permitted_external_pycache_dir,
-    _is_permitted_external_pycache_file,
-)
+
+try:
+    from zoe_frontier_os.tests_e2e.test_r5_invariants import (
+        RUN_START_EPOCH,
+        _is_permitted_external_cache_dir,
+        _is_permitted_external_cache_file,
+        _is_permitted_external_monorepo_dir,
+        _is_permitted_external_pycache_dir,
+        _is_permitted_external_pycache_file,
+    )
+    _HAS_E2E_R5 = True
+except ModuleNotFoundError:
+    _HAS_E2E_R5 = False
+    RUN_START_EPOCH = 0.0
+    _is_permitted_external_cache_dir = None  # type: ignore[assignment]
+    _is_permitted_external_cache_file = None  # type: ignore[assignment]
+    _is_permitted_external_monorepo_dir = None  # type: ignore[assignment]
+    _is_permitted_external_pycache_dir = None  # type: ignore[assignment]
+    _is_permitted_external_pycache_file = None  # type: ignore[assignment]
 
 
 class _IsolatedTier5Mixin:
@@ -389,6 +400,7 @@ class TestTier5Adversarial(_IsolatedTier5Mixin, unittest.TestCase):
             with self.assertRaises(ValueError):
                 ts.solve(lambda _t, u: u, [1.0], t0=bad_t, t_end=1.0)
 
+    @unittest.skipUnless(_HAS_E2E_R5, "zoe_frontier_os.tests_e2e is excluded from public distribution")
     def test_r5_invariants_rejects_intermediate_symlink_ancestors(self) -> None:
         repo = self.tmp / "fake_repo"
         outside = self.tmp / "outside_dir"
@@ -669,6 +681,7 @@ class TestTier5Adversarial(_IsolatedTier5Mixin, unittest.TestCase):
         p = sid.add_pattern("ok", [{"note": "C4", "waveform": "pulse", "pw": 0.25}])
         self.assertEqual(p["steps"][0]["pw"], 0.25)
 
+    @unittest.skipUnless(_HAS_E2E_R5, "zoe_frontier_os.tests_e2e is excluded from public distribution")
     def test_r5_invariants_pycache_forensic_validator_strict(self) -> None:
         repo = self.tmp / "mono_repo"
         outside = self.tmp / "outside_pycache"

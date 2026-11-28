@@ -3,8 +3,11 @@
 Connects the browser GEM Desktop directly to the real from-scratch engines:
 - Digital Research GEM Presentation Team (WordChart, Graph, Desktop Publisher)
 - Bitstream Fontware & ZoeMono Font Switcher / Interactive Glyph Font Maker
-- MOS 6581 SID 3-Voice Music Maker (real PCM .WAV + VDI waveform/spectrum PNGs)
+- MOS 6581 SID 3-Voice & Multi-Track Music Maker (real PCM .WAV + VDI waveform/spectrum PNGs)
 - C64 Sprite & Artline Drawing Studio (24x21 interactive canvas + C64 hex export)
+- Deluxe Paint-Inspired Radial Kaleidoscope (N-fold symmetry, cycling, .GEM/.IMG export)
+- Learnable / Teachable Logo Turtle Graphics (procedures, lessons, VDI PNG/.GEM export)
+- 1980s Microcomputer BASIC & Forth Stack VM (sandboxed, zero eval/exec, low-res VDI)
 - subLOGIC FS II-inspired 6-DOF Flight Simulator (real VDI 3D cockpit PNG)
 - PETSc Scientific Computing Suite (KSP/SNES/TS/Tao + GEM Graph convergence)
 - PC-Era Forgotten Ideas & Revivals (8 interactive demos)
@@ -16,6 +19,7 @@ from __future__ import annotations
 
 import base64
 import html
+import json
 import math
 from typing import Any
 
@@ -26,12 +30,104 @@ from zoe_frontier_os.teamwork.seats import SeatRegistry
 from .desktop_shell import DesktopShell
 
 
+MAX_SID_RENDER_SEC = 30.0
+MAX_SID_ORDER_LEN = 256
+MAX_SID_PATTERNS = 64
+MAX_INTERPRETER_STEPS = 50000
+MAX_TURTLE_DEPTH = 64
+
+
+STUDIO_ATTRIBUTIONS: dict[str, dict[str, Any]] = {
+    "kaleidoscope": {
+        "tool": "Deluxe Paint Kaleidoscope",
+        "creators": "Dan Silva & Electronic Arts",
+        "work": "Deluxe Paint (Commodore Amiga)",
+        "year": 1985,
+        "note": (
+            "Inspired by Dan Silva and Electronic Arts Deluxe Paint (1985, Commodore Amiga), "
+            "whose real-time radial symmetry brush and color-register cycling defined interactive "
+            "home-computer pixel art. Original implementation for Zoe Frontier OS."
+        ),
+    },
+    "turtle_graphics": {
+        "tool": "Logo Turtle Graphics",
+        "creators": "Seymour Papert, Wally Feurzeig & Cynthia Solomon",
+        "work": "Logo (Bolt Beranek and Newman)",
+        "year": 1967,
+        "note": (
+            "Inspired by Seymour Papert, Wally Feurzeig, and Cynthia Solomon (Logo, BBN, 1967) "
+            "and constructionist turtle geometry. Original implementation for Zoe Frontier OS."
+        ),
+    },
+    "basic": {
+        "tool": "1980s Microcomputer BASIC",
+        "creators": "John G. Kemeny & Thomas E. Kurtz",
+        "work": "Dartmouth BASIC",
+        "year": 1964,
+        "note": (
+            "Inspired by John G. Kemeny & Thomas E. Kurtz (Dartmouth BASIC, 1964) and 1980s "
+            "home-computer BASIC interpreters. Original implementation for Zoe Frontier OS."
+        ),
+    },
+    "forth": {
+        "tool": "Forth Stack Virtual Machine",
+        "creators": "Charles H. Moore",
+        "work": "Forth / FIG-Forth / Forth-83",
+        "year": 1970,
+        "note": (
+            "Inspired by Charles H. Moore (Forth, 1970) and FIG-Forth / Forth-83 threaded stack "
+            "machines. Original implementation for Zoe Frontier OS."
+        ),
+    },
+    "sid_music_maker": {
+        "tool": "Multi-Track MOS 6581 SID Composer",
+        "creators": "Bob Yannes, Rob Hubbard & Martin Galway",
+        "work": "MOS Technology 6581 SID (Commodore 64)",
+        "year": 1982,
+        "note": (
+            "Honors Bob Yannes, architect of the MOS Technology 6581 SID (1982, Commodore 64), "
+            "and pioneering C64 tracker composers Rob Hubbard and Martin Galway. "
+            "Original implementation for Zoe Frontier OS."
+        ),
+    },
+}
+
+
+def _req_int_param(val: Any, name: str) -> int:
+    if isinstance(val, bool) or not isinstance(val, int):
+        raise ValueError(f"{name} must be an integer")
+    return int(val)
+
+
+def _req_finite_float_param(val: Any, name: str) -> float:
+    if isinstance(val, bool) or not isinstance(val, (int, float)):
+        raise ValueError(f"{name} must be a finite number")
+    f = float(val)
+    if not math.isfinite(f):
+        raise ValueError(f"{name} must be a finite number")
+    return f
+
+
+def _req_bool_param(val: Any, name: str) -> bool:
+    if not isinstance(val, bool):
+        raise ValueError(f"{name} must be a boolean")
+    return val
+
+
 def _b64_png(ws: VDIWorkstation) -> str:
     return "data:image/png;base64," + base64.b64encode(ws.to_png_bytes()).decode("ascii")
 
 
+def _b64_png_bytes(png_bytes: bytes) -> str:
+    return "data:image/png;base64," + base64.b64encode(png_bytes).decode("ascii")
+
+
 def _b64_wav(wav_bytes: bytes) -> str:
     return "data:audio/wav;base64," + base64.b64encode(wav_bytes).decode("ascii")
+
+
+def _b64_raw(blob: bytes) -> str:
+    return base64.b64encode(blob).decode("ascii")
 
 
 SID_PRESETS: dict[str, dict[str, Any]] = {
@@ -98,7 +194,11 @@ class WorkbenchSession:
         from zoe_frontier_os.docs_library.catalog import DocsLibrary
         from zoe_frontier_os.studio.drawing_studio import DrawingStudio
         from zoe_frontier_os.studio.flight_sim import FlightSim
+        from zoe_frontier_os.studio.kaleidoscope import KaleidoscopeEngine
+        from zoe_frontier_os.studio.music_maker import MultiTrackSIDComposer
         from zoe_frontier_os.studio.pc_revivals import PCRevivalsWorkbench
+        from zoe_frontier_os.studio.retro_langs import BasicInterpreter, ForthVM
+        from zoe_frontier_os.studio.turtle_graphics import TurtleEngine
 
         self.registry = registry
         self.shell = shell
@@ -112,6 +212,11 @@ class WorkbenchSession:
         self.revivals = PCRevivalsWorkbench()
         self.archive = OpenArchiveStudio()
         self.docs = DocsLibrary()
+        self.kaleidoscope = KaleidoscopeEngine(width=256, height=256, sectors=8, mirror=True)
+        self.turtle = TurtleEngine(width=480, height=360, max_steps=50000, max_depth=64, seed=1967)
+        self.basic = BasicInterpreter(max_steps=10000, canvas_width=160, canvas_height=100, seed=1984)
+        self.forth = ForthVM(max_steps=10000)
+        self.sid_composer = MultiTrackSIDComposer.from_preset("honeycomb_overture", sample_rate=22050)
 
     def _seed_default_sprite(self, shape: str) -> None:
         self.drawing.new_sprite(24, 21, mode="multicolor")
@@ -164,6 +269,14 @@ class WorkbenchSession:
     def catalog(self) -> dict[str, Any]:
         from zoe_frontier_os.presentation.graph import CHART_TYPES
         from zoe_frontier_os.presentation.wordchart import WORDCHART_TEMPLATES
+        from zoe_frontier_os.studio.kaleidoscope import KALEIDOSCOPE_PALETTES, KaleidoscopeEngine
+        from zoe_frontier_os.studio.music_maker import (
+            MultiTrackSIDComposer,
+            VALID_FILTER_MODES,
+            VALID_WAVEFORMS,
+        )
+        from zoe_frontier_os.studio.retro_langs import BASIC_SAMPLES, FORTH_SAMPLES
+        from zoe_frontier_os.studio.turtle_graphics import TURTLE_LESSONS
 
         active_font = self.font_manager.get_active_font()
         return {
@@ -197,6 +310,32 @@ class WorkbenchSession:
                 {"name": e.name, "kind": e.kind, "path": e.path}
                 for e in self.archive.browse("/pub/")
             ],
+            "kaleidoscope_presets": KaleidoscopeEngine.list_presets(),
+            "kaleidoscope_palettes": {
+                name: [list(rgb) for rgb in pal]
+                for name, pal in KALEIDOSCOPE_PALETTES.items()
+            },
+            "turtle_lessons": [
+                {
+                    "id": lid,
+                    "title": spec["title"],
+                    "description": spec["description"],
+                    "code": spec["code"],
+                }
+                for lid, spec in TURTLE_LESSONS.items()
+            ],
+            "basic_samples": [
+                {"id": k, "title": v["title"], "code": v["code"]}
+                for k, v in BASIC_SAMPLES.items()
+            ],
+            "forth_samples": [
+                {"id": k, "title": v["title"], "code": v["code"]}
+                for k, v in FORTH_SAMPLES.items()
+            ],
+            "sid_multitrack_presets": MultiTrackSIDComposer.list_presets(),
+            "sid_waveforms": list(VALID_WAVEFORMS),
+            "sid_filter_modes": list(VALID_FILTER_MODES),
+            "attributions": dict(STUDIO_ATTRIBUTIONS),
             **EPISTEMIC_INVARIANTS,
         }
 
@@ -232,6 +371,16 @@ class WorkbenchSession:
             return self._docs_tutorial(params)
         if t == "docs_teach_sister":
             return self._docs_teach_sister(params)
+        if t == "kaleidoscope_action":
+            return self._kaleidoscope_action(params)
+        if t == "turtle_run":
+            return self._turtle_run(params)
+        if t == "basic_run":
+            return self._basic_run(params)
+        if t == "forth_run":
+            return self._forth_run(params)
+        if t == "sid_multitrack":
+            return self._sid_multitrack(params)
         raise ValueError(f"Unknown workbench tool: {tool!r}")
 
     def _wordchart_render(self, params: dict[str, Any]) -> dict[str, Any]:
@@ -658,7 +807,10 @@ class WorkbenchSession:
 
     def _docs_tutorial(self, params: dict[str, Any]) -> dict[str, Any]:
         entry_id = str(params.get("entry_id", "gem_vdi_gdos"))
-        step_idx = int(params.get("step_idx", 0))
+        raw_step = params.get("step_idx", 0)
+        if isinstance(raw_step, bool):
+            raise ValueError("step_idx must be an integer")
+        step_idx = int(raw_step)
         res = self.docs.run_tutorial_step(entry_id, step_idx)
         return {"ok": True, "tutorial": res, **EPISTEMIC_INVARIANTS}
 
@@ -667,6 +819,710 @@ class WorkbenchSession:
         entry_id = str(params.get("entry_id", "gem_vdi_gdos"))
         res = self.docs.teach_sister(seat_name, entry_id, registry=self.registry)
         return {"ok": True, "lesson": res, **EPISTEMIC_INVARIANTS}
+
+    @staticmethod
+    def _validate_kaleidoscope_palette(palette: Any) -> None:
+        from zoe_frontier_os.studio.kaleidoscope import KALEIDOSCOPE_PALETTES
+
+        if isinstance(palette, str):
+            key = palette.strip().lower()
+            if key not in KALEIDOSCOPE_PALETTES:
+                raise ValueError(
+                    f"Unknown palette {palette!r}; expected one of {tuple(KALEIDOSCOPE_PALETTES)}"
+                )
+            return
+        if isinstance(palette, (bytes, bytearray)) or not hasattr(palette, "__len__"):
+            raise ValueError("palette must be a 16-entry RGB sequence or palette name")
+        if len(palette) != 16:
+            raise ValueError(f"palette must have exactly 16 RGB entries, got {len(palette)}")
+        for idx, rgb in enumerate(palette):
+            if isinstance(rgb, (str, bytes)) or not hasattr(rgb, "__len__") or len(rgb) != 3:
+                raise ValueError(f"palette[{idx}] must be a 3-element (R, G, B) tuple")
+            for comp_i, comp in enumerate(rgb):
+                c = _req_int_param(comp, f"palette[{idx}][{comp_i}]")
+                if not (0 <= c <= 255):
+                    raise ValueError(f"palette[{idx}] RGB components must be in 0..255")
+
+    def _kaleidoscope_action(self, params: dict[str, Any]) -> dict[str, Any]:
+        from zoe_frontier_os.studio.kaleidoscope import KaleidoscopeEngine
+
+        action_raw = params.get("action", "state")
+        if not isinstance(action_raw, str):
+            raise ValueError("action must be a string")
+        action = action_raw.strip().lower()
+        alias_map = {
+            "symmetry": "set_symmetry",
+            "brush": "set_brush",
+            "palette": "set_palette",
+            "cycle": "cycle_palette",
+        }
+        action = alias_map.get(action, action)
+
+        show_guides = _req_bool_param(params.get("show_guides", False), "show_guides")
+        include_exports = _req_bool_param(params.get("include_exports", False), "include_exports")
+        extra: dict[str, Any] = {}
+
+        if action == "state":
+            pass
+        elif action == "stroke":
+            has_sym = "sectors" in params or "mirror" in params
+            sectors = self.kaleidoscope.sectors
+            mirror = self.kaleidoscope.mirror
+            if has_sym:
+                if "sectors" in params:
+                    sectors = _req_int_param(params["sectors"], "sectors")
+                    if not (2 <= sectors <= 16):
+                        raise ValueError(f"sectors must be between 2 and 16, got {sectors}")
+                if "mirror" in params:
+                    mirror = _req_bool_param(params["mirror"], "mirror")
+            has_pal = "palette" in params and params["palette"] is not None
+            if has_pal:
+                self._validate_kaleidoscope_palette(params["palette"])
+
+            color = params.get("color", params.get("color_index"))
+            radius = params.get("radius", params.get("brush_radius"))
+            if color is not None:
+                c_val = _req_int_param(color, "color_index")
+                if not (0 <= c_val < len(self.kaleidoscope.palette)):
+                    raise ValueError(
+                        f"color_index must be in 0..{len(self.kaleidoscope.palette) - 1}, got {c_val}"
+                    )
+            if radius is not None:
+                r_val = _req_int_param(radius, "brush_radius")
+                if not (1 <= r_val <= 16):
+                    raise ValueError(f"brush_radius must be between 1 and 16, got {r_val}")
+
+            coords_keys = ("x0", "y0", "x1", "y1")
+            if any(k in params for k in coords_keys):
+                x0 = _req_finite_float_param(params.get("x0"), "x0")
+                y0 = _req_finite_float_param(params.get("y0"), "y0")
+                x1 = _req_finite_float_param(params.get("x1"), "x1")
+                y1 = _req_finite_float_param(params.get("y1"), "y1")
+            else:
+                x0, y0, x1, y1 = 128.0, 128.0, 160.0, 140.0
+
+            if has_sym:
+                self.kaleidoscope.set_symmetry(sectors, mirror=mirror)
+            if has_pal:
+                self.kaleidoscope.set_palette(params["palette"])
+            if color is not None or radius is not None:
+                self.kaleidoscope.set_brush(radius=radius, color=color)
+            self.kaleidoscope.stroke(x0, y0, x1, y1, color=color, radius=radius)
+        elif action == "dot":
+            x = _req_finite_float_param(params.get("x", 128.0), "x")
+            y = _req_finite_float_param(params.get("y", 128.0), "y")
+            color = params.get("color", params.get("color_index"))
+            radius = params.get("radius", params.get("brush_radius"))
+            if color is not None:
+                c_val = _req_int_param(color, "color_index")
+                if not (0 <= c_val < len(self.kaleidoscope.palette)):
+                    raise ValueError(
+                        f"color_index must be in 0..{len(self.kaleidoscope.palette) - 1}, got {c_val}"
+                    )
+            if radius is not None:
+                r_val = _req_int_param(radius, "brush_radius")
+                if not (1 <= r_val <= 16):
+                    raise ValueError(f"brush_radius must be between 1 and 16, got {r_val}")
+            if color is not None or radius is not None:
+                self.kaleidoscope.set_brush(radius=radius, color=color)
+            self.kaleidoscope.dot(x, y, color=color, radius=radius)
+        elif action == "preset":
+            preset_id = params.get("preset_id", params.get("preset", "mandala_8"))
+            clear_before = _req_bool_param(params.get("clear_before", True), "clear_before")
+            st = self.kaleidoscope.apply_preset(preset_id, clear_before=clear_before)
+            extra["preset_id"] = st["preset_id"]
+        elif action == "set_symmetry":
+            sectors = _req_int_param(
+                params.get("sectors", self.kaleidoscope.sectors),
+                "sectors",
+            )
+            mirror = _req_bool_param(
+                params.get("mirror", self.kaleidoscope.mirror),
+                "mirror",
+            )
+            self.kaleidoscope.set_symmetry(sectors, mirror=mirror)
+        elif action == "set_brush":
+            radius = params.get("radius", params.get("brush_radius"))
+            color = params.get("color", params.get("color_index"))
+            if radius is not None:
+                r_val = _req_int_param(radius, "brush_radius")
+                if not (1 <= r_val <= 16):
+                    raise ValueError(f"brush_radius must be between 1 and 16, got {r_val}")
+            if color is not None:
+                c_val = _req_int_param(color, "color_index")
+                if not (0 <= c_val < len(self.kaleidoscope.palette)):
+                    raise ValueError(
+                        f"color_index must be in 0..{len(self.kaleidoscope.palette) - 1}, got {c_val}"
+                    )
+            self.kaleidoscope.set_brush(radius=radius, color=color)
+        elif action == "set_palette":
+            if "palette" not in params:
+                raise ValueError("palette is required")
+            self.kaleidoscope.set_palette(params["palette"])
+        elif action == "cycle_palette":
+            shift = _req_int_param(params.get("shift", 1), "shift")
+            start_idx = _req_int_param(params.get("start_idx", 1), "start_idx")
+            end_idx = _req_int_param(params.get("end_idx", 15), "end_idx")
+            self.kaleidoscope.cycle_palette(shift=shift, start_idx=start_idx, end_idx=end_idx)
+        elif action == "cycle_frames":
+            count = _req_int_param(params.get("count", 8), "count")
+            if not (1 <= count <= 32):
+                raise ValueError(f"count must be in 1..32, got {count}")
+            shift = _req_int_param(params.get("shift", 1), "shift")
+            frames = self.kaleidoscope.render_cycle_frames(
+                count=count,
+                shift=shift,
+                show_guides=show_guides,
+            )
+            extra["frames_png_data_uris"] = [_b64_png_bytes(f) for f in frames]
+        elif action == "undo":
+            extra["applied"] = self.kaleidoscope.undo()
+        elif action == "redo":
+            extra["applied"] = self.kaleidoscope.redo()
+        elif action == "clear":
+            self.kaleidoscope.clear()
+        elif action == "promote":
+            layer_name = params.get("layer_name", "kaleidoscope")
+            self.kaleidoscope.promote_to_drawing_studio(self.drawing, layer_name=layer_name)
+            extra["promoted_layer"] = layer_name.strip()
+        elif action == "export":
+            include_exports = True
+        elif action == "reset":
+            w = _req_int_param(params.get("width", 256), "width")
+            h = _req_int_param(params.get("height", 256), "height")
+            if not (16 <= w <= 512) or not (16 <= h <= 512):
+                raise ValueError("width and height must be in 16..512")
+            sectors = _req_int_param(params.get("sectors", 8), "sectors")
+            mirror = _req_bool_param(params.get("mirror", True), "mirror")
+            self.kaleidoscope = KaleidoscopeEngine(
+                width=w,
+                height=h,
+                sectors=sectors,
+                mirror=mirror,
+            )
+        else:
+            raise ValueError(f"Unknown kaleidoscope action: {action!r}")
+
+        png_bytes = self.kaleidoscope.to_png_bytes(show_guides=show_guides)
+        state = self.kaleidoscope.get_state()
+        res: dict[str, Any] = {
+            "ok": True,
+            "action": action,
+            "show_guides": show_guides,
+            **state,
+            "png_data_uri": _b64_png_bytes(png_bytes),
+            **extra,
+            **EPISTEMIC_INVARIANTS,
+        }
+        if action == "export" or include_exports:
+            gem_blob = self.kaleidoscope.export_gem()
+            img_blob = self.kaleidoscope.export_img()
+            res["gem_b64"] = _b64_raw(gem_blob)
+            res["gem_bytes"] = len(gem_blob)
+            res["img_b64"] = _b64_raw(img_blob)
+            res["img_bytes"] = len(img_blob)
+        return res
+
+    def _turtle_state_dict(self) -> dict[str, Any]:
+        return {
+            "ok": True,
+            "error": None,
+            "procedures": sorted(self.turtle.procedures.keys()),
+            "segments": [s.to_dict() for s in self.turtle.segments],
+            "arcs": [a.to_dict() for a in self.turtle.arcs],
+            "trace": list(self.turtle.trace[-500:]),
+            "steps_used": self.turtle._steps_used,
+            "output": list(self.turtle.output),
+            "turtle": {
+                "x": round(self.turtle.x, 4),
+                "y": round(self.turtle.y, 4),
+                "heading": round(self.turtle.heading, 4),
+                "pen_down": self.turtle.pen_down,
+                "pen_color": self.turtle.pen_color,
+                "pen_width": self.turtle.pen_width,
+                "bg_color": self.turtle.bg_color,
+                "visible": self.turtle.visible,
+            },
+        }
+
+    def _turtle_run(self, params: dict[str, Any]) -> dict[str, Any]:
+        from zoe_frontier_os.studio.turtle_graphics import TURTLE_LESSONS
+
+        action_raw = params.get("action")
+        if action_raw is None:
+            if "lesson_id" in params and "program" not in params:
+                action = "lesson"
+            else:
+                action = "run"
+        else:
+            if not isinstance(action_raw, str):
+                raise ValueError("action must be a string")
+            action = action_raw.strip().lower()
+
+        if action not in ("run", "lesson", "reset", "state", "export"):
+            raise ValueError(f"Unknown turtle_run action: {action!r}")
+
+        draw_turtle = _req_bool_param(params.get("draw_turtle", True), "draw_turtle")
+        include_gem = _req_bool_param(params.get("include_gem", False), "include_gem")
+
+        new_max_steps: int | None = None
+        if "max_steps" in params and params["max_steps"] is not None:
+            ms = _req_int_param(params["max_steps"], "max_steps")
+            if not (1 <= ms <= MAX_INTERPRETER_STEPS):
+                raise ValueError(f"max_steps must be in 1..{MAX_INTERPRETER_STEPS}")
+            new_max_steps = ms
+        new_max_depth: int | None = None
+        if "max_depth" in params and params["max_depth"] is not None:
+            md = _req_int_param(params["max_depth"], "max_depth")
+            if not (1 <= md <= MAX_TURTLE_DEPTH):
+                raise ValueError(f"max_depth must be in 1..{MAX_TURTLE_DEPTH}")
+            new_max_depth = md
+
+        # Validate all action parameters before mutating self.turtle
+        use_lesson = False
+        lesson_id: Any = None
+        program: Any = None
+        clear_before = False
+        clear_procs = False
+        if action == "run":
+            if "program" not in params and "lesson_id" in params:
+                use_lesson = True
+                lesson_id = params["lesson_id"]
+                if not isinstance(lesson_id, str) or lesson_id.strip() not in TURTLE_LESSONS:
+                    raise ValueError(
+                        f"Unknown Logo lesson {lesson_id!r}; expected one of {tuple(TURTLE_LESSONS)}"
+                    )
+            else:
+                program = params.get("program")
+                if not isinstance(program, str):
+                    raise ValueError("program must be a string")
+                clear_before = _req_bool_param(params.get("clear_before", False), "clear_before")
+        elif action == "lesson":
+            lesson_id = params.get("lesson_id", "koch_snowflake")
+            if not isinstance(lesson_id, str) or lesson_id.strip() not in TURTLE_LESSONS:
+                raise ValueError(
+                    f"Unknown Logo lesson {lesson_id!r}; expected one of {tuple(TURTLE_LESSONS)}"
+                )
+        elif action == "reset":
+            clear_procs = _req_bool_param(params.get("clear_procedures", False), "clear_procedures")
+
+        if new_max_steps is not None:
+            self.turtle.max_steps = new_max_steps
+        if new_max_depth is not None:
+            self.turtle.max_depth = new_max_depth
+
+        if action == "run":
+            if use_lesson:
+                res = self.turtle.run_lesson(lesson_id)
+            else:
+                res = self.turtle.run(program, clear_before=clear_before)
+        elif action == "lesson":
+            res = self.turtle.run_lesson(lesson_id)
+        elif action == "reset":
+            self.turtle.reset(clear_procedures=clear_procs)
+            res = self._turtle_state_dict()
+        elif action in ("state", "export"):
+            res = self._turtle_state_dict()
+        else:
+            raise ValueError(f"Unknown turtle_run action: {action!r}")
+
+        ws = self.turtle.render_vdi(draw_turtle=draw_turtle)
+        out: dict[str, Any] = {
+            "action": action,
+            **res,
+            "png_data_uri": _b64_png(ws),
+            **EPISTEMIC_INVARIANTS,
+        }
+        if action == "export" or include_gem:
+            gem_blob = ws.to_gem_bytes()
+            out["gem_b64"] = _b64_raw(gem_blob)
+            out["gem_bytes"] = len(gem_blob)
+        return out
+
+    def _basic_run(self, params: dict[str, Any]) -> dict[str, Any]:
+        from zoe_frontier_os.studio.retro_langs import BASIC_SAMPLES
+
+        action_raw = params.get("action")
+        if action_raw is None:
+            if "command" in params or "cmd" in params:
+                action = "command"
+            elif "sample_id" in params and "program" not in params:
+                action = "sample"
+            elif "program" in params:
+                action = "run"
+            else:
+                action = "state"
+        else:
+            if not isinstance(action_raw, str):
+                raise ValueError("action must be a string")
+            action = action_raw.strip().lower()
+
+        raw_inputs = params.get("inputs")
+        if raw_inputs is not None:
+            if isinstance(raw_inputs, (str, bytes)) or not isinstance(raw_inputs, (list, tuple)):
+                raise ValueError("inputs must be a list of values")
+            inputs: list[str] | None = [str(x) for x in raw_inputs]
+        else:
+            inputs = None
+
+        raw_ms = params.get("max_steps")
+        if raw_ms is not None:
+            max_steps: int | None = _req_int_param(raw_ms, "max_steps")
+            if not (1 <= max_steps <= MAX_INTERPRETER_STEPS):
+                raise ValueError(f"max_steps must be in 1..{MAX_INTERPRETER_STEPS}")
+        else:
+            max_steps = None
+
+        if action == "run":
+            program = params.get("program")
+            if program is not None and not isinstance(program, str):
+                raise ValueError("program must be a string")
+            res = self.basic.run(program=program, inputs=inputs, max_steps=max_steps)
+        elif action == "command":
+            cmd = params.get("command", params.get("cmd"))
+            if not isinstance(cmd, str):
+                raise ValueError("command must be a string")
+            res = self.basic.execute_command(cmd, inputs=inputs, max_steps=max_steps)
+        elif action == "sample":
+            sid = params.get("sample_id", "hello_loop")
+            if not isinstance(sid, str) or sid.strip() not in BASIC_SAMPLES:
+                raise ValueError(f"Unknown BASIC sample: {sid!r}")
+            key = sid.strip()
+            res = self.basic.run(
+                program=BASIC_SAMPLES[key]["code"],
+                inputs=inputs,
+                max_steps=max_steps,
+            )
+            res["sample_id"] = key
+        elif action == "state":
+            res = self.basic._build_result(ok=True, error=None, error_line=None)
+        else:
+            raise ValueError(f"Unknown basic_run action: {action!r}")
+
+        ws = self.basic.render_vdi()
+        return {
+            "action": action,
+            **res,
+            "png_data_uri": _b64_png(ws),
+            **EPISTEMIC_INVARIANTS,
+        }
+
+    def _forth_run(self, params: dict[str, Any]) -> dict[str, Any]:
+        from zoe_frontier_os.studio.retro_langs import FORTH_SAMPLES
+
+        action_raw = params.get("action")
+        if action_raw is None:
+            if "sample_id" in params and "program" not in params and "source" not in params:
+                action = "sample"
+            else:
+                action = "eval"
+        else:
+            if not isinstance(action_raw, str):
+                raise ValueError("action must be a string")
+            action = action_raw.strip().lower()
+
+        reset_before = _req_bool_param(
+            params.get("reset", params.get("clear_before", False)),
+            "reset",
+        )
+        raw_ms = params.get("max_steps")
+        if raw_ms is not None:
+            max_steps: int | None = _req_int_param(raw_ms, "max_steps")
+            if not (1 <= max_steps <= MAX_INTERPRETER_STEPS):
+                raise ValueError(f"max_steps must be in 1..{MAX_INTERPRETER_STEPS}")
+        else:
+            max_steps = None
+
+        if action == "eval":
+            src = params.get("program", params.get("source"))
+            if not isinstance(src, str):
+                raise ValueError("program/source must be a string")
+            if reset_before:
+                self.forth.reset()
+            res = self.forth.eval(src, max_steps=max_steps)
+        elif action == "sample":
+            sid = params.get("sample_id", "factorial")
+            if not isinstance(sid, str) or sid.strip() not in FORTH_SAMPLES:
+                raise ValueError(f"Unknown Forth sample: {sid!r}")
+            key = sid.strip()
+            self.forth.reset()
+            res = self.forth.eval(FORTH_SAMPLES[key]["code"], max_steps=max_steps)
+            res["sample_id"] = key
+        elif action == "reset":
+            self.forth.reset()
+            res = {
+                "ok": True,
+                "output": "",
+                "stack": [],
+                "dictionary": self.forth.list_dictionary(),
+                "error": None,
+                "steps_used": 0,
+            }
+        elif action == "state":
+            res = {
+                "ok": True,
+                "output": "",
+                "stack": list(self.forth.data_stack),
+                "dictionary": self.forth.list_dictionary(),
+                "error": None,
+                "steps_used": self.forth._steps_used,
+            }
+        else:
+            raise ValueError(f"Unknown forth_run action: {action!r}")
+
+        return {
+            "action": action,
+            **res,
+            **EPISTEMIC_INVARIANTS,
+        }
+
+    def _sid_multitrack(self, params: dict[str, Any]) -> dict[str, Any]:
+        from zoe_frontier_os.studio.music_maker import MultiTrackSIDComposer
+
+        action_raw = params.get("action", "render")
+        if not isinstance(action_raw, str):
+            raise ValueError("action must be a string")
+        action = action_raw.strip().lower()
+        if action == "load_preset":
+            action = "preset"
+
+        if action == "render":
+            do_render = True
+        elif action == "preset":
+            do_render = _req_bool_param(params.get("render", True), "render")
+        else:
+            do_render = _req_bool_param(params.get("render", False), "render")
+        do_export = (
+            action == "export"
+            or do_render
+            or _req_bool_param(params.get("include_exports", False), "include_exports")
+        )
+        req_dur: float | None = None
+        if "duration_sec" in params and params["duration_sec"] is not None:
+            req_dur = _req_finite_float_param(params["duration_sec"], "duration_sec")
+            if req_dur <= 0.0:
+                raise ValueError("duration_sec must be > 0")
+
+        saved_composer = self.sid_composer
+        saved_state = saved_composer.to_dict() if action != "state" else None
+        saved_samples = list(saved_composer._last_samples) if action != "state" else None
+
+        try:
+            if action == "state":
+                pass
+            elif action == "preset":
+                preset_id = params.get("preset_id", params.get("preset", "honeycomb_overture"))
+                self.sid_composer.load_preset(preset_id)
+            elif action == "new_project":
+                num_tracks = _req_int_param(params.get("num_tracks", 3), "num_tracks")
+                bpm = _req_finite_float_param(params.get("bpm", 120.0), "bpm")
+                title = params.get("title", "Zoe SID Song")
+                self.sid_composer = MultiTrackSIDComposer(
+                    num_tracks=num_tracks,
+                    bpm=bpm,
+                    sample_rate=22050,
+                    title=title,
+                    registry=self.registry,
+                )
+            elif action == "set_bpm":
+                bpm = _req_finite_float_param(params.get("bpm"), "bpm")
+                self.sid_composer.set_bpm(bpm)
+            elif action == "set_filter":
+                mode = params.get("mode", params.get("filter_mode", self.sid_composer.filter.mode))
+                cutoff = _req_finite_float_param(
+                    params.get("cutoff", self.sid_composer.filter.cutoff),
+                    "cutoff",
+                )
+                resonance = _req_finite_float_param(
+                    params.get("resonance", self.sid_composer.filter.resonance),
+                    "resonance",
+                )
+                self.sid_composer.set_filter(mode=mode, cutoff=cutoff, resonance=resonance)
+            elif action == "set_track":
+                track_idx = _req_int_param(params.get("track_idx"), "track_idx")
+                kwargs: dict[str, Any] = {}
+                for key in (
+                    "waveform",
+                    "pw",
+                    "adsr",
+                    "sync",
+                    "ring_mod",
+                    "volume",
+                    "mute",
+                    "solo",
+                    "filter_enabled",
+                    "seat",
+                    "name",
+                ):
+                    if key in params and params[key] is not None:
+                        kwargs[key] = params[key]
+                self.sid_composer.set_track(track_idx, **kwargs)
+            elif action == "add_pattern":
+                name = params.get("name", params.get("pattern_name"))
+                num_steps = _req_int_param(params.get("num_steps", 16), "num_steps")
+                step_ticks = _req_int_param(params.get("step_ticks", 4), "step_ticks")
+                is_new_pattern = (
+                    not isinstance(name, str)
+                    or name.strip() not in self.sid_composer.patterns
+                )
+                if is_new_pattern and len(self.sid_composer.patterns) >= MAX_SID_PATTERNS:
+                    raise ValueError(
+                        f"Pattern count exceeds MAX_SID_PATTERNS ({MAX_SID_PATTERNS})"
+                    )
+                self.sid_composer.add_pattern(name, num_steps=num_steps, step_ticks=step_ticks)
+            elif action == "set_step":
+                pattern_name = params.get("pattern_name")
+                if not isinstance(pattern_name, str):
+                    raise ValueError("pattern_name must be a string")
+                track_idx = _req_int_param(params.get("track_idx"), "track_idx")
+                step_idx = _req_int_param(params.get("step_idx"), "step_idx")
+                note = params.get("note", "C4")
+                gate = _req_bool_param(params.get("gate", True), "gate")
+                accent = _req_bool_param(params.get("accent", False), "accent")
+                self.sid_composer.set_step(
+                    pattern_name,
+                    track_idx,
+                    step_idx,
+                    note=note,
+                    gate=gate,
+                    accent=accent,
+                )
+            elif action == "set_track_steps":
+                pattern_name = params.get("pattern_name")
+                if not isinstance(pattern_name, str):
+                    raise ValueError("pattern_name must be a string")
+                track_idx = _req_int_param(params.get("track_idx"), "track_idx")
+                steps = params.get("steps")
+                if not isinstance(steps, list):
+                    raise ValueError("steps must be a list")
+                self.sid_composer.set_track_steps(pattern_name, track_idx, steps)
+            elif action == "set_order":
+                order = params.get("order")
+                if (
+                    not isinstance(order, (str, bytes, dict))
+                    and hasattr(order, "__len__")
+                    and len(order) > MAX_SID_ORDER_LEN
+                ):
+                    raise ValueError(
+                        f"order length {len(order)} exceeds MAX_SID_ORDER_LEN ({MAX_SID_ORDER_LEN})"
+                    )
+                self.sid_composer.set_order(order)
+            elif action == "assign_sisters":
+                seats = params.get("seats")
+                if seats is not None and (
+                    isinstance(seats, (str, bytes)) or not isinstance(seats, (list, tuple))
+                ):
+                    raise ValueError("seats must be a list of seat names")
+                self.sid_composer.assign_sister_voices(seats=seats, registry=self.registry)
+            elif action == "load_dict":
+                proj = params.get("project")
+                if isinstance(proj, dict):
+                    proj_patterns = proj.get("patterns")
+                    if isinstance(proj_patterns, dict) and len(proj_patterns) > MAX_SID_PATTERNS:
+                        raise ValueError(
+                            f"patterns count {len(proj_patterns)} exceeds MAX_SID_PATTERNS ({MAX_SID_PATTERNS})"
+                        )
+                    proj_order = proj.get("order")
+                    if (
+                        not isinstance(proj_order, (str, bytes, dict))
+                        and hasattr(proj_order, "__len__")
+                        and len(proj_order) > MAX_SID_ORDER_LEN
+                    ):
+                        raise ValueError(
+                            f"order length {len(proj_order)} exceeds MAX_SID_ORDER_LEN ({MAX_SID_ORDER_LEN})"
+                        )
+                self.sid_composer.load_dict(proj)
+            elif action in ("render", "export"):
+                if "preset_id" in params or "preset" in params:
+                    pid = params.get("preset_id", params.get("preset"))
+                    if pid is not None:
+                        self.sid_composer.load_preset(pid)
+                if "bpm" in params and params["bpm"] is not None:
+                    self.sid_composer.set_bpm(_req_finite_float_param(params["bpm"], "bpm"))
+                if any(k in params for k in ("mode", "filter_mode", "cutoff", "resonance")):
+                    m = params.get("mode", params.get("filter_mode", self.sid_composer.filter.mode))
+                    c = _req_finite_float_param(
+                        params.get("cutoff", self.sid_composer.filter.cutoff),
+                        "cutoff",
+                    )
+                    r = _req_finite_float_param(
+                        params.get("resonance", self.sid_composer.filter.resonance),
+                        "resonance",
+                    )
+                    self.sid_composer.set_filter(mode=m, cutoff=c, resonance=r)
+                if "order" in params and params["order"] is not None:
+                    order = params["order"]
+                    if (
+                        not isinstance(order, (str, bytes, dict))
+                        and hasattr(order, "__len__")
+                        and len(order) > MAX_SID_ORDER_LEN
+                    ):
+                        raise ValueError(
+                            f"order length {len(order)} exceeds MAX_SID_ORDER_LEN ({MAX_SID_ORDER_LEN})"
+                        )
+                    self.sid_composer.set_order(order)
+                if len(self.sid_composer.order) > MAX_SID_ORDER_LEN:
+                    raise ValueError(
+                        f"order length {len(self.sid_composer.order)} exceeds MAX_SID_ORDER_LEN ({MAX_SID_ORDER_LEN})"
+                    )
+            else:
+                raise ValueError(f"Unknown sid_multitrack action: {action!r}")
+
+            raw_total = self.sid_composer.total_duration_sec()
+            if not math.isfinite(raw_total):
+                raise ValueError(f"total_duration_sec must be finite, got {raw_total!r}")
+            if req_dur is not None:
+                effective_dur = min(MAX_SID_RENDER_SEC, req_dur)
+                duration_capped = req_dur > MAX_SID_RENDER_SEC
+            else:
+                effective_dur = min(MAX_SID_RENDER_SEC, raw_total)
+                duration_capped = raw_total > MAX_SID_RENDER_SEC
+
+            res: dict[str, Any] = {
+                "ok": True,
+                "action": action,
+                "project": self.sid_composer.to_dict(),
+                "total_duration_sec": raw_total,
+                "max_duration_sec": MAX_SID_RENDER_SEC,
+                **EPISTEMIC_INVARIANTS,
+            }
+            if do_render:
+                wav = self.sid_composer.render_wav_bytes(duration_sec=effective_dur)
+                ws_wave = self.sid_composer.render_waveform_vdi(
+                    width=560,
+                    height=170,
+                    duration_sec=effective_dur,
+                )
+                ws_spec = self.sid_composer.render_spectrum_vdi(
+                    width=560,
+                    height=170,
+                    bins=24,
+                    duration_sec=effective_dur,
+                )
+                res["duration_sec"] = effective_dur
+                res["duration_capped"] = duration_capped
+                res["wav_bytes"] = len(wav)
+                res["wav_data_uri"] = _b64_wav(wav)
+                res["waveform_png"] = _b64_png(ws_wave)
+                res["spectrum_png"] = _b64_png(ws_spec)
+            if do_export:
+                sidz = self.sid_composer.export_sidz()
+                iff = self.sid_composer.export_iff()
+                res["sidz_b64"] = _b64_raw(sidz)
+                res["sidz_bytes"] = len(sidz)
+                res["iff_b64"] = _b64_raw(iff)
+                res["iff_bytes"] = len(iff)
+            json.dumps(res, allow_nan=False)
+            return res
+        except (IndexError, KeyError, ValueError, TypeError, OverflowError) as exc:
+            if saved_state is not None:
+                self.sid_composer = saved_composer
+                self.sid_composer.load_dict(saved_state)
+                if saved_samples is not None:
+                    self.sid_composer._last_samples = saved_samples
+            if isinstance(exc, (IndexError, KeyError)):
+                raise ValueError(str(exc)) from exc
+            raise
 
 
 def build_workbench_desktop_html(registry: SeatRegistry, shell: DesktopShell) -> str:
@@ -707,6 +1563,7 @@ def build_workbench_desktop_html(registry: SeatRegistry, shell: DesktopShell) ->
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
+<link rel="icon" href="data:,"/>
 <title>{html.escape(OS_NAME)} — GEM Desktop</title>
 <style>
   :root {{
@@ -722,27 +1579,29 @@ def build_workbench_desktop_html(registry: SeatRegistry, shell: DesktopShell) ->
   .tab-btn.active {{ background:var(--pink); border-color:var(--pink); color:#fff; font-weight:bold; }}
   .tab-pane {{ display:none; padding:14px 16px 28px; }}
   .tab-pane.active {{ display:block; }}
-  .grid {{ display:grid; grid-template-columns: 1.15fr 1fr; gap:14px; }}
-  @media (max-width: 960px) {{ .grid {{ grid-template-columns: 1fr; }} }}
-  .panel {{ background:var(--panel); border:1px solid var(--border); border-radius:8px; padding:14px; }}
+  .grid {{ display:grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap:14px; }}
+  @media (max-width: 960px) {{ .grid {{ grid-template-columns: minmax(0, 1fr); }} }}
+  .panel {{ background:var(--panel); border:1px solid var(--border); border-radius:8px; padding:14px; min-width:0; max-width:100%; overflow-x:auto; }}
   .panel h2, .panel h3 {{ margin:0 0 10px; font-size:15px; color:#f8fafc; }}
   .seats {{ display:grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap:8px; }}
-  .seat-card {{ border:1px solid #64748b; border-radius:5px; padding:8px; background:var(--panel2); font-size:12px; }}
+  @media (max-width: 520px) {{ .seats {{ grid-template-columns: repeat(2, minmax(0, 1fr)); }} }}
+  .seat-card {{ border:1px solid #64748b; border-radius:5px; padding:8px; background:var(--panel2); font-size:12px; min-width:0; overflow-wrap:anywhere; }}
   .role {{ color:var(--muted); font-size:11px; margin-top:4px; }}
-  button {{ background:var(--pink); color:#fff; border:none; padding:7px 12px; border-radius:5px; cursor:pointer; font-family:inherit; font-size:12px; }}
+  button {{ background:var(--pink); color:#fff; border:none; padding:7px 12px; border-radius:5px; cursor:pointer; font-family:inherit; font-size:12px; max-width:100%; }}
   button.alt {{ background:#334155; }}
   button.violet {{ background:var(--violet); }}
   button.cyan {{ background:#0284c7; }}
   button.mint {{ background:#059669; }}
+  input, textarea, select, pre {{ max-width:100%; min-width:0; box-sizing:border-box; }}
   input, textarea, select {{ width:100%; background:var(--panel2); color:#f8fafc; border:1px solid #475569; border-radius:4px; padding:6px 8px; font-family:inherit; font-size:12px; }}
   label {{ display:block; font-size:11px; color:var(--muted); margin:8px 0 3px; }}
-  .row {{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:8px; }}
-  .row2 {{ display:grid; grid-template-columns: 1fr 1fr; gap:8px; }}
-  .row3 {{ display:grid; grid-template-columns: 1fr 1fr 1fr; gap:8px; }}
+  .row {{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:8px; min-width:0; }}
+  .row2 {{ display:grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap:8px; min-width:0; }}
+  .row3 {{ display:grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr); gap:8px; min-width:0; }}
   pre {{ background:#020617; padding:10px; border-radius:5px; overflow:auto; max-height:240px; font-size:11px; border:1px solid #1e293b; }}
   .vdi-frame {{ width:100%; border-radius:6px; border:1px solid #475569; background:#fff; display:block; }}
   .svg-frame {{ width:100%; border-radius:6px; border:1px solid #475569; background:#fff; padding:6px; overflow:auto; }}
-  .pill {{ display:inline-block; background:#0f172a; border:1px solid var(--border); border-radius:999px; padding:3px 9px; font-size:11px; color:var(--cyan); margin:2px 4px 2px 0; }}
+  .pill {{ display:inline-block; background:#0f172a; border:1px solid var(--border); border-radius:999px; padding:3px 9px; font-size:11px; color:var(--cyan); margin:2px 4px 2px 0; max-width:100%; overflow-wrap:anywhere; }}
   .px-grid {{ display:inline-grid; gap:1px; background:#334155; padding:2px; border-radius:4px; user-select:none; }}
   .px-cell {{ width:15px; height:15px; cursor:pointer; }}
   .glyph-cell {{ width:18px; height:18px; cursor:pointer; }}
@@ -750,6 +1609,14 @@ def build_workbench_desktop_html(registry: SeatRegistry, shell: DesktopShell) ->
   .mini-card {{ background:var(--panel2); border:1px solid var(--border); border-radius:6px; padding:9px; cursor:pointer; }}
   .mini-card:hover {{ border-color:var(--gold); }}
   .badge {{ font-size:10px; color:var(--gold); text-transform:uppercase; }}
+  .swatch-btn {{ width:22px; height:22px; padding:0; border:2px solid #334155; border-radius:4px; cursor:pointer; }}
+  .swatch-btn.active {{ border-color:#fff; box-shadow:0 0 0 2px var(--pink); }}
+  .seq-table {{ width:100%; border-collapse:collapse; font-size:11px; }}
+  .seq-table th, .seq-table td {{ border:1px solid #23324d; padding:4px; text-align:center; vertical-align:middle; }}
+  .seq-step {{ min-width:34px; padding:4px 3px; background:#0f172a; color:var(--muted); border:1px solid #334155; border-radius:3px; cursor:pointer; font-size:10px; }}
+  .seq-step.on {{ background:#1d4ed8; color:#fff; border-color:var(--cyan); font-weight:bold; }}
+  .ack-grid {{ display:grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap:10px; margin-top:8px; }}
+  .ack-card {{ background:var(--panel2); border:1px solid var(--border); border-radius:6px; padding:10px; font-size:11px; line-height:1.45; }}
 </style>
 </head>
 <body>
@@ -780,6 +1647,10 @@ def build_workbench_desktop_html(registry: SeatRegistry, shell: DesktopShell) ->
   <button class="tab-btn" onclick="openTab('flight', this)">6-DOF Flight Sim</button>
   <button class="tab-btn" onclick="openTab('science', this)">PETSc &amp; Open Archive</button>
   <button class="tab-btn" onclick="openTab('revivals', this)">PC Revivals &amp; In-OS Docs</button>
+  <button class="tab-btn" onclick="openTab('kaleidoscope', this)">Kaleidoscope</button>
+  <button class="tab-btn" onclick="openTab('turtle', this)">Logo Turtle</button>
+  <button class="tab-btn" onclick="openTab('retro', this)">BASIC &amp; Forth</button>
+  <button class="tab-btn" onclick="openTab('sidtrack', this)">SID Multi-Track</button>
 </nav>
 
 <!-- ==================== TAB 1: HONEYCOMB & TEAMWORK ==================== -->
@@ -1076,12 +1947,269 @@ MOS 6581 SID Synth, C64 Artline &amp; 6-DOF Flight Sim</textarea>
   </div>
 </div>
 
+<!-- ==================== TAB 9: DELUXE PAINT KALEIDOSCOPE ==================== -->
+<div id="tab-kaleidoscope" class="tab-pane">
+  <div class="grid">
+    <section class="panel">
+      <h2>Deluxe Paint Radial Kaleidoscope</h2>
+      <div class="row2">
+        <div>
+          <label>Geometric Preset</label>
+          <select id="kalPreset">
+            <option value="mandala_8">mandala_8</option>
+            <option value="rose_petal_12">rose_petal_12</option>
+            <option value="crystal_star_6">crystal_star_6</option>
+            <option value="honeycomb_hex_6">honeycomb_hex_6</option>
+          </select>
+        </div>
+        <div>
+          <label>Color Palette</label>
+          <select id="kalPalette" onchange="kalSetPalette()">
+            <option value="deluxe_rainbow">deluxe_rainbow</option>
+            <option value="gem_neon">gem_neon</option>
+            <option value="rose_garden">rose_garden</option>
+            <option value="c64_phosphor">c64_phosphor</option>
+          </select>
+        </div>
+      </div>
+      <div class="row">
+        <button class="violet" onclick="kalApplyPreset()">Apply Preset</button>
+        <button class="cyan" onclick="kalCmd({{action:'cycle_palette', shift:1}})">Cycle Palette</button>
+        <button class="cyan" id="btnKalAnim" onclick="toggleKalAnim()">Animate Cycle</button>
+        <button class="alt" onclick="kalCmd({{action:'undo'}})">Undo</button>
+        <button class="alt" onclick="kalCmd({{action:'redo'}})">Redo</button>
+        <button class="alt" onclick="kalCmd({{action:'clear'}})">Clear</button>
+      </div>
+      <div class="row3" style="margin-top:8px;">
+        <div>
+          <label>Sectors: <span id="lblKalSec">8</span></label>
+          <input id="kalSectors" type="range" min="2" max="16" value="8" oninput="document.getElementById('lblKalSec').textContent=this.value" onchange="kalSetSymmetry()"/>
+        </div>
+        <div>
+          <label>Brush Radius: <span id="lblKalRad">2</span></label>
+          <input id="kalRadius" type="range" min="1" max="16" value="2" oninput="document.getElementById('lblKalRad').textContent=this.value" onchange="kalSetBrush()"/>
+        </div>
+        <div class="row" style="margin-top:16px;">
+          <label style="display:inline-flex;align-items:center;gap:5px;margin:0;"><input id="kalMirror" type="checkbox" checked onchange="kalSetSymmetry()" style="width:auto;"/> Mirror</label>
+          <label style="display:inline-flex;align-items:center;gap:5px;margin:0;"><input id="kalGuides" type="checkbox" onchange="kalRefresh()" style="width:auto;"/> Guides</label>
+        </div>
+      </div>
+      <label>16-Color CLUT Swatches</label>
+      <div id="kalSwatches" class="row" style="gap:4px;"></div>
+      <div class="row" style="margin-top:12px;">
+        <canvas id="kalCanvas" width="256" height="256" style="width:256px;height:256px;border:1px solid #475569;border-radius:6px;cursor:crosshair;background:#0e121e;touch-action:none;"></canvas>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Live Kaleidoscope VDI &amp; .PNG / .GEM / .IMG Export</h2>
+      <div id="kalMeta" class="row"><span class="pill">Drag on canvas or apply a preset</span></div>
+      <img id="kalImg" class="vdi-frame" style="max-width:320px;margin-top:10px;background:#0e121e;" alt="Kaleidoscope VDI Render"/>
+      <div class="row" style="margin-top:10px;">
+        <button class="mint" onclick="kalExport()">Prepare .PNG / .GEM / .IMG Downloads</button>
+        <button class="alt" onclick="kalPromote()">Promote to C64 Sprite</button>
+      </div>
+      <div class="row" style="margin-top:8px;">
+        <a id="kalDlPng" style="display:none;color:var(--gold);font-size:12px;" download="zoe_kaleidoscope.png">Download .PNG</a>
+        <a id="kalDlGem" style="display:none;color:var(--cyan);font-size:12px;" download="zoe_kaleidoscope.gem">Download .GEM</a>
+        <a id="kalDlImg" style="display:none;color:var(--mint);font-size:12px;" download="zoe_kaleidoscope.img">Download .IMG</a>
+      </div>
+      <pre id="kalStatus" style="margin-top:10px;">Inspired by Dan Silva &amp; Electronic Arts Deluxe Paint (1985).</pre>
+    </section>
+  </div>
+</div>
+
+<!-- ==================== TAB 10: LOGO TURTLE GRAPHICS ==================== -->
+<div id="tab-turtle" class="tab-pane">
+  <div class="grid">
+    <section class="panel">
+      <h2>Learnable / Teachable Logo Turtle Graphics</h2>
+      <div class="row2">
+        <div>
+          <label>Built-In Logo Lesson</label>
+          <select id="turtleLesson"></select>
+        </div>
+        <div class="row" style="align-items:flex-end;margin-top:14px;">
+          <button class="violet" onclick="loadTurtleLesson(true)">Load &amp; Run Lesson</button>
+          <button class="alt" onclick="loadTurtleLesson(false)">Load Code</button>
+        </div>
+      </div>
+      <label>Logo Program (supports TO ... END procedure teaching)</label>
+      <textarea id="turtleCode" rows="8">TO STAR :SZ
+  REPEAT 5 [ FD :SZ RT 144 ]
+END
+SETPENCOLOR "CYAN
+STAR 90</textarea>
+      <div class="row">
+        <label style="display:inline-flex;align-items:center;gap:5px;margin:0;"><input id="turtleClearBefore" type="checkbox" checked style="width:auto;"/> Clear Before Run</label>
+        <button class="mint" onclick="runTurtle()">Run Logo</button>
+        <button class="cyan" onclick="insertTeachProcedure()">Teach STAR Sample</button>
+        <button class="alt" onclick="resetTurtle(false)">Reset Canvas</button>
+        <button class="alt" onclick="resetTurtle(true)">Clear Procs</button>
+      </div>
+      <div style="margin-top:8px;"><span class="badge">Learned Procedures</span><div id="turtleProcs" class="row"></div></div>
+      <pre id="turtleTrace" style="margin-top:8px;">Ready. Define procedures with TO NAME :ARG ... END and call them across runs.</pre>
+    </section>
+
+    <section class="panel">
+      <h2>Turtle VDI Canvas &amp; Pose Telemetry</h2>
+      <div id="turtlePose" class="row"><span class="pill">Ready</span></div>
+      <img id="turtleImg" class="vdi-frame" style="margin-top:8px;" alt="Logo Turtle VDI Canvas"/>
+      <div class="row" style="margin-top:8px;">
+        <button class="cyan" onclick="exportTurtleGem()">Prepare .PNG / .GEM Downloads</button>
+        <a id="turtleDlPng" style="display:none;color:var(--gold);font-size:12px;" download="zoe_turtle.png">Download .PNG</a>
+        <a id="turtleDlGem" style="display:none;color:var(--cyan);font-size:12px;" download="zoe_turtle.gem">Download .GEM</a>
+      </div>
+      <pre id="turtleOut" style="margin-top:8px;"></pre>
+    </section>
+  </div>
+</div>
+
+<!-- ==================== TAB 11: 1980s BASIC & FORTH ==================== -->
+<div id="tab-retro" class="tab-pane">
+  <div class="grid">
+    <section class="panel">
+      <h2>1980s Microcomputer BASIC (Sandboxed · Zero eval)</h2>
+      <div class="row2">
+        <div>
+          <label>BASIC Sample</label>
+          <select id="basicSample"></select>
+        </div>
+        <div class="row" style="align-items:flex-end;margin-top:14px;">
+          <button class="violet" onclick="loadBasicSample(true)">Load &amp; Run</button>
+          <button class="alt" onclick="loadBasicSample(false)">Load</button>
+        </div>
+      </div>
+      <label>Line-Numbered BASIC Program</label>
+      <textarea id="basicCode" rows="7">10 PRINT "ZOE FRONTIER BASIC"
+20 FOR I = 1 TO 5
+30 PRINT I; "^2 ="; I * I
+40 NEXT I
+50 END</textarea>
+      <label>Deterministic INPUT Queue (comma or newline separated)</label>
+      <input id="basicInputs" placeholder="Optional INPUT values, e.g. 10, 20, ZOE"/>
+      <div class="row">
+        <input id="basicCmd" placeholder="Immediate cmd: LIST, NEW, CLEAR, RUN, or PRINT 6*7" style="flex:1"/>
+        <button class="cyan" onclick="runBasicCmd()">Exec Cmd</button>
+      </div>
+      <div class="row">
+        <button class="mint" onclick="runBasicProgram()">RUN Program</button>
+        <button class="alt" onclick="runBasicQuick('LIST')">LIST</button>
+        <button class="alt" onclick="runBasicQuick('NEW')">NEW</button>
+        <button class="alt" onclick="runBasicQuick('CLEAR')">CLEAR</button>
+      </div>
+      <div id="basicVars" class="row" style="margin-top:8px;"></div>
+      <img id="basicImg" class="vdi-frame" style="display:none;margin-top:8px;max-width:320px;" alt="BASIC Low-Res Plot"/>
+      <pre id="basicOut" style="margin-top:8px;">Ready.</pre>
+    </section>
+
+    <section class="panel">
+      <h2>Forth Stack Virtual Machine (Sandboxed · Zero eval)</h2>
+      <div class="row2">
+        <div>
+          <label>Forth Sample</label>
+          <select id="forthSample"></select>
+        </div>
+        <div class="row" style="align-items:flex-end;margin-top:14px;">
+          <button class="violet" onclick="loadForthSample(true)">Load &amp; Eval</button>
+          <button class="alt" onclick="loadForthSample(false)">Load</button>
+        </div>
+      </div>
+      <label>Forth Source (: .. ; colon defs, DO..LOOP, VARIABLE, .S)</label>
+      <textarea id="forthCode" rows="7">: SQ DUP * ;
+6 1 DO I SQ . LOOP CR</textarea>
+      <div class="row">
+        <button class="mint" onclick="evalForth(false)">Eval Forth</button>
+        <button class="cyan" onclick="evalForth(true)">Reset &amp; Eval</button>
+        <button class="alt" onclick="resetForth()">Reset VM</button>
+        <button class="alt" onclick="evalForthWords()">WORDS</button>
+      </div>
+      <div style="margin-top:8px;"><span class="badge">Data Stack</span><div id="forthStack" class="row"></div></div>
+      <div style="margin-top:6px;"><span class="badge">User Dictionary</span><div id="forthDict" class="row"></div></div>
+      <pre id="forthOut" style="margin-top:8px;">Ready.</pre>
+    </section>
+  </div>
+</div>
+
+<!-- ==================== TAB 12: MULTI-TRACK SID COMPOSER ==================== -->
+<div id="tab-sidtrack" class="tab-pane">
+  <div class="grid">
+    <section class="panel">
+      <h2>Multi-Track MOS 6581 SID Composer (3–9 Sister Tracks)</h2>
+      <div class="row2">
+        <div>
+          <label>Song Preset</label>
+          <select id="sidMtPreset"></select>
+        </div>
+        <div class="row" style="align-items:flex-end;margin-top:14px;">
+          <button class="violet" onclick="sidMtLoadPreset()">Load Preset &amp; Render</button>
+        </div>
+      </div>
+      <div class="row3">
+        <div><label>BPM</label><input id="sidMtBpm" type="number" min="40" max="240" value="136" onchange="sidMtSetBpm()"/></div>
+        <div><label>SVF Filter Mode</label><select id="sidMtFilterMode" onchange="sidMtSetFilter()"><option value="LP">LP</option><option value="BP">BP</option><option value="HP">HP</option><option value="NOTCH">NOTCH</option><option value="OFF">OFF</option></select></div>
+        <div><label>Cutoff (Hz)</label><input id="sidMtCutoff" type="number" min="40" max="9000" value="1800" onchange="sidMtSetFilter()"/></div>
+      </div>
+      <div class="row3">
+        <div><label>Resonance</label><input id="sidMtRes" type="number" min="0" max="0.98" step="0.05" value="0.45" onchange="sidMtSetFilter()"/></div>
+        <div><label>Pattern</label><select id="sidMtPattern" onchange="renderSidMtGrid()"></select></div>
+        <div><label>Step Click Note</label><select id="sidMtPaintNote"><option value="C4">C4</option><option value="D4">D4</option><option value="E4">E4</option><option value="F4">F4</option><option value="G4">G4</option><option value="A4">A4</option><option value="B4">B4</option><option value="C5">C5</option><option value="E5">E5</option><option value="G5">G5</option><option value="C3">C3</option><option value="G2">G2</option></select></div>
+      </div>
+      <div class="row">
+        <button class="mint" onclick="sidMtRender()">Render Multi-Track .WAV</button>
+        <span id="sidMtOrderPill" class="pill">Order: A</span>
+      </div>
+      <audio id="sidMtAudio" controls style="width:100%;margin-top:10px;"></audio>
+      <div class="row" style="margin-top:6px;">
+        <a id="sidMtDlWav" style="display:none;color:var(--gold);font-size:12px;" download="zoe_multitrack_sid.wav">Download .WAV</a>
+        <a id="sidMtDlSidz" style="display:none;color:var(--cyan);font-size:12px;" download="zoe_multitrack.sidz">Download .SIDZ</a>
+        <a id="sidMtDlIff" style="display:none;color:var(--mint);font-size:12px;" download="zoe_multitrack.iff">Download .IFF</a>
+      </div>
+      <div id="sidMtGrid" style="margin-top:10px;overflow-x:auto;max-width:100%;"></div>
+    </section>
+
+    <section class="panel">
+      <h2>Live Multi-Track VDI Oscilloscope &amp; Spectrum</h2>
+      <img id="sidMtWave" class="vdi-frame" style="display:none;margin-bottom:10px;" alt="Multi-Track SID Waveform"/>
+      <img id="sidMtSpec" class="vdi-frame" style="display:none;margin-bottom:10px;" alt="Multi-Track SID Spectrum"/>
+      <pre id="sidMtMeta">Click Render Multi-Track .WAV or toggle track/step cells on the left.</pre>
+    </section>
+  </div>
+</div>
+
+<footer id="studioAcknowledgements" class="panel" style="margin:0 16px 24px;">
+  <h3>Creative Studio Acknowledgements &amp; Inspiration</h3>
+  <div id="ackCards" class="ack-grid">
+    <div class="ack-card"><div class="badge">1985 · Deluxe Paint</div><strong>Dan Silva &amp; Electronic Arts</strong><div class="role">Inspired by Deluxe Paint (Commodore Amiga) radial symmetry brushes and color-register cycling.</div></div>
+    <div class="ack-card"><div class="badge">1967 · Logo</div><strong>Seymour Papert, Wally Feurzeig &amp; Cynthia Solomon</strong><div class="role">Inspired by Logo (BBN, 1967) and constructionist turtle geometry.</div></div>
+    <div class="ack-card"><div class="badge">1964 · BASIC</div><strong>John G. Kemeny &amp; Thomas E. Kurtz</strong><div class="role">Inspired by Dartmouth BASIC (1964) and 1980s microcomputer BASIC interpreters.</div></div>
+    <div class="ack-card"><div class="badge">1970 · Forth</div><strong>Charles H. Moore</strong><div class="role">Inspired by Forth (1970) and FIG-Forth / Forth-83 threaded stack machines.</div></div>
+    <div class="ack-card"><div class="badge">1982 · MOS 6581 SID</div><strong>Bob Yannes, Rob Hubbard &amp; Martin Galway</strong><div class="role">Honors MOS Technology 6581 SID (Commodore 64) architecture and pioneering C64 tracker composers.</div></div>
+  </div>
+</footer>
+
 <script>
 let catalogCache = null;
 let currentGlyphRows = [];
 let brushColor = 2;
 let flyTimer = null;
+let kalBooted = false;
+let turtleBooted = false;
+let retroBooted = false;
+let sidMtBooted = false;
+let kalAnimTimer = null;
+let kalState = null;
+let kalDrawing = false;
+let kalSentPt = null;
+let kalBusy = false;
+let kalPendingPt = null;
+let kalStrokeQueue = [];
+let sidMtProject = null;
 const SPRITE_PALETTE = ['#0f172a', '#38bdf8', '#f35670', '#f2c45c'];
+
+function escapeHtml(s) {{
+  return String(s).replace(/[&<>"']/g, ch => ({{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}}[ch]));
+}}
 
 async function wb(tool, params) {{
   const r = await fetch('/api/workbench/run', {{
@@ -1098,11 +2226,16 @@ function openTab(id, btn) {{
   document.getElementById('tab-' + id).classList.add('active');
   if (btn) btn.classList.add('active');
   if (id !== 'flight' && flyTimer) {{ clearInterval(flyTimer); flyTimer = null; document.getElementById('btnAutoFly').textContent = 'Start Live Flight Loop'; }}
+  if (id !== 'kaleidoscope' && kalAnimTimer) {{ clearInterval(kalAnimTimer); kalAnimTimer = null; const kb = document.getElementById('btnKalAnim'); if (kb) kb.textContent = 'Animate Cycle'; }}
   if (id === 'fonts' && !currentGlyphRows.length) previewFont();
   if (id === 'draw' && !document.getElementById('spriteGrid').children.length) spriteCmd({{action:'state'}});
   if (id === 'flight' && !document.getElementById('flightImg').src) stepFlight(false, 2);
   if (id === 'pres' && document.getElementById('presImg').style.display === 'none' && document.getElementById('presSvg').style.display === 'none') renderWordChart();
   if (id === 'revivals' && !document.getElementById('docOut').textContent) openDoc();
+  if (id === 'kaleidoscope' && !kalBooted) {{ kalBooted = true; kalCmd({{action:'state'}}); }}
+  if (id === 'turtle' && !turtleBooted) {{ turtleBooted = true; turtleState(); }}
+  if (id === 'retro' && !retroBooted) {{ retroBooted = true; retroBootState(); }}
+  if (id === 'sidtrack' && !sidMtBooted) {{ sidMtBooted = true; sidMtCmd({{action:'state'}}); }}
 }}
 
 function toggleWelcome() {{
@@ -1217,7 +2350,7 @@ async function previewFont() {{
     glyph_char: document.getElementById('glyphChar').value || 'Z',
     sample: document.getElementById('fontSample').value
   }});
-  sel.innerHTML = d.fonts.map(f => `<option value="${{f}}" ${{f === d.active_font ? 'selected' : ''}}>${{f}}</option>`).join('');
+  sel.innerHTML = d.fonts.map(f => `<option value="${{escapeHtml(f)}}" ${{f === d.active_font ? 'selected' : ''}}>${{escapeHtml(f)}}</option>`).join('');
   document.getElementById('fontImg').src = d.png_data_uri;
   document.getElementById('fontMeta').textContent = `Active: ${{d.active_font}} (${{d.cell_w}}x${{d.cell_h}}) · Shaped tokens: ${{d.tokens_shaped.join(' ')}}`;
   document.getElementById('hdrFont').textContent = `Active Font: ${{d.active_font}} | Drives: A:,C:,D:`;
@@ -1234,7 +2367,7 @@ async function forgeFont() {{
   }});
   document.getElementById('fontOut').textContent = d.message || JSON.stringify(d, null, 2);
   const sel = document.getElementById('fontSelect');
-  sel.innerHTML = d.fonts.map(f => `<option value="${{f}}" ${{f === d.active_font ? 'selected' : ''}}>${{f}}</option>`).join('');
+  sel.innerHTML = d.fonts.map(f => `<option value="${{escapeHtml(f)}}" ${{f === d.active_font ? 'selected' : ''}}>${{escapeHtml(f)}}</option>`).join('');
   document.getElementById('fontImg').src = d.png_data_uri;
   document.getElementById('hdrFont').textContent = `Active Font: ${{d.active_font}} | Drives: A:,C:,D:`;
 }}
@@ -1350,19 +2483,464 @@ async function teachSister() {{
   document.getElementById('docOut').textContent = JSON.stringify(d.lesson, null, 2);
 }}
 
+function kalApplyResponse(d) {{
+  if (!d || d.ok === false) {{
+    document.getElementById('kalStatus').textContent = 'Error: ' + ((d && d.error) || 'Unknown kaleidoscope error');
+    return;
+  }}
+  kalState = d;
+  document.getElementById('kalImg').src = d.png_data_uri;
+  const cvs = document.getElementById('kalCanvas');
+  if (cvs) {{
+    const ctx = cvs.getContext('2d');
+    const im = new Image();
+    im.onload = () => {{ ctx.clearRect(0, 0, cvs.width, cvs.height); ctx.drawImage(im, 0, 0, cvs.width, cvs.height); }};
+    im.src = d.png_data_uri;
+  }}
+  document.getElementById('kalSectors').value = String(d.sectors);
+  document.getElementById('lblKalSec').textContent = String(d.sectors);
+  document.getElementById('kalMirror').checked = !!d.mirror;
+  document.getElementById('kalRadius').value = String(d.brush_radius);
+  document.getElementById('lblKalRad').textContent = String(d.brush_radius);
+  document.getElementById('kalMeta').innerHTML =
+    `<span class="pill">Sectors: ${{d.sectors}}</span>` +
+    `<span class="pill">Mirror: ${{d.mirror ? 'ON' : 'OFF'}}</span>` +
+    `<span class="pill">Strokes: ${{d.stroke_count}}</span>` +
+    `<span class="pill">Undo: ${{d.undo_depth}}</span>` +
+    `<span class="pill">Pixels: ${{d.nonzero_pixels}}</span>`;
+  const swBox = document.getElementById('kalSwatches');
+  if (swBox && Array.isArray(d.palette)) {{
+    swBox.innerHTML = d.palette.map((rgb, idx) => {{
+      const active = idx === d.color_index ? ' active' : '';
+      return `<button type="button" class="swatch-btn${{active}}" title="Color ${{idx}}" style="background:rgb(${{rgb[0]}},${{rgb[1]}},${{rgb[2]}})" onclick="kalPickColor(${{idx}})"></button>`;
+    }}).join('');
+  }}
+  if (d.gem_b64) {{
+    const dlPng = document.getElementById('kalDlPng');
+    dlPng.href = d.png_data_uri; dlPng.style.display = 'inline';
+    const dlGem = document.getElementById('kalDlGem');
+    dlGem.href = 'data:application/octet-stream;base64,' + d.gem_b64; dlGem.style.display = 'inline';
+    const dlImg = document.getElementById('kalDlImg');
+    dlImg.href = 'data:application/octet-stream;base64,' + d.img_b64; dlImg.style.display = 'inline';
+  }}
+  document.getElementById('kalStatus').textContent =
+    `Action: ${{d.action}} | Color #${{d.color_index}} | Radius ${{d.brush_radius}} | Sectors ${{d.sectors}}`;
+}}
+
+async function kalCmd(params) {{
+  const payload = Object.assign({{show_guides: document.getElementById('kalGuides').checked}}, params || {{}});
+  const d = await wb('kaleidoscope_action', payload);
+  kalApplyResponse(d);
+  return d;
+}}
+
+function kalPickColor(idx) {{ return kalCmd({{action:'set_brush', color: idx}}); }}
+function kalSetBrush() {{ return kalCmd({{action:'set_brush', radius: parseInt(document.getElementById('kalRadius').value, 10)}}); }}
+function kalSetSymmetry() {{
+  return kalCmd({{
+    action:'set_symmetry',
+    sectors: parseInt(document.getElementById('kalSectors').value, 10),
+    mirror: document.getElementById('kalMirror').checked
+  }});
+}}
+function kalSetPalette() {{ return kalCmd({{action:'set_palette', palette: document.getElementById('kalPalette').value}}); }}
+function kalApplyPreset() {{ return kalCmd({{action:'preset', preset_id: document.getElementById('kalPreset').value}}); }}
+function kalRefresh() {{ return kalCmd({{action:'state'}}); }}
+function kalExport() {{ return kalCmd({{action:'export'}}); }}
+async function kalPromote() {{
+  const d = await kalCmd({{action:'promote', layer_name:'kaleidoscope'}});
+  if (d && d.ok) document.getElementById('kalStatus').textContent = 'Promoted kaleidoscope onto C64 Drawing Studio layer "' + d.promoted_layer + '"';
+}}
+function toggleKalAnim() {{
+  const btn = document.getElementById('btnKalAnim');
+  if (kalAnimTimer) {{
+    clearInterval(kalAnimTimer); kalAnimTimer = null; btn.textContent = 'Animate Cycle';
+  }} else {{
+    btn.textContent = 'Stop Cycle';
+    kalAnimTimer = setInterval(() => kalCmd({{action:'cycle_palette', shift:1}}), 260);
+  }}
+}}
+
+function kalCanvasCoords(ev) {{
+  const cvs = document.getElementById('kalCanvas');
+  const rect = cvs.getBoundingClientRect();
+  const x = Math.max(0, Math.min(255, ((ev.clientX - rect.left) / Math.max(1, rect.width)) * 255));
+  const y = Math.max(0, Math.min(255, ((ev.clientY - rect.top) / Math.max(1, rect.height)) * 255));
+  return {{x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10}};
+}}
+
+async function sendKalStroke(x0, y0, x1, y1) {{
+  kalBusy = true;
+  try {{
+    await kalCmd({{action:'stroke', x0, y0, x1, y1}});
+  }} finally {{
+    kalBusy = false;
+    if (kalStrokeQueue.length > 0) {{
+      const seg = kalStrokeQueue.shift();
+      sendKalStroke(seg.x0, seg.y0, seg.x1, seg.y1);
+    }} else if (kalPendingPt && kalSentPt) {{
+      const nextPt = kalPendingPt;
+      const prevPt = kalSentPt;
+      kalPendingPt = null;
+      kalSentPt = nextPt;
+      sendKalStroke(prevPt.x, prevPt.y, nextPt.x, nextPt.y);
+    }} else if (!kalDrawing && !kalPendingPt) {{
+      kalSentPt = null;
+    }}
+  }}
+}}
+
+function initKalCanvas() {{
+  const cvs = document.getElementById('kalCanvas');
+  if (!cvs) return;
+  cvs.addEventListener('pointerdown', ev => {{
+    const pt = kalCanvasCoords(ev);
+    if (kalBusy) {{
+      if (kalSentPt && kalPendingPt) {{
+        kalStrokeQueue.push({{x0: kalSentPt.x, y0: kalSentPt.y, x1: kalPendingPt.x, y1: kalPendingPt.y}});
+      }}
+      kalDrawing = true;
+      kalSentPt = pt;
+      kalPendingPt = null;
+      kalStrokeQueue.push({{x0: pt.x, y0: pt.y, x1: pt.x, y1: pt.y}});
+    }} else {{
+      kalDrawing = true;
+      kalSentPt = pt;
+      kalPendingPt = null;
+      sendKalStroke(pt.x, pt.y, pt.x, pt.y);
+    }}
+    try {{ cvs.setPointerCapture(ev.pointerId); }} catch (_err) {{}}
+  }});
+  cvs.addEventListener('pointermove', ev => {{
+    if (!kalDrawing || !kalSentPt) return;
+    const pt = kalCanvasCoords(ev);
+    if (!kalBusy && kalStrokeQueue.length === 0) {{
+      const prev = kalSentPt;
+      kalSentPt = pt;
+      sendKalStroke(prev.x, prev.y, pt.x, pt.y);
+    }} else {{
+      kalPendingPt = pt;
+    }}
+  }});
+  const stopDraw = () => {{
+    kalDrawing = false;
+    if (!kalBusy && !kalPendingPt && kalStrokeQueue.length === 0) {{
+      kalSentPt = null;
+    }}
+  }};
+  cvs.addEventListener('pointerup', stopDraw);
+  cvs.addEventListener('pointercancel', stopDraw);
+}}
+
+function turtleApplyResponse(d) {{
+  if (!d) return;
+  if (d.png_data_uri) document.getElementById('turtleImg').src = d.png_data_uri;
+  const procs = Array.isArray(d.procedures) ? d.procedures : [];
+  document.getElementById('turtleProcs').innerHTML = procs.length
+    ? procs.map(p => `<span class="pill">${{escapeHtml(p)}}</span>`).join('')
+    : '<span class="role">No user procedures defined yet</span>';
+  if (d.turtle) {{
+    const t = d.turtle;
+    document.getElementById('turtlePose').innerHTML =
+      `<span class="pill">Pos: (${{t.x}}, ${{t.y}})</span>` +
+      `<span class="pill">Heading: ${{t.heading}}°</span>` +
+      `<span class="pill">Pen: ${{t.pen_down ? 'DOWN' : 'UP'}}</span>` +
+      `<span class="pill">Segments: ${{(d.segments || []).length}}</span>` +
+      `<span class="pill">Steps: ${{d.steps_used || 0}}</span>`;
+  }}
+  const trace = (d.trace || []).slice(-18).map(tr => `${{tr.step}}. ${{tr.cmd}} -> (${{Number(tr.x).toFixed(1)}}, ${{Number(tr.y).toFixed(1)}}) @ ${{Number(tr.heading).toFixed(1)}}°`).join('\\n');
+  document.getElementById('turtleTrace').textContent = trace || 'No steps traced yet.';
+  const outLines = Array.isArray(d.output) ? d.output.join('\\n') : '';
+  document.getElementById('turtleOut').textContent = d.ok === false
+    ? `Logo Error: ${{d.error}}`
+    : (outLines ? `Output:\\n${{outLines}}` : `OK (${{(d.segments || []).length}} segments, ${{(d.arcs || []).length}} arcs)`);
+  if (d.gem_b64) {{
+    const p = document.getElementById('turtleDlPng');
+    p.href = d.png_data_uri; p.style.display = 'inline';
+    const g = document.getElementById('turtleDlGem');
+    g.href = 'data:application/octet-stream;base64,' + d.gem_b64; g.style.display = 'inline';
+  }}
+}}
+
+async function turtleState() {{ turtleApplyResponse(await wb('turtle_run', {{action:'state'}})); }}
+async function runTurtle() {{
+  const d = await wb('turtle_run', {{
+    action: 'run',
+    program: document.getElementById('turtleCode').value,
+    clear_before: document.getElementById('turtleClearBefore').checked
+  }});
+  turtleApplyResponse(d);
+}}
+async function resetTurtle(clearProcs) {{
+  turtleApplyResponse(await wb('turtle_run', {{action:'reset', clear_procedures: !!clearProcs}}));
+}}
+async function exportTurtleGem() {{
+  turtleApplyResponse(await wb('turtle_run', {{action:'export'}}));
+}}
+async function loadTurtleLesson(runNow) {{
+  const lid = document.getElementById('turtleLesson').value;
+  if (!lid) return;
+  const lessons = (catalogCache && catalogCache.turtle_lessons) || [];
+  const found = lessons.find(l => l.id === lid);
+  if (found) document.getElementById('turtleCode').value = found.code;
+  if (runNow) turtleApplyResponse(await wb('turtle_run', {{action:'lesson', lesson_id: lid}}));
+}}
+function insertTeachProcedure() {{
+  document.getElementById('turtleCode').value =
+    'TO POLYSTAR :N :SZ\\n  REPEAT :N [ FD :SZ RT 360 / :N ]\\nEND\\nSETPENCOLOR "YELLOW\\nREPEAT 6 [ POLYSTAR 5 45 RT 60 ]';
+}}
+
+function parseBasicInputs() {{
+  const raw = document.getElementById('basicInputs').value.trim();
+  if (!raw) return [];
+  return raw.split(/[\\n,]+/).map(x => x.trim()).filter(Boolean);
+}}
+
+function basicApplyResponse(d) {{
+  if (!d) return;
+  const vars = d.variables || {{}};
+  const vkeys = Object.keys(vars);
+  document.getElementById('basicVars').innerHTML = vkeys.length
+    ? vkeys.map(k => `<span class="pill">${{escapeHtml(k)}}=${{escapeHtml(vars[k])}}</span>`).join('')
+    : '<span class="role">No variables assigned</span>';
+  const img = document.getElementById('basicImg');
+  if (d.png_data_uri) {{
+    img.src = d.png_data_uri;
+    img.style.display = (d.pixels && d.pixels.count > 0) ? 'block' : 'none';
+  }}
+  if (d.ok === false) {{
+    document.getElementById('basicOut').textContent = `BASIC Error${{d.error_line ? ' (Line ' + d.error_line + ')' : ''}}: ${{d.error}}\\n` + (d.output || '');
+  }} else {{
+    document.getElementById('basicOut').textContent = d.output || `OK (steps: ${{d.steps_used || 0}}, lines: ${{(d.lines || []).length}})`;
+  }}
+}}
+
+async function retroBootState() {{
+  basicApplyResponse(await wb('basic_run', {{action:'state'}}));
+  forthApplyResponse(await wb('forth_run', {{action:'state'}}));
+}}
+async function runBasicProgram() {{
+  basicApplyResponse(await wb('basic_run', {{
+    action: 'run',
+    program: document.getElementById('basicCode').value,
+    inputs: parseBasicInputs()
+  }}));
+}}
+async function runBasicCmd() {{
+  const cmd = document.getElementById('basicCmd').value;
+  basicApplyResponse(await wb('basic_run', {{action:'command', command: cmd, inputs: parseBasicInputs()}}));
+}}
+async function runBasicQuick(cmd) {{
+  basicApplyResponse(await wb('basic_run', {{action:'command', command: cmd, inputs: parseBasicInputs()}}));
+}}
+async function loadBasicSample(runNow) {{
+  const sid = document.getElementById('basicSample').value;
+  const list = (catalogCache && catalogCache.basic_samples) || [];
+  const found = list.find(s => s.id === sid);
+  if (found) document.getElementById('basicCode').value = found.code;
+  if (runNow) basicApplyResponse(await wb('basic_run', {{action:'sample', sample_id: sid, inputs: parseBasicInputs()}}));
+}}
+
+function forthApplyResponse(d) {{
+  if (!d) return;
+  const st = Array.isArray(d.stack) ? d.stack : [];
+  document.getElementById('forthStack').innerHTML = st.length
+    ? st.map(v => `<span class="pill">${{escapeHtml(v)}}</span>`).join('')
+    : '<span class="role">[empty]</span>';
+  const dct = Array.isArray(d.dictionary) ? d.dictionary : [];
+  document.getElementById('forthDict').innerHTML = dct.length
+    ? dct.map(w => `<span class="pill">${{escapeHtml(w)}}</span>`).join('')
+    : '<span class="role">[core only]</span>';
+  document.getElementById('forthOut').textContent = d.ok === false
+    ? `Forth Error: ${{d.error}}\\n${{d.output || ''}}`
+    : (d.output || `OK (steps: ${{d.steps_used || 0}})`);
+}}
+
+async function evalForth(resetFirst) {{
+  forthApplyResponse(await wb('forth_run', {{
+    action: 'eval',
+    program: document.getElementById('forthCode').value,
+    reset: !!resetFirst
+  }}));
+}}
+async function resetForth() {{ forthApplyResponse(await wb('forth_run', {{action:'reset'}})); }}
+async function evalForthWords() {{ forthApplyResponse(await wb('forth_run', {{action:'eval', program:'WORDS'}})); }}
+async function loadForthSample(runNow) {{
+  const sid = document.getElementById('forthSample').value;
+  const list = (catalogCache && catalogCache.forth_samples) || [];
+  const found = list.find(s => s.id === sid);
+  if (found) document.getElementById('forthCode').value = found.code;
+  if (runNow) forthApplyResponse(await wb('forth_run', {{action:'sample', sample_id: sid}}));
+}}
+
+function renderSidMtGrid() {{
+  const box = document.getElementById('sidMtGrid');
+  if (!box || !sidMtProject) return;
+  const patName = document.getElementById('sidMtPattern').value || (sidMtProject.order && sidMtProject.order[0]) || 'P0';
+  const pat = sidMtProject.patterns && sidMtProject.patterns[patName];
+  if (!pat) {{ box.innerHTML = ''; return; }}
+  const showSteps = Math.min(16, pat.num_steps || 16);
+  const waveforms = (catalogCache && catalogCache.sid_waveforms) || ['triangle', 'sawtooth', 'pulse', 'noise', 'off'];
+  let htmlStr = '<table class="seq-table"><thead><tr><th>Track / Sister</th><th>Wave</th><th>M / S</th>';
+  for (let s = 0; s < showSteps; s++) htmlStr += `<th>${{s + 1}}</th>`;
+  htmlStr += '</tr></thead><tbody>';
+  sidMtProject.tracks.forEach(tr => {{
+    const rowSteps = (pat.tracks && (pat.tracks[String(tr.index)] || pat.tracks[tr.index])) || [];
+    const wfOpts = waveforms.map(w => `<option value="${{w}}" ${{w === tr.waveform ? 'selected' : ''}}>${{w}}</option>`).join('');
+    htmlStr += `<tr>`;
+    htmlStr += `<td style="text-align:left;white-space:nowrap;"><strong>#${{tr.index + 1}} ${{escapeHtml(tr.seat)}}</strong></td>`;
+    htmlStr += `<td><select style="width:82px;padding:2px;" onchange="sidMtUpdateTrack(${{tr.index}}, {{waveform:this.value}})">${{wfOpts}}</select></td>`;
+    htmlStr += `<td style="white-space:nowrap;">` +
+      `<button type="button" class="${{tr.mute ? '' : 'alt'}}" style="padding:3px 6px;font-size:10px;" onclick="sidMtUpdateTrack(${{tr.index}}, {{mute:${{!tr.mute}}}})">M</button> ` +
+      `<button type="button" class="${{tr.solo ? 'mint' : 'alt'}}" style="padding:3px 6px;font-size:10px;" onclick="sidMtUpdateTrack(${{tr.index}}, {{solo:${{!tr.solo}}}})">S</button>` +
+      `</td>`;
+    for (let s = 0; s < showSteps; s++) {{
+      const cell = rowSteps[s] || {{note:'REST', gate:false}};
+      const on = !!cell.gate;
+      const lbl = on ? escapeHtml(cell.note) : '·';
+      htmlStr += `<td><button type="button" class="seq-step${{on ? ' on' : ''}}" data-pat="${{escapeHtml(patName)}}" data-track="${{tr.index}}" data-step="${{s}}" data-on="${{on ? '1' : '0'}}" onclick="sidMtToggleStepBtn(this)">${{lbl}}</button></td>`;
+    }}
+    htmlStr += `</tr>`;
+  }});
+  htmlStr += '</tbody></table>';
+  box.innerHTML = htmlStr;
+}}
+
+function sidMtApplyResponse(d) {{
+  if (!d) return;
+  if (d.ok === false) {{
+    document.getElementById('sidMtMeta').textContent = 'SID Error: ' + (d.error || 'unknown');
+    return;
+  }}
+  if (d.project) {{
+    sidMtProject = d.project;
+    document.getElementById('sidMtBpm').value = String(d.project.bpm);
+    if (d.project.filter) {{
+      document.getElementById('sidMtFilterMode').value = d.project.filter.mode;
+      document.getElementById('sidMtCutoff').value = String(d.project.filter.cutoff);
+      document.getElementById('sidMtRes').value = String(d.project.filter.resonance);
+    }}
+    const patSel = document.getElementById('sidMtPattern');
+    const prevPat = patSel.value;
+    const pNames = Object.keys(d.project.patterns || {{}});
+    patSel.innerHTML = pNames.map(p => `<option value="${{escapeHtml(p)}}">${{escapeHtml(p)}}</option>`).join('');
+    if (prevPat && pNames.includes(prevPat)) patSel.value = prevPat;
+    document.getElementById('sidMtOrderPill').textContent = 'Order: ' + (d.project.order || []).join(' -> ');
+    renderSidMtGrid();
+  }}
+  if (d.wav_data_uri) {{
+    document.getElementById('sidMtAudio').src = d.wav_data_uri;
+    const dlW = document.getElementById('sidMtDlWav');
+    dlW.href = d.wav_data_uri; dlW.style.display = 'inline';
+  }}
+  if (d.sidz_b64) {{
+    const dlS = document.getElementById('sidMtDlSidz');
+    dlS.href = 'data:application/octet-stream;base64,' + d.sidz_b64; dlS.style.display = 'inline';
+  }}
+  if (d.iff_b64) {{
+    const dlI = document.getElementById('sidMtDlIff');
+    dlI.href = 'data:application/octet-stream;base64,' + d.iff_b64; dlI.style.display = 'inline';
+  }}
+  if (d.waveform_png) {{
+    const w = document.getElementById('sidMtWave');
+    w.src = d.waveform_png; w.style.display = 'block';
+  }}
+  if (d.spectrum_png) {{
+    const s = document.getElementById('sidMtSpec');
+    s.src = d.spectrum_png; s.style.display = 'block';
+  }}
+  document.getElementById('sidMtMeta').textContent = JSON.stringify({{
+    title: d.project && d.project.title,
+    tracks: d.project && d.project.tracks && d.project.tracks.length,
+    bpm: d.project && d.project.bpm,
+    filter: d.project && d.project.filter,
+    total_duration_sec: d.total_duration_sec,
+    wav_bytes: d.wav_bytes || null
+  }}, null, 2);
+}}
+
+async function sidMtCmd(params) {{
+  const d = await wb('sid_multitrack', params);
+  sidMtApplyResponse(d);
+  return d;
+}}
+function sidMtRender() {{ return sidMtCmd({{action:'render'}}); }}
+function sidMtLoadPreset() {{ return sidMtCmd({{action:'preset', preset_id: document.getElementById('sidMtPreset').value, render: true}}); }}
+function sidMtSetBpm() {{ return sidMtCmd({{action:'set_bpm', bpm: parseFloat(document.getElementById('sidMtBpm').value)}}); }}
+function sidMtSetFilter() {{
+  return sidMtCmd({{
+    action:'set_filter',
+    mode: document.getElementById('sidMtFilterMode').value,
+    cutoff: parseFloat(document.getElementById('sidMtCutoff').value),
+    resonance: parseFloat(document.getElementById('sidMtRes').value)
+  }});
+}}
+function sidMtUpdateTrack(trackIdx, patch) {{ return sidMtCmd(Object.assign({{action:'set_track', track_idx: trackIdx}}, patch)); }}
+function sidMtToggleStep(patternName, trackIdx, stepIdx, currentlyOn) {{
+  const note = currentlyOn ? 'REST' : (document.getElementById('sidMtPaintNote').value || 'C4');
+  return sidMtCmd({{
+    action: 'set_step',
+    pattern_name: patternName,
+    track_idx: trackIdx,
+    step_idx: stepIdx,
+    note: note,
+    gate: !currentlyOn
+  }});
+}}
+function sidMtToggleStepBtn(btn) {{
+  if (!btn) return;
+  return sidMtToggleStep(
+    btn.dataset.pat || '',
+    parseInt(btn.dataset.track || '0', 10),
+    parseInt(btn.dataset.step || '0', 10),
+    btn.dataset.on === '1'
+  );
+}}
+
 async function bootCatalog() {{
   catalogCache = await (await fetch('/api/workbench/catalog')).json();
   const revBox = document.getElementById('revivalCards');
   revBox.innerHTML = catalogCache.revivals.map(r =>
-    `<div class="mini-card" onclick="runRevival('${{r.id}}')"><div class="badge">${{r.year}} · ${{r.era}}</div><strong>${{r.title}}</strong><div class="role">${{r.summary}}</div></div>`
+    `<div class="mini-card" data-id="${{escapeHtml(r.id)}}" onclick="runRevival(this.dataset.id)"><div class="badge">${{escapeHtml(r.year)}} · ${{escapeHtml(r.era)}}</div><strong>${{escapeHtml(r.title)}}</strong><div class="role">${{escapeHtml(r.summary)}}</div></div>`
   ).join('');
   const docSel = document.getElementById('docSelect');
-  docSel.innerHTML = catalogCache.docs.map(d => `<option value="${{d.entry_id}}">[${{d.category}}] ${{d.title}}</option>`).join('');
+  docSel.innerHTML = catalogCache.docs.map(d => `<option value="${{escapeHtml(d.entry_id)}}">[${{escapeHtml(d.category)}}] ${{escapeHtml(d.title)}}</option>`).join('');
   const linBox = document.getElementById('lineagePills');
   linBox.innerHTML = catalogCache.archive_timeline.map(n =>
-    `<button class="alt" onclick="queryLineage('${{n.node_id}}')">${{n.year}} ${{n.node_id}}</button>`
+    `<button class="alt" data-node="${{escapeHtml(n.node_id)}}" onclick="queryLineage(this.dataset.node)">${{escapeHtml(n.year)}} ${{escapeHtml(n.node_id)}}</button>`
   ).join('');
+  if (Array.isArray(catalogCache.kaleidoscope_presets)) {{
+    document.getElementById('kalPreset').innerHTML = catalogCache.kaleidoscope_presets
+      .map(p => `<option value="${{escapeHtml(p.id)}}">${{escapeHtml(p.name)}} (${{p.sectors}}x)</option>`).join('');
+  }}
+  if (catalogCache.kaleidoscope_palettes) {{
+    document.getElementById('kalPalette').innerHTML = Object.keys(catalogCache.kaleidoscope_palettes)
+      .map(name => `<option value="${{escapeHtml(name)}}">${{escapeHtml(name)}}</option>`).join('');
+  }}
+  if (Array.isArray(catalogCache.turtle_lessons)) {{
+    document.getElementById('turtleLesson').innerHTML = catalogCache.turtle_lessons
+      .map(l => `<option value="${{escapeHtml(l.id)}}">${{escapeHtml(l.title)}}</option>`).join('');
+  }}
+  if (Array.isArray(catalogCache.basic_samples)) {{
+    document.getElementById('basicSample').innerHTML = catalogCache.basic_samples
+      .map(s => `<option value="${{escapeHtml(s.id)}}">${{escapeHtml(s.title)}}</option>`).join('');
+  }}
+  if (Array.isArray(catalogCache.forth_samples)) {{
+    document.getElementById('forthSample').innerHTML = catalogCache.forth_samples
+      .map(s => `<option value="${{escapeHtml(s.id)}}">${{escapeHtml(s.title)}}</option>`).join('');
+  }}
+  if (Array.isArray(catalogCache.sid_multitrack_presets)) {{
+    document.getElementById('sidMtPreset').innerHTML = catalogCache.sid_multitrack_presets
+      .map(p => `<option value="${{escapeHtml(p.id)}}">${{escapeHtml(p.title)}} (${{p.num_tracks}} tracks · ${{p.bpm}} BPM)</option>`).join('');
+  }}
+  if (catalogCache.attributions && typeof catalogCache.attributions === 'object') {{
+    const ackBox = document.getElementById('ackCards');
+    ackBox.innerHTML = Object.values(catalogCache.attributions).map(a =>
+      `<div class="ack-card"><div class="badge">${{escapeHtml(a.year)}} · ${{escapeHtml(a.work)}}</div><strong>${{escapeHtml(a.creators)}}</strong><div class="role">${{escapeHtml(a.note)}}</div></div>`
+    ).join('');
+  }}
 }}
+initKalCanvas();
 bootCatalog();
 </script>
 </body>

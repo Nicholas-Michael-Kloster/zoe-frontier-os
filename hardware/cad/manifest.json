@@ -5,6 +5,7 @@
     "sub_solids": 5,
     "open_edges": 0,
     "non_manifold_edges": 0,
+    "degenerate_tris": 0,
     "volume_cm3": 37.58,
     "dims_mm": [
       73.1,
@@ -13,7 +14,18 @@
     ],
     "bytes": 94284,
     "watertight": true,
-    "label": "01 \u00b7 Biomimetic Twist-Lock (Male Puck)"
+    "label": "01 \u00b7 Biomimetic Twist-Lock (Male Puck)",
+    "part_id": "01",
+    "kit_part": 1,
+    "kit_group": "Part 1 \u00b7 Core Mechanisms",
+    "scad_source": "01_biomimetic_twistlock.scad",
+    "scale_mode": "1:1 functional",
+    "reference_1_to_1_dims_mm": [
+      73.1,
+      73.1,
+      17.0
+    ],
+    "mating_notes": "72 mm OD bayonet flange + 3 helical lugs; 18 mm coaxial bore."
   },
   {
     "file": "02_twistlock_receiver_female.stl",
@@ -21,6 +33,7 @@
     "sub_solids": 9,
     "open_edges": 0,
     "non_manifold_edges": 0,
+    "degenerate_tris": 0,
     "volume_cm3": 47.1,
     "dims_mm": [
       82.0,
@@ -29,7 +42,18 @@
     ],
     "bytes": 150284,
     "watertight": true,
-    "label": "02 \u00b7 Biomimetic Twist-Lock (Female Dock)"
+    "label": "02 \u00b7 Biomimetic Twist-Lock (Female Dock)",
+    "part_id": "02",
+    "kit_part": 1,
+    "kit_group": "Part 1 \u00b7 Core Mechanisms",
+    "scad_source": "01_biomimetic_twistlock.scad",
+    "scale_mode": "1:1 functional",
+    "reference_1_to_1_dims_mm": [
+      82.0,
+      82.0,
+      14.5
+    ],
+    "mating_notes": "82 mm OD receiver; 4x M4 ear bosses at 83.0 mm STL PCD (r=41.5 mm @ 45 deg)."
   },
   {
     "file": "03_penclicker_barrel.stl",
@@ -37,6 +61,7 @@
     "sub_solids": 7,
     "open_edges": 0,
     "non_manifold_edges": 0,
+    "degenerate_tris": 0,
     "volume_cm3": 13.33,
     "dims_mm": [
       42.0,
@@ -45,7 +70,18 @@
     ],
     "bytes": 126084,
     "watertight": true,
-    "label": "03 \u00b7 Pen-Clicker Slotted Barrel"
+    "label": "03 \u00b7 Pen-Clicker Slotted Barrel",
+    "part_id": "03",
+    "kit_part": 1,
+    "kit_group": "Part 1 \u00b7 Core Mechanisms",
+    "scad_source": "02_penclicker_thrust_cam.scad",
+    "scale_mode": "1:1 functional",
+    "reference_1_to_1_dims_mm": [
+      42.0,
+      24.0,
+      56.0
+    ],
+    "mating_notes": "24 mm OD; 2x M3 ears at x=+/-16.5 mm (33.0 mm span); 8.4 mm bottom latch-rod bore."
   },
   {
     "file": "04_penclicker_plunger_crown.stl",
@@ -53,6 +89,7 @@
     "sub_solids": 6,
     "open_edges": 0,
     "non_manifold_edges": 0,
+    "degenerate_tris": 0,
     "volume_cm3": 4.8,
     "dims_mm": [
       19.8,
@@ -61,7 +98,18 @@
     ],
     "bytes": 58484,
     "watertight": true,
-    "label": "04 \u00b7 Pen-Clicker Plunger Crown"
+    "label": "04 \u00b7 Pen-Clicker Plunger Crown",
+    "part_id": "04",
+    "kit_part": 1,
+    "kit_group": "Part 1 \u00b7 Core Mechanisms",
+    "scad_source": "02_penclicker_thrust_cam.scad",
+    "scale_mode": "1:1 functional",
+    "reference_1_to_1_dims_mm": [
+      19.8,
+      19.8,
+      26.45
+    ],
+    "mating_notes": "4-tooth 45 deg sawtooth driver riding deep barrel flutes."
   },
   {
     "file": "05_penclicker_indexing_rotor.stl",
@@ -69,6 +117,7 @@
     "sub_solids": 6,
     "open_edges": 0,
     "non_manifold_edges": 0,
+    "degenerate_tris": 0,
     "volume_cm3": 3.02,
     "dims_mm": [
       19.7,
@@ -77,7 +126,18 @@
     ],
     "bytes": 55284,
     "watertight": true,
-    "label": "05 \u00b7 Pen-Clicker Indexing Rotor Cam"
+    "label": "05 \u00b7 Pen-Clicker Indexing Rotor Cam",
+    "part_id": "05",
+    "kit_part": 1,
+    "kit_group": "Part 1 \u00b7 Core Mechanisms",
+    "scad_source": "02_penclicker_thrust_cam.scad",
+    "scale_mode": "1:1 functional",
+    "reference_1_to_1_dims_mm": [
+      19.7,
+      19.7,
+      35.6
+    ],
+    "mating_notes": "45 deg/click indexing cam; 7.4 mm stem rides inside return spring."
   },
   {
     "file": "06_telescoping_mast_and_base.stl",
@@ -85,6 +145,7 @@
     "sub_solids": 10,
     "open_edges": 0,
     "non_manifold_edges": 0,
+    "degenerate_tris": 0,
     "volume_cm3": 144.42,
     "dims_mm": [
       140.0,
@@ -93,6 +154,157 @@
     ],
     "bytes": 81084,
     "watertight": true,
-    "label": "06 \u00b7 3-Stage Telescoping Mast & Base Nest"
+    "label": "06 \u00b7 3-Stage Telescoping Mast & Base Nest",
+    "part_id": "06",
+    "kit_part": 1,
+    "kit_group": "Part 1 \u00b7 Core Mechanisms",
+    "scad_source": "03_telescoping_stand_v0.scad",
+    "scale_mode": "1:1 functional",
+    "reference_1_to_1_dims_mm": [
+      140.0,
+      143.8,
+      72.0
+    ],
+    "mating_notes": "Stage-3 D-flat tube 19.6 mm OD / 17.2 mm flat-to-flat; 40 mm base nest channel."
+  },
+  {
+    "file": "07_center_oled_chassis_cradle.stl",
+    "triangles": 4472,
+    "sub_solids": 62,
+    "open_edges": 0,
+    "non_manifold_edges": 0,
+    "degenerate_tris": 0,
+    "volume_cm3": 197.93,
+    "dims_mm": [
+      168.0,
+      126.0,
+      31.1
+    ],
+    "bytes": 223684,
+    "watertight": true,
+    "label": "07 \u00b7 Center OLED Chassis Cradle",
+    "part_id": "07",
+    "kit_part": 2,
+    "kit_group": "Part 2 \u00b7 Tri-Screen Clamshell Enclosure",
+    "scad_source": "04_center_oled_cradle.scad",
+    "scale_mode": "1:2 benchtop envelope / 1:1 interfaces",
+    "reference_1_to_1_dims_mm": [
+      328.0,
+      252.0,
+      31.1
+    ],
+    "mating_notes": "82 mm scalloped Twist-Lock pad centered at (0,0) (83 mm M4 PCD through-bores, clears 03 by 2.0 mm & Mast yoke by 1.5 mm), 33 mm Pen-Clicker M3 (open d=6.0 mm counterbore z=0..2.2 + d=3.4 mm bore z=2.2..22.8; 2x M3x30 mm F-F standoffs + 2x M3x25 mm bottom ISO 7380 button-head/DIN 7984 low-profile SHCS + 2x M3x12 mm top screws, 03 at z_off=10.8 mm) + 42.8 mm ear clearance + 18 mm latch pass-through (<=10.5 mm), 20x17.6 mm (XxZ) D-flat mast yoke (depth=20.5 mm, y=-63..-42.5, segs=64, mid-band x=+/-10.0) + X cross-pin, 32 mm M3 d=2.7 mm pilot hinge cleats (z=7.0..14.5 for 4x M3x12 mm SHCS, zero -Z protrusion) + barrel relief, 2x 4.2x2.3 mm bezel N52 pockets at (+/-79.5, +28.0) for 180 deg closed retention."
+  },
+  {
+    "file": "08_armored_wing_door_left.stl",
+    "triangles": 1048,
+    "sub_solids": 32,
+    "open_edges": 0,
+    "non_manifold_edges": 0,
+    "degenerate_tris": 0,
+    "volume_cm3": 84.76,
+    "dims_mm": [
+      83.0,
+      126.0,
+      11.4
+    ],
+    "bytes": 52484,
+    "watertight": true,
+    "label": "08 \u00b7 Armored Wing Door (Left)",
+    "part_id": "08",
+    "kit_part": 2,
+    "kit_group": "Part 2 \u00b7 Tri-Screen Clamshell Enclosure",
+    "scad_source": "05_armored_wing_doors.scad",
+    "scale_mode": "1:2 benchtop envelope / 1:1 interfaces",
+    "reference_1_to_1_dims_mm": [
+      163.0,
+      252.0,
+      11.4
+    ],
+    "mating_notes": "83x126x11.4 mm (1.0 mm center seam allowance); OPEN +X (+41.5) hinge edge with 32 mm d=2.7 mm pilot M3 hinge tabs (z=6.8..10.0 for 4x M3x6 mm DIN 7984 low-profile SHCS or ISO 7380 button-head, inner rim <=33.7 mm clear of M3) & 4.2x2.3 mm alignment magnet at (+37.0, +28.0) pairing with 07 (-79.5, +28.0) at 180 deg; -X (-36.9, +58.5) top-inner latch catch folds rigidly (det=+1) onto 07 [-84, -1]."
+  },
+  {
+    "file": "09_armored_wing_door_right.stl",
+    "triangles": 1048,
+    "sub_solids": 32,
+    "open_edges": 0,
+    "non_manifold_edges": 0,
+    "degenerate_tris": 0,
+    "volume_cm3": 84.76,
+    "dims_mm": [
+      83.0,
+      126.0,
+      11.4
+    ],
+    "bytes": 52484,
+    "watertight": true,
+    "label": "09 \u00b7 Armored Wing Door (Right)",
+    "part_id": "09",
+    "kit_part": 2,
+    "kit_group": "Part 2 \u00b7 Tri-Screen Clamshell Enclosure",
+    "scad_source": "05_armored_wing_doors.scad",
+    "scale_mode": "1:2 benchtop envelope / 1:1 interfaces",
+    "reference_1_to_1_dims_mm": [
+      163.0,
+      252.0,
+      11.4
+    ],
+    "mating_notes": "Mirror twin of Left Wing Door; OPEN -X (-41.5) hinge edge with 32 mm d=2.7 mm pilot M3 hinge tabs (z=6.8..10.0 for 4x M3x6 mm DIN 7984 low-profile SHCS or ISO 7380 button-head, inner rim >=-33.7 mm clear of M3) & 4.2x2.3 mm alignment magnet at (-37.0, +28.0) pairing with 07 (+79.5, +28.0) at 180 deg; +X (+36.9, +58.5) top-inner latch catch folds rigidly (det=+1) onto 07 [+1, +84]."
+  },
+  {
+    "file": "10_wing_hinge_15_25_detent_left.stl",
+    "triangles": 1956,
+    "sub_solids": 21,
+    "open_edges": 0,
+    "non_manifold_edges": 0,
+    "degenerate_tris": 0,
+    "volume_cm3": 13.44,
+    "dims_mm": [
+      85.57,
+      64.0,
+      38.0
+    ],
+    "bytes": 97884,
+    "watertight": true,
+    "label": "10 \u00b7 15/25\u00b0 Magnetic Detent Hinge (Left)",
+    "part_id": "10",
+    "kit_part": 2,
+    "kit_group": "Part 2 \u00b7 Tri-Screen Clamshell Enclosure",
+    "scad_source": "06_magnetic_detent_wing_hinges.scad",
+    "scale_mode": "1:1 functional",
+    "reference_1_to_1_dims_mm": [
+      85.57,
+      64.0,
+      38.0
+    ],
+    "mating_notes": "Coaxial Z-split hinge (0..18.8 stator / 19.2..38.0 flipped rotor, 38.0 mm axial Z_hinge=Y_cradle), 7.0 mm ID hollow flex barrel, 0/15/25 deg rear dual-track opposing N52 seats (0.3 mm gap), zero -Z_c sweep protrusion (continuous 0..180 deg fold; 180 deg bezel N52 lock on 07+08), V-ridge/V-cheek stop, 32 mm d=3.4 mm clearance M3 spine tabs (4x M3x12 mm SHCS Stator->07, 4x M3x6 mm DIN 7984 low-profile SHCS or ISO 7380 button-head Rotor->08, zero -Z nuts)."
+  },
+  {
+    "file": "11_wing_hinge_15_25_detent_right.stl",
+    "triangles": 1956,
+    "sub_solids": 21,
+    "open_edges": 0,
+    "non_manifold_edges": 0,
+    "degenerate_tris": 0,
+    "volume_cm3": 13.44,
+    "dims_mm": [
+      85.57,
+      64.0,
+      38.0
+    ],
+    "bytes": 97884,
+    "watertight": true,
+    "label": "11 \u00b7 15/25\u00b0 Magnetic Detent Hinge (Right)",
+    "part_id": "11",
+    "kit_part": 2,
+    "kit_group": "Part 2 \u00b7 Tri-Screen Clamshell Enclosure",
+    "scad_source": "06_magnetic_detent_wing_hinges.scad",
+    "scale_mode": "1:1 functional",
+    "reference_1_to_1_dims_mm": [
+      85.57,
+      64.0,
+      38.0
+    ],
+    "mating_notes": "Mirror twin of Left Hinge (38.0 mm axial Z_hinge=Y_cradle); coaxial Z-split 7.0 mm ID flex barrel, 0/15/25 deg rear dual-track opposing N52 seats (0.3 mm gap), zero -Z_c sweep protrusion (continuous 0..180 deg fold; 180 deg bezel N52 lock on 07+09), V-ridge/V-cheek alignment stop, 32 mm d=3.4 mm clearance M3 spine tabs (4x M3x12 mm SHCS Stator->07, 4x M3x6 mm DIN 7984 low-profile SHCS or ISO 7380 button-head Rotor->09, zero -Z nuts)."
   }
 ]
