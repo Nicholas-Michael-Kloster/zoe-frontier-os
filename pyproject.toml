@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "zoe-frontier-os"
+version = "0.1.0"
+description = "Zoe's Creative Intelligence Frontier Operating System — 100% Pure Python Stdlib GEM, Presentation Team, ZoeMono, SID Synth, 6-DOF Flight Sim, PETSc & 9-Sister Teamwork"
+readme = {file = "README.txt", content-type = "text/plain"}
+requires-python = ">=3.10"
+license = {text = "MIT"}
+authors = [{name = "Nicholas Michael Kloster"}]
+dependencies = []
+
+[project.scripts]
+zoe-frontier = "zoe_frontier_os.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["zoe_frontier_os*"]

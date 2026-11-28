@@ -1,0 +1,9 @@
+#!/usr/bin/env python3
+"""Portable CLI launcher for Zoe's Creative Intelligence Frontier OS."""
+import pathlib, sys
+ROOT = str(pathlib.Path(__file__).resolve().parent)
+if ROOT not in sys.path:
+    sys.path.insert(0, ROOT)
+from zoe_frontier_os.cli import main
+if __name__ == '__main__':
+    raise SystemExit(main())
