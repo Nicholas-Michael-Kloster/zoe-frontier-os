@@ -1,0 +1,98 @@
+[
+  {
+    "file": "01_twistlock_puck_male.stl",
+    "triangles": 1884,
+    "sub_solids": 5,
+    "open_edges": 0,
+    "non_manifold_edges": 0,
+    "volume_cm3": 37.58,
+    "dims_mm": [
+      73.1,
+      73.1,
+      17.0
+    ],
+    "bytes": 94284,
+    "watertight": true,
+    "label": "01 \u00b7 Biomimetic Twist-Lock (Male Puck)"
+  },
+  {
+    "file": "02_twistlock_receiver_female.stl",
+    "triangles": 3004,
+    "sub_solids": 9,
+    "open_edges": 0,
+    "non_manifold_edges": 0,
+    "volume_cm3": 47.1,
+    "dims_mm": [
+      82.0,
+      82.0,
+      14.5
+    ],
+    "bytes": 150284,
+    "watertight": true,
+    "label": "02 \u00b7 Biomimetic Twist-Lock (Female Dock)"
+  },
+  {
+    "file": "03_penclicker_barrel.stl",
+    "triangles": 2520,
+    "sub_solids": 7,
+    "open_edges": 0,
+    "non_manifold_edges": 0,
+    "volume_cm3": 13.33,
+    "dims_mm": [
+      42.0,
+      24.0,
+      56.0
+    ],
+    "bytes": 126084,
+    "watertight": true,
+    "label": "03 \u00b7 Pen-Clicker Slotted Barrel"
+  },
+  {
+    "file": "04_penclicker_plunger_crown.stl",
+    "triangles": 1168,
+    "sub_solids": 6,
+    "open_edges": 0,
+    "non_manifold_edges": 0,
+    "volume_cm3": 4.8,
+    "dims_mm": [
+      19.8,
+      19.8,
+      26.45
+    ],
+    "bytes": 58484,
+    "watertight": true,
+    "label": "04 \u00b7 Pen-Clicker Plunger Crown"
+  },
+  {
+    "file": "05_penclicker_indexing_rotor.stl",
+    "triangles": 1104,
+    "sub_solids": 6,
+    "open_edges": 0,
+    "non_manifold_edges": 0,
+    "volume_cm3": 3.02,
+    "dims_mm": [
+      19.7,
+      19.7,
+      35.6
+    ],
+    "bytes": 55284,
+    "watertight": true,
+    "label": "05 \u00b7 Pen-Clicker Indexing Rotor Cam"
+  },
+  {
+    "file": "06_telescoping_mast_and_base.stl",
+    "triangles": 1620,
+    "sub_solids": 10,
+    "open_edges": 0,
+    "non_manifold_edges": 0,
+    "volume_cm3": 144.42,
+    "dims_mm": [
+      140.0,
+      143.8,
+      72.0
+    ],
+    "bytes": 81084,
+    "watertight": true,
+    "label": "06 \u00b7 3-Stage Telescoping Mast & Base Nest"
+  }
+]

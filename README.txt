@@ -44,6 +44,22 @@ learnable, teachable operating system:
      - 23 embedded reference manuals & 46 interactive tutorial steps openable
        directly as GEM WordCharts, Publisher pages, or HyperCard stacks.
 
+  7. HARDWARE PROTOTYPE KIT (hardware/ — ZERO EXPERIENCE NEEDED TO PRINT)
+     - hardware/presentations/Zoe_Folding_Workstation_Prototype.pptx (12 slides)
+     - hardware/presentations/Zoe_Workstation_V2_Biomimetic_PenClicker.pptx (10 slides)
+     - hardware/cad/viewer.html (Interactive 3D Browser STL Viewer — drag to spin!)
+     - hardware/cad/stl/ (6 Watertight Binary .STL Parts · 0 open edges):
+         01_twistlock_puck_male.stl       (73.1 x 73.1 x 17.0 mm · 3-lead bayonet)
+         02_twistlock_receiver_female.stl (82.0 x 82.0 x 14.5 mm · chassis dock)
+         03_penclicker_barrel.stl         (42.0 x 24.0 x 56.0 mm · slotted barrel)
+         04_penclicker_plunger_crown.stl  (19.8 x 19.8 x 26.5 mm · 45-deg cam)
+         05_penclicker_indexing_rotor.stl (19.7 x 19.7 x 35.6 mm · Parker rotor)
+         06_telescoping_mast_and_base.stl (140.0 x 143.8 x 72.0 mm · stand coupon)
+     - hardware/cad/*.scad (3 Parametric OpenSCAD Sources) + PRINT_GUIDE.txt
+     - How to get these physically made: send the 6 .stl files + PRINT_GUIDE.txt
+       to any local library maker space, friend with a 3D printer, or online shop
+       (PCBWay / JLCPCB / Craftcloud) — every part is pre-sized in mm & watertight.
+
 QUICKSTART (NO PIP DEPENDENCIES REQUIRED)
 --------------------------------------------------------------------------------
   git clone https://github.com/Nicholas-Michael-Kloster/zoe-frontier-os.git

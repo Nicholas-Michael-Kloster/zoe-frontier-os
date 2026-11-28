@@ -1,0 +1,30 @@
+================================================================================
+  ZOE WORKSTATION V2 — 3D-PRINTABLE V0 HARDWARE PROTOTYPE KIT
+  6 Watertight Binary .STL Parts · 3 Parametric .SCAD Files · Interactive Viewer
+================================================================================
+
+RECOMMENDED FDM 3D-PRINT SETTINGS (0.4 mm Nozzle · PrusaSlicer / Bambu / Cura)
+--------------------------------------------------------------------------------
+  Material        : PETG-CF, PA12 Nylon, or Tough PLA+ (Brass/Steel for V1 rotor)
+  Layer Height    : 0.16 mm (for crisp 45-deg cam teeth & 1.5 mm bayonet lead)
+  Perimeters/Walls: 4 walls (1.6 mm wall thickness) · 35% Gyroid infill
+  Supports        : Tree supports touching buildplate ONLY on 02_twistlock_receiver
+  Clearance Built : 0.30-0.40 mm engineered into mating parts (no scaling needed)
+
+OFF-THE-SHELF BENCHTOP HARDWARE BOM (~$12)
+--------------------------------------------------------------------------------
+  - 1x Compression spring (10 mm OD x 30 mm free length, 0.8 mm wire) for Pen-Clicker
+  - 2x M3 x 12 mm socket-head cap screws (mount Pen-Clicker barrel to top bezel)
+  - 4x M4 x 12 mm flat-head screws (mount Female Twist-Lock dock to chassis)
+  - 2x M3 spring ball plungers (optional tactile detent click on Twist-Lock)
+
+VERIFIED PART MANIFEST (ALL 6 PARTS WATERTIGHT · 0 OPEN EDGES)
+--------------------------------------------------------------------------------
+  01_twistlock_puck_male.stl              73.1 x   73.1 x  17.0 mm  (37.58 cm3, 1884 tris)
+  02_twistlock_receiver_female.stl        82.0 x   82.0 x  14.5 mm  (47.10 cm3, 3004 tris)
+  03_penclicker_barrel.stl                42.0 x   24.0 x  56.0 mm  (13.33 cm3, 2520 tris)
+  04_penclicker_plunger_crown.stl         19.8 x   19.8 x  26.4 mm  ( 4.80 cm3, 1168 tris)
+  05_penclicker_indexing_rotor.stl        19.7 x   19.7 x  35.6 mm  ( 3.02 cm3, 1104 tris)
+  06_telescoping_mast_and_base.stl       140.0 x  143.8 x  72.0 mm  (144.42 cm3, 1620 tris)
+
+Open viewer.html in any browser to spin and inspect every 3D part interactively.
