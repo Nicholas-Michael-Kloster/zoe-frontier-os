@@ -306,5 +306,61 @@
       38.0
     ],
     "mating_notes": "Mirror twin of Left Hinge (38.0 mm axial Z_hinge=Y_cradle); coaxial Z-split 7.0 mm ID flex barrel, 0/15/25 deg rear dual-track opposing N52 seats (0.3 mm gap), zero -Z_c sweep protrusion (continuous 0..180 deg fold; 180 deg bezel N52 lock on 07+09), V-ridge/V-cheek alignment stop, 32 mm d=3.4 mm clearance M3 spine tabs (4x M3x12 mm SHCS Stator->07, 4x M3x6 mm DIN 7984 low-profile SHCS or ISO 7380 button-head Rotor->09, zero -Z nuts)."
+  },
+  {
+    "file": "12_rear_compute_blade_enclosure.stl",
+    "triangles": 4112,
+    "sub_solids": 37,
+    "open_edges": 0,
+    "non_manifold_edges": 0,
+    "degenerate_tris": 0,
+    "volume_cm3": 112.64,
+    "dims_mm": [
+      116.0,
+      94.0,
+      36.0
+    ],
+    "bytes": 205684,
+    "watertight": true,
+    "label": "12 \u00b7 Rear Compute Blade Enclosure",
+    "part_id": "12",
+    "kit_part": 3,
+    "kit_group": "Part 3 \u00b7 Compute Blade & Folding Base",
+    "scad_source": "07_rear_compute_blade.scad",
+    "scale_mode": "1:1 functional",
+    "reference_1_to_1_dims_mm": [
+      116.0,
+      94.0,
+      36.0
+    ],
+    "mating_notes": "116x94x36 mm modular rear SBC blade with integrated 1:1 3-lead 72 mm Biomimetic Twist-Lock bayonet boss (mates 02 & 07 directly via 45 deg twist), 18 mm coaxial pass-through bore, 4x M2.5 SBC standoffs (58x49 mm Pi/CM5 pattern), 6x rear exhaust louvers, and dual side USB-C / HDMI / Ethernet I/O bays."
+  },
+  {
+    "file": "13_weighted_folding_base_shell.stl",
+    "triangles": 1660,
+    "sub_solids": 23,
+    "open_edges": 0,
+    "non_manifold_edges": 0,
+    "degenerate_tris": 0,
+    "volume_cm3": 146.04,
+    "dims_mm": [
+      168.0,
+      126.0,
+      26.0
+    ],
+    "bytes": 83084,
+    "watertight": true,
+    "label": "13 \u00b7 Weighted 75 Wh Folding Base Shell",
+    "part_id": "13",
+    "kit_part": 3,
+    "kit_group": "Part 3 \u00b7 Compute Blade & Folding Base",
+    "scad_source": "08_folding_battery_base.scad",
+    "scale_mode": "1:2 benchtop envelope / 1:1 interfaces",
+    "reference_1_to_1_dims_mm": [
+      328.0,
+      252.0,
+      26.0
+    ],
+    "mating_notes": "168x126x26 mm exact footprint mate to 07 Center OLED Cradle (328x252 mm 1:1 ref) forming a flush sub-keyboard armored slab when closed; central 40 mm flush telescoping mast nest channel (mates 06), twin raised rear mast-pivot clevis ears with coaxial X-axis d=5.4 mm M5 hinge bore @ (y=-52.5, z=16.5) + 90 deg upright stop, twin 54x112 mm 75 Wh battery/counterweight bays, USB-C charge cutout, and 6x M3 cover bosses."
   }
 ]

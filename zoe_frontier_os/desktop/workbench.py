@@ -665,7 +665,77 @@ class WorkbenchSession:
             c = int(params.get("color", 1)) % 4
             if 0 <= x < 24 and 0 <= y < 21:
                 self.drawing.flood_fill(x, y, c)
+        elif action == "shorthand":
+            sym = str(params.get("symbol", "hexagon")).strip().lower()
+            col = max(1, int(params.get("color", 2)) % 4)
+            if sym in ("star",):
+                self._seed_default_sprite("star")
+            elif sym in ("stamp", "hex", "hexagon"):
+                self._seed_default_sprite("hexagon")
+            elif sym == "fountain":
+                self.drawing.add_gradient(
+                    (2, 2, 21, 18),
+                    [(0.0, 1), (0.5, 2), (1.0, 3)],
+                    kind="linear",
+                    angle_deg=35.0,
+                )
+            elif sym == "mirror":
+                grid_cur = self.drawing.composite_pixels()
+                for y in range(21):
+                    for x in range(12):
+                        self.drawing.set_pixel(23 - x, y, grid_cur[y][x])
+            elif sym == "trace":
+                pass
+            else:
+                self.drawing.new_sprite(24, 21, mode="multicolor")
+                if sym == "bezier":
+                    for t in range(24):
+                        y = int(round(10 + 7.0 * math.sin((t / 23.0) * 2.0 * math.pi)))
+                        self.drawing.set_pixel(t, max(0, min(20, y)), col)
+                elif sym == "polyline":
+                    pts = ((1, 16), (8, 4), (15, 16), (22, 4))
+                    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+                        for k in range(13):
+                            px = int(round(x0 + (x1 - x0) * k / 12.0))
+                            py = int(round(y0 + (y1 - y0) * k / 12.0))
+                            self.drawing.set_pixel(px, py, col)
+                elif sym == "ellipse":
+                    for a in range(36):
+                        rad = (a / 36.0) * 2.0 * math.pi
+                        px = int(round(12 + 9.0 * math.cos(rad)))
+                        py = int(round(10 + 6.0 * math.sin(rad)))
+                        self.drawing.set_pixel(max(0, min(23, px)), max(0, min(20, py)), col)
+                elif sym == "arc":
+                    for a in range(19):
+                        rad = (a / 18.0) * (math.pi * 0.75)
+                        px = int(round(12 + 8.0 * math.cos(rad)))
+                        py = int(round(14 - 8.0 * math.sin(rad)))
+                        self.drawing.set_pixel(max(0, min(23, px)), max(0, min(20, py)), col)
+                elif sym == "rbox":
+                    for x in range(3, 21):
+                        self.drawing.set_pixel(x, 3, col)
+                        self.drawing.set_pixel(x, 17, col)
+                    for y in range(4, 17):
+                        self.drawing.set_pixel(2, y, col)
+                        self.drawing.set_pixel(21, y, col)
+                elif sym == "diamond":
+                    for y in range(2, 19):
+                        span = 8 - abs(y - 10)
+                        self.drawing.set_pixel(12 - span, y, col)
+                        self.drawing.set_pixel(12 + span, y, col)
+                elif sym == "arrow":
+                    for x in range(3, 21):
+                        self.drawing.set_pixel(x, 10, col)
+                    for d in range(1, 4):
+                        self.drawing.set_pixel(20 - d, 10 - d, col)
+                        self.drawing.set_pixel(20 - d, 10 + d, col)
+                else:
+                    self._seed_default_sprite("hexagon")
+        else:
+            sym = None
 
+        shorthand_sym = str(params.get("symbol", "")).strip().lower() if action == "shorthand" else None
+        contours = self.drawing.trace_to_vector(fit_bezier=(action == "shorthand" and shorthand_sym == "trace"))
         grid = self.drawing.composite_pixels()
         raw_c64 = self.drawing.export_c64_bytes(pad_64=False)
         ws = VDIWorkstation(384, 336, font_manager=self.font_manager)
@@ -674,7 +744,7 @@ class WorkbenchSession:
             "DATA " + ",".join(f"${b:02X}" for b in raw_c64[i : i + 9])
             for i in range(0, len(raw_c64), 9)
         ]
-        return {
+        res: dict[str, Any] = {
             "ok": True,
             "width": 24,
             "height": 21,
@@ -682,8 +752,12 @@ class WorkbenchSession:
             "c64_bytes_len": len(raw_c64),
             "c64_basic_data": "\n".join(hex_rows),
             "fat_bits_png": _b64_png(ws),
+            "trace_contours": len(contours),
             **EPISTEMIC_INVARIANTS,
         }
+        if shorthand_sym is not None:
+            res["shorthand_symbol"] = shorthand_sym
+        return res
 
     def _flight_step(self, params: dict[str, Any]) -> dict[str, Any]:
         from zoe_frontier_os.studio.flight_sim import FlightSim
@@ -1617,6 +1691,8 @@ def build_workbench_desktop_html(registry: SeatRegistry, shell: DesktopShell) ->
   .seq-step.on {{ background:#1d4ed8; color:#fff; border-color:var(--cyan); font-weight:bold; }}
   .ack-grid {{ display:grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap:10px; margin-top:8px; }}
   .ack-card {{ background:var(--panel2); border:1px solid var(--border); border-radius:6px; padding:10px; font-size:11px; line-height:1.45; }}
+  .shorthand-bar {{ background:var(--panel2); border:1px solid var(--border); border-radius:6px; padding:8px; margin-top:8px; }}
+  .shorthand-btn {{ display:inline-flex; align-items:center; gap:4px; padding:4px 8px; font-size:11px; }}
 </style>
 </head>
 <body>
@@ -1848,6 +1924,24 @@ MOS 6581 SID Synth, C64 Artline &amp; 6-DOF Flight Sim</textarea>
         <button class="alt" onclick="spriteCmd({{action:'preset', shape:'rocket'}})">Stamp: Rocket</button>
         <button class="alt" onclick="spriteCmd({{action:'preset', shape:'heart'}})">Stamp: Heart</button>
         <button class="alt" onclick="spriteCmd({{action:'clear'}})">Clear</button>
+      </div>
+      <div id="shorthand-bar" class="shorthand-bar" role="toolbar" aria-label="Artline GEM Shorthand Symbol Bar">
+        <div style="font-size:11px;color:var(--gold);margin-bottom:5px;">Artline GEM Shorthand Bar</div>
+        <div class="row" style="margin-top:0;">
+          <button type="button" class="alt shorthand-btn" data-shorthand="bezier" onclick="shorthandStamp('bezier')">~BZ Bezier</button>
+          <button type="button" class="alt shorthand-btn" data-shorthand="polyline" onclick="shorthandStamp('polyline')">~PL Polyline</button>
+          <button type="button" class="alt shorthand-btn" data-shorthand="ellipse" onclick="shorthandStamp('ellipse')">~EL Ellipse</button>
+          <button type="button" class="alt shorthand-btn" data-shorthand="arc" onclick="shorthandStamp('arc')">~AR Arc</button>
+          <button type="button" class="alt shorthand-btn" data-shorthand="rbox" onclick="shorthandStamp('rbox')">~RB Box</button>
+          <button type="button" class="alt shorthand-btn" data-shorthand="diamond" onclick="shorthandStamp('diamond')">~DM Diamond</button>
+          <button type="button" class="alt shorthand-btn" data-shorthand="star" onclick="shorthandStamp('star')">~ST Star</button>
+          <button type="button" class="alt shorthand-btn" data-shorthand="arrow" onclick="shorthandStamp('arrow')">~AW Arrow</button>
+          <button type="button" class="alt shorthand-btn" data-shorthand="fountain" onclick="shorthandStamp('fountain')">~FG Fountain</button>
+          <button type="button" class="alt shorthand-btn" data-shorthand="mirror" onclick="shorthandStamp('mirror')">~MR Mirror</button>
+          <button type="button" class="alt shorthand-btn" data-shorthand="stamp" onclick="shorthandStamp('stamp')">~LS Stamp</button>
+          <button type="button" class="alt shorthand-btn" data-shorthand="trace" onclick="shorthandStamp('trace')">~TR Trace</button>
+        </div>
+        <div id="shorthandReadout" style="font-size:11px;color:var(--mint);margin-top:6px;">Ready · Artline GEM Shorthand</div>
       </div>
       <div style="margin-top:10px;overflow:auto;">
         <div id="spriteGrid" class="px-grid" style="grid-template-columns:repeat(24, 15px);"></div>
@@ -2391,6 +2485,15 @@ async function synthSID() {{
 
 function setBrush(c) {{ brushColor = c; }}
 
+async function shorthandStamp(sym) {{
+  const d = await spriteCmd({{action:'shorthand', symbol: sym, color: brushColor || 2}});
+  const out = document.getElementById('shorthandReadout');
+  if (out && d) {{
+    out.textContent = `Artline Shorthand: ${{sym}} -> ${{d.trace_contours || 0}} contour(s), ${{d.c64_bytes_len || 63}} B C64`;
+  }}
+  return d;
+}}
+
 async function spriteCmd(params) {{
   const d = await wb('sprite_action', params);
   const grid = document.getElementById('spriteGrid');
@@ -2406,6 +2509,7 @@ async function spriteCmd(params) {{
   }}
   document.getElementById('spritePng').src = d.fat_bits_png;
   document.getElementById('spriteHex').textContent = `C64 Hardware Sprite (${{d.c64_bytes_len}} bytes):\\n` + d.c64_basic_data;
+  return d;
 }}
 
 async function stepFlight(reset, steps) {{

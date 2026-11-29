@@ -1,0 +1,2422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<link rel="icon" href="data:,"/>
+<title>Zoe Frontier OS — 7-Tab Creative Studio Playground &amp; Artline Shorthand</title>
+<style>
+  :root {
+    --bg: #0b1120;
+    --panel: #152036;
+    --panel2: #0f172a;
+    --stage: #0a101d;
+    --border: #2b3d59;
+    --ink: #e2e8f0;
+    --muted: #94a3b8;
+    --cyan: #38bdf8;
+    --mint: #34d399;
+    --gold: #eab34b;
+    --pink: #f35670;
+    --violet: #c084fc;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); font-family: var(--mono); min-height: 100vh; overflow-x: hidden; }
+  header {
+    background: var(--panel);
+    border-bottom: 2px solid var(--gold);
+    padding: 12px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .brand { font-weight: bold; font-size: 14px; letter-spacing: 0.04em; color: var(--gold); text-decoration: none; max-width: 100%; overflow-wrap: anywhere; }
+  .nav-links { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-size: 12px; }
+  .nav-links a { color: var(--cyan); text-decoration: none; border: 1px solid var(--border); padding: 5px 10px; border-radius: 6px; }
+  .nav-links a:hover { border-color: var(--cyan); background: #172a45; }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 14px; }
+  .intro {
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+    margin-bottom: 12px; padding: 12px 14px; background: var(--panel2); border: 1px solid var(--border); border-radius: 10px;
+  }
+  .intro h1 { margin: 0; font-size: 17px; color: var(--ink); }
+  .intro p { margin: 4px 0 0; font-size: 12px; color: var(--muted); }
+  .badges { display: flex; gap: 6px; flex-wrap: wrap; }
+  .pill { font-size: 11px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border); background: #172238; color: var(--mint); max-width: 100%; overflow-wrap: anywhere; }
+  .tabs { display: flex; gap: 7px; flex-wrap: wrap; margin-bottom: 10px; }
+  .tab-btn {
+    background: var(--panel); color: var(--ink); border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px 12px; cursor: pointer; font-family: inherit; font-size: 12px; font-weight: bold;
+    max-width: 100%;
+  }
+  .tab-btn:hover { border-color: var(--cyan); }
+  .tab-btn.active { background: #172a45; border-color: var(--gold); color: var(--gold); }
+
+  /* Artline GEM Shorthand Bar */
+  .shorthand-bar {
+    background: var(--panel2); border: 1px solid var(--border); border-radius: 10px;
+    padding: 10px 12px; margin-bottom: 14px; display: flex; flex-direction: column; gap: 8px;
+  }
+  .shorthand-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 11px; }
+  .shorthand-title { color: var(--gold); font-weight: bold; letter-spacing: 0.04em; text-transform: uppercase; }
+  .shorthand-btns { display: flex; flex-wrap: wrap; gap: 6px; }
+  .shorthand-btn {
+    display: inline-flex; align-items: center; gap: 5px;
+    background: #132038; color: var(--ink); border: 1px solid var(--border);
+    border-radius: 6px; padding: 5px 8px; cursor: pointer; font-family: inherit; font-size: 11px; font-weight: bold;
+  }
+  .shorthand-btn:hover { border-color: var(--cyan); background: #1a2d4d; color: var(--cyan); }
+  .shorthand-btn svg { width: 15px; height: 15px; flex-shrink: 0; stroke: currentColor; fill: none; stroke-width: 1.8; }
+  .shorthand-foot { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 11px; }
+  #shorthandReadout { color: var(--mint); overflow-wrap: anywhere; }
+  #shorthandStream {
+    background: var(--stage); color: var(--cyan); border: 1px solid var(--border);
+    border-radius: 4px; padding: 3px 7px; font-size: 11px; max-width: 100%; overflow-wrap: anywhere;
+  }
+
+  .pane { display: none; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 14px; min-width: 0; max-width: 100%; }
+  .pane.active { display: block; }
+  .grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 520px); gap: 14px; align-items: start; }
+  .grid2-eq { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+  .card { background: var(--panel2); border: 1px solid var(--border); border-radius: 8px; padding: 12px; min-width: 0; max-width: 100%; }
+  .card h2 { margin: 0 0 8px; font-size: 14px; color: var(--cyan); }
+  .card p.hint { margin: 0 0 10px; font-size: 12px; color: var(--muted); line-height: 1.5; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; font-size: 12px; min-width: 0; }
+  label { color: var(--muted); font-size: 12px; display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap; max-width: 100%; }
+  select, input[type=range], input[type=text], textarea, button.btn {
+    font-family: inherit; font-size: 12px; max-width: 100%; min-width: 0;
+  }
+  select, input[type=text] {
+    background: var(--stage); color: var(--ink); border: 1px solid var(--border);
+    border-radius: 5px; padding: 5px 8px;
+  }
+  input[type=text] { width: 100%; }
+  button.btn {
+    background: #1d3557; color: var(--ink); border: 1px solid #355070;
+    border-radius: 6px; padding: 6px 10px; cursor: pointer; font-weight: bold;
+  }
+  button.btn:hover { border-color: var(--cyan); }
+  button.btn.primary { background: var(--cyan); color: #08101c; border-color: var(--cyan); }
+  button.btn.gold { background: var(--gold); color: #08101c; border-color: var(--gold); }
+  button.btn.mint { background: var(--mint); color: #08101c; border-color: var(--mint); }
+  button.btn.pink { background: var(--pink); color: #fff; border-color: var(--pink); }
+  button.btn.active-tool { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); color: var(--gold); }
+  .canvas-box {
+    background: var(--stage); border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px; display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; max-width: 100%;
+  }
+  canvas { display: block; max-width: 100%; height: auto; border-radius: 6px; background: #070c17; border: 1px solid #1e2d45; }
+  .swatches { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 5px; margin-bottom: 10px; }
+  .swatch {
+    height: 24px; border-radius: 4px; border: 2px solid transparent; cursor: pointer; min-width: 0;
+  }
+  .swatch.active { border-color: #ffffff; transform: scale(1.06); }
+  textarea.code {
+    width: 100%; min-height: 190px; resize: vertical;
+    background: #070d19; color: #7dd3fc; border: 1px solid var(--border); border-radius: 6px;
+    padding: 10px; font-family: inherit; font-size: 12px; line-height: 1.5;
+  }
+  pre.term {
+    margin: 0; min-height: 140px; max-height: 240px; overflow: auto;
+    background: #040911; color: #34d399; border: 1px solid var(--border); border-radius: 6px;
+    padding: 10px; font-size: 12px; line-height: 1.45; white-space: pre-wrap; max-width: 100%;
+  }
+  .piano { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 8px; }
+  .key-btn {
+    flex: 1; min-width: 40px; padding: 14px 4px 8px; background: #1e293b; color: var(--ink);
+    border: 1px solid #475569; border-radius: 5px; cursor: pointer; font-family: inherit; font-size: 11px;
+  }
+  .key-btn:active, .key-btn.lit { background: var(--gold); color: #08101c; border-color: var(--gold); }
+  .status-line { font-size: 11px; color: var(--muted); width: 100%; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
+  .reg-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-bottom: 10px; }
+  .reg-btn {
+    display: flex; align-items: center; gap: 6px; padding: 5px 8px; border-radius: 6px;
+    background: var(--stage); border: 1px solid var(--border); color: var(--ink);
+    cursor: pointer; font-family: inherit; font-size: 11px; min-width: 0;
+  }
+  .reg-btn.active { border-color: var(--gold); background: #172a45; }
+  .reg-chip { width: 14px; height: 14px; border-radius: 3px; border: 1px solid #64748b; flex-shrink: 0; }
+  .epistemic-banner {
+    background: #172238; border: 1px solid var(--mint); color: var(--mint);
+    border-radius: 6px; padding: 6px 10px; font-size: 11px; margin-bottom: 10px; overflow-wrap: anywhere;
+  }
+  footer {
+    margin-top: 18px; padding: 12px 14px; font-size: 11px; color: var(--muted);
+    border-top: 1px solid var(--border); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+  }
+  @media (max-width: 860px) {
+    .grid2, .grid2-eq { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="index.html">ZOE FRONTIER OS · LIVE CREATIVE STUDIO PLAYGROUND</a>
+  <nav class="nav-links" aria-label="Playground Navigation">
+    <a href="index.html">&larr; Flagship Hub</a>
+    <a href="hardware/cad/viewer.html">3D CAD Viewer</a>
+    <a href="hardware/cad/assembly_guide.html">V0 Assembly &amp; BOM</a>
+    <a href="https://github.com/Nicholas-Michael-Kloster/zoe-frontier-os">GitHub Repo</a>
+  </nav>
+</header>
+
+<div class="wrap">
+  <div class="intro">
+    <div>
+      <h1>Zero-Install Retro-Futuristic Creative Studio (7 Engines + Artline Shorthand)</h1>
+      <p>Play with all seven Frontier OS creative &amp; simulation engines + the Artline GEM Shorthand symbol bar directly in your browser — pure HTML5 Canvas &amp; WebAudio, zero CDNs, zero eval, zero cloud tokens.</p>
+    </div>
+    <div class="badges">
+      <span class="pill">0 External CDNs</span>
+      <span class="pill">7 Live Studios</span>
+      <span class="pill">Zero Autoplay</span>
+      <span class="pill">Touch + Mouse</span>
+    </div>
+  </div>
+
+  <div class="tabs" role="tablist" aria-label="Creative Studio Tools">
+    <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="kaleido">1 · Deluxe Paint Kaleidoscope</button>
+    <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="turtle">2 · Logo Turtle Graphics</button>
+    <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="retro">3 · 1980s BASIC &amp; Forth</button>
+    <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="sid">4 · MOS 6581 SID Chiptune</button>
+    <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="c64_sprite">5 · C64 Sprite &amp; Artline</button>
+    <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="wordchart">6 · GEM WordChart</button>
+    <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="flight_hud">7 · 6-DOF Flight HUD</button>
+  </div>
+
+  <!-- ARTLINE GEM SHORTHAND SYMBOL BAR -->
+  <div id="shorthand-bar" class="shorthand-bar" role="toolbar" aria-label="Artline GEM Shorthand Symbol Bar">
+    <div class="shorthand-head">
+      <span class="shorthand-title">Artline GEM Shorthand Bar · Context-Aware Vector &amp; Glyph Stamps</span>
+      <button type="button" class="btn pink" id="shorthandClear" style="padding:3px 8px;font-size:11px;">Clear Stream</button>
+    </div>
+    <div class="shorthand-btns" id="shorthandButtons">
+      <button type="button" class="shorthand-btn" data-shorthand="bezier" data-symbol="~BZ" title="Artline Cubic Bezier (v_bez)"><svg viewBox="0 0 16 16"><path d="M2 13 C2 4, 14 12, 14 3"/><circle cx="2" cy="13" r="1.2"/><circle cx="14" cy="3" r="1.2"/></svg><span>~BZ Bezier</span></button>
+      <button type="button" class="shorthand-btn" data-shorthand="polyline" data-symbol="~PL" title="VDI Polyline (v_pline)"><svg viewBox="0 0 16 16"><polyline points="2,12 6,4 10,11 14,3"/></svg><span>~PL Polyline</span></button>
+      <button type="button" class="shorthand-btn" data-shorthand="ellipse" data-symbol="~EL" title="VDI Ellipse (v_ellipse)"><svg viewBox="0 0 16 16"><ellipse cx="8" cy="8" rx="6" ry="4"/></svg><span>~EL Ellipse</span></button>
+      <button type="button" class="shorthand-btn" data-shorthand="arc" data-symbol="~AR" title="VDI Arc (v_arc)"><svg viewBox="0 0 16 16"><path d="M3 13 A10 10 0 0 1 13 3"/></svg><span>~AR Arc</span></button>
+      <button type="button" class="shorthand-btn" data-shorthand="rbox" data-symbol="~RB" title="VDI Rounded Box (v_rbox)"><svg viewBox="0 0 16 16"><rect x="2.5" y="3.5" width="11" height="9" rx="2.5"/></svg><span>~RB Box</span></button>
+      <button type="button" class="shorthand-btn" data-shorthand="diamond" data-symbol="~DM" title="GEM Diamond Marker (MT_DIAMOND)"><svg viewBox="0 0 16 16"><polygon points="8,2 14,8 8,14 2,8"/></svg><span>~DM Diamond</span></button>
+      <button type="button" class="shorthand-btn" data-shorthand="star" data-symbol="~ST" title="5-Point Star Motif"><svg viewBox="0 0 16 16"><polygon points="8,1.5 9.9,5.8 14.5,6.2 11,9.3 12,13.8 8,11.4 4,13.8 5,9.3 1.5,6.2 6.1,5.8"/></svg><span>~ST Star</span></button>
+      <button type="button" class="shorthand-btn" data-shorthand="arrow" data-symbol="~AW" title="VDI Arrow End (LE_ARROWED)"><svg viewBox="0 0 16 16"><line x1="2" y1="8" x2="13" y2="8"/><polyline points="9,4 13.5,8 9,12"/></svg><span>~AW Arrow</span></button>
+      <button type="button" class="shorthand-btn" data-shorthand="fountain" data-symbol="~FG" title="Artline 2.0 Fountain Gradient"><svg viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="10" rx="1"/><line x1="5" y1="3" x2="5" y2="13"/><line x1="9" y1="3" x2="9" y2="13"/><line x1="12" y1="3" x2="12" y2="13"/></svg><span>~FG Fountain</span></button>
+      <button type="button" class="shorthand-btn" data-shorthand="mirror" data-symbol="~MR" title="Dihedral Symmetry Mirror"><svg viewBox="0 0 16 16"><line x1="8" y1="2" x2="8" y2="14" stroke-dasharray="2 1.5"/><polygon points="2.5,5 6.5,8 2.5,11"/><polygon points="13.5,5 9.5,8 13.5,11"/></svg><span>~MR Mirror</span></button>
+      <button type="button" class="shorthand-btn" data-shorthand="stamp" data-symbol="~LS" title="9-Sister Hex Stamp"><svg viewBox="0 0 16 16"><polygon points="8,2 13,5 13,11 8,14 3,11 3,5"/></svg><span>~LS Stamp</span></button>
+      <button type="button" class="shorthand-btn" data-shorthand="trace" data-symbol="~TR" title="Artline Autotrace Moore+RDP"><svg viewBox="0 0 16 16"><rect x="2" y="2" width="4" height="4"/><rect x="6" y="6" width="4" height="4"/><path d="M4 13 Q9 13 13 4"/></svg><span>~TR Trace</span></button>
+    </div>
+    <div class="shorthand-foot">
+      <span id="shorthandReadout">Ready · Click any Artline GEM Shorthand symbol to stamp into the active studio</span>
+      <span id="shorthandStream">Stream: (empty)</span>
+    </div>
+  </div>
+
+  <!-- TAB 1: DELUXE PAINT KALEIDOSCOPE -->
+  <section class="pane active" id="pane-kaleido" role="tabpanel">
+    <div class="grid2">
+      <div class="card">
+        <h2>Deluxe Paint Radial Kaleidoscope</h2>
+        <p class="hint">Honoring Dan Silva &amp; Electronic Arts (1985). Drag or paint with touch on the canvas to mirror strokes across N-fold dihedral symmetry axes in real time.</p>
+        <div class="row">
+          <label>Symmetry:
+            <select id="kalSectors">
+              <option value="4">4-Fold</option>
+              <option value="6">6-Fold (Hex)</option>
+              <option value="8" selected>8-Fold</option>
+              <option value="12">12-Fold</option>
+              <option value="16">16-Fold</option>
+            </select>
+          </label>
+          <label><input type="checkbox" id="kalMirror" checked/> Mirror</label>
+          <label><input type="checkbox" id="kalAutoCycle" checked/> Color Cycle</label>
+        </div>
+        <div class="row">
+          <label>Brush: <input type="range" id="kalSize" min="1" max="14" value="4"/> <span id="kalSizeVal">4px</span></label>
+          <label>Palette:
+            <select id="kalPalette">
+              <option value="amiga">Amiga Deluxe</option>
+              <option value="neon">Frontier Neon</option>
+              <option value="c64">C64 VIC-II</option>
+            </select>
+          </label>
+        </div>
+        <div class="swatches" id="kalSwatches" aria-label="Color Palette Swatches"></div>
+        <div class="row">
+          <button type="button" class="btn primary" id="kalMandala">Seed Mandala</button>
+          <button type="button" class="btn gold" id="kalHex">Seed 9-Sister Hex</button>
+          <button type="button" class="btn" id="kalCycleBtn">Shift Palette</button>
+          <button type="button" class="btn pink" id="kalClear">Clear</button>
+          <button type="button" class="btn mint" id="kalSave">Save PNG</button>
+        </div>
+      </div>
+      <div class="canvas-box">
+        <canvas id="kalCanvas" width="520" height="520" style="touch-action:none;cursor:crosshair;"></canvas>
+        <div class="status-line">
+          <span id="kalStatus">8-Fold Dihedral · Drag/Touch to paint</span>
+          <span>520 × 520 px</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: LOGO TURTLE GRAPHICS -->
+  <section class="pane" id="pane-turtle" role="tabpanel">
+    <div class="grid2">
+      <div class="card">
+        <h2>Learnable / Teachable Logo Turtle Graphics</h2>
+        <p class="hint">Honoring Seymour Papert, Wally Feurzeig &amp; Cynthia Solomon (1967). Supports <code>FD BK RT LT PU PD HOME CS SETCOLOR REPEAT n [ ... ]</code> and teachable <code>TO NAME :ARG ... END</code> procedures (zero eval).</p>
+        <div class="row">
+          <button type="button" class="btn" data-logo="honeycomb">9-Sister Hex</button>
+          <button type="button" class="btn" data-logo="spiro">Rose Spirograph</button>
+          <button type="button" class="btn" data-logo="tree">Fractal Tree</button>
+          <button type="button" class="btn" data-logo="star">Golden Star</button>
+        </div>
+        <textarea id="logoCode" class="code" spellcheck="false" aria-label="Logo Turtle Program"></textarea>
+        <div class="row" style="margin-top:10px;">
+          <button type="button" class="btn primary" id="logoRun">Run Turtle</button>
+          <button type="button" class="btn pink" id="logoClear">Clear</button>
+          <button type="button" class="btn mint" id="logoSave">Save PNG</button>
+        </div>
+        <pre id="logoOut" class="term" style="min-height:66px;max-height:110px;">Ready. Pick a preset or teach the turtle a new TO ... END word!</pre>
+      </div>
+      <div class="canvas-box">
+        <canvas id="logoCanvas" width="520" height="520"></canvas>
+        <div class="status-line">
+          <span id="logoStatus">Turtle at (0, 0) · Heading 0°</span>
+          <span>Bounded Recursion (Safe)</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: 1980s BASIC & FORTH -->
+  <section class="pane" id="pane-retro" role="tabpanel">
+    <div class="grid2-eq">
+      <div class="card">
+        <h2>1980s Microcomputer BASIC &amp; Forth Console</h2>
+        <p class="hint">Honoring Kemeny &amp; Kurtz (Dartmouth BASIC, 1964) and Chuck Moore (Forth, 1970). Sandboxed pure-JS interpreters with step caps and 160×100 pixel CRT graphics.</p>
+        <div class="row">
+          <label>Language:
+            <select id="retroLang">
+              <option value="basic" selected>1980s BASIC (Line-Numbered)</option>
+              <option value="forth">Forth Stack VM (: WORD ;)</option>
+            </select>
+          </label>
+          <button type="button" class="btn" data-retro="basic_wave">BASIC Wave</button>
+          <button type="button" class="btn" data-retro="basic_atau">BASIC A_tau(p)</button>
+          <button type="button" class="btn" data-retro="forth_sq">Forth Squares</button>
+          <button type="button" class="btn" data-retro="forth_fib">Forth Fib</button>
+        </div>
+        <textarea id="retroCode" class="code" spellcheck="false" aria-label="BASIC or Forth Source"></textarea>
+        <div class="row" style="margin-top:10px;">
+          <button type="button" class="btn primary" id="retroRun">Run Program</button>
+          <button type="button" class="btn pink" id="retroReset">Clear Output</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2>CRT Text Console &amp; 160×100 Pixel Graphics</h2>
+        <pre id="retroOut" class="term">READY.</pre>
+        <div class="canvas-box" style="margin-top:10px;">
+          <canvas id="retroCanvas" width="320" height="200"></canvas>
+          <div class="status-line">
+            <span id="retroStatus">160 × 100 Retro Graphics Buffer (2× crisp scale)</span>
+            <span>0 eval() · Step-Capped</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4: MOS 6581 SID CHIPTUNE STUDIO -->
+  <section class="pane" id="pane-sid" role="tabpanel">
+    <div class="grid2">
+      <div class="card">
+        <h2>3-Voice MOS 6581 SID Chiptune Synthesizer</h2>
+        <p class="hint">Honoring Bob Yannes (MOS 6581 SID, 1982), Rob Hubbard &amp; Martin Galway. Synthesized live via WebAudio API with resonant low-pass filter — plays ONLY when you click Play.</p>
+        <div class="row">
+          <label>Song:
+            <select id="sidSong">
+              <option value="dawn">1 · Frontier Dawn (C Minor)</option>
+              <option value="honeycomb">2 · Hexagonal Honeycomb (D Dorian)</option>
+              <option value="midnight">3 · Acid Burn Midnight (A Minor)</option>
+            </select>
+          </label>
+          <label>Lead Wave:
+            <select id="sidWave">
+              <option value="square" selected>Pulse / Square</option>
+              <option value="sawtooth">Sawtooth</option>
+              <option value="triangle">Triangle</option>
+            </select>
+          </label>
+        </div>
+        <div class="row">
+          <label>BPM: <input type="range" id="sidBpm" min="84" max="176" value="128"/> <span id="sidBpmVal">128</span></label>
+          <label>6581 Filter Hz: <input type="range" id="sidCutoff" min="400" max="6000" value="2600"/> <span id="sidCutoffVal">2600</span></label>
+        </div>
+        <div class="row">
+          <button type="button" class="btn primary" id="sidPlay">Play Chiptune</button>
+          <button type="button" class="btn pink" id="sidStop">Stop</button>
+          <button type="button" class="btn mint" id="sidWav">Export 16-bit .WAV</button>
+        </div>
+        <p class="hint" style="margin-top:8px;margin-bottom:4px;">Interactive 1-Octave SID Lead Synth Keys (Click to Play Note):</p>
+        <div class="piano" id="sidPiano"></div>
+      </div>
+      <div class="canvas-box">
+        <canvas id="sidCanvas" width="520" height="300"></canvas>
+        <div class="status-line">
+          <span id="sidStatus">Stopped (Zero Autoplay) · Click Play Chiptune or tap a key</span>
+          <span>3 Voices · WebAudio + PCM WAV</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 5: C64 MULTICOLOR SPRITE & ARTLINE STUDIO -->
+  <section class="pane" id="pane-c64_sprite" role="tabpanel">
+    <div class="grid2">
+      <div class="card">
+        <h2>C64 VIC-II Sprite &amp; Artline Editor (24×21 / 12×21)</h2>
+        <p class="hint">Authentic 63-byte VIC-II sprite hardware layout (<code>$D021</code> BG, <code>$D025</code> MC0, <code>$D027</code> SPR, <code>$D026</code> MC1) + iterative BFS flood fill, horizontal mirror, Artline Fountain gradient, and Moore-neighbor contour trace.</p>
+        <div class="row">
+          <label>Mode:
+            <select id="sprMode">
+              <option value="multicolor" selected>Multicolor (12×21 2bpp double-wide)</option>
+              <option value="hires">Hires (24×21 1bpp)</option>
+            </select>
+          </label>
+          <label>Tool:
+            <select id="sprTool">
+              <option value="draw" selected>Draw Pixel</option>
+              <option value="fill">BFS Flood Fill</option>
+              <option value="fountain">Artline Fountain Gradient</option>
+              <option value="trace">Contour Trace</option>
+            </select>
+          </label>
+          <label><input type="checkbox" id="sprMirrorH"/> Mirror H</label>
+        </div>
+        <div class="reg-grid" id="sprRegisters">
+          <button type="button" class="reg-btn active" data-spr-slot="0"><span class="reg-chip" id="sprRegBg"></span><span>0: $D021 BG</span></button>
+          <button type="button" class="reg-btn" data-spr-slot="1"><span class="reg-chip" id="sprRegMc0"></span><span>1: $D025 MC0</span></button>
+          <button type="button" class="reg-btn" data-spr-slot="2"><span class="reg-chip" id="sprRegSpr"></span><span>2: $D027 SPR</span></button>
+          <button type="button" class="reg-btn" data-spr-slot="3"><span class="reg-chip" id="sprRegMc1"></span><span>3: $D026 MC1</span></button>
+        </div>
+        <p class="hint" style="margin-bottom:5px;">16-Color VIC-II Palette (assigns color to active register):</p>
+        <div class="swatches" id="sprPalette" aria-label="C64 VIC-II 16-Color Palette"></div>
+        <div class="row">
+          <button type="button" class="btn gold" data-spr-preset="hexagon">Hexagon</button>
+          <button type="button" class="btn" data-spr-preset="star">Star</button>
+          <button type="button" class="btn" data-spr-preset="rocket">Rocket</button>
+          <button type="button" class="btn" data-spr-preset="heart">Heart</button>
+          <button type="button" class="btn" id="sprFlipH">Flip H</button>
+          <button type="button" class="btn pink" id="sprClear">Clear</button>
+          <button type="button" class="btn mint" id="sprExportPng">Save PNG</button>
+        </div>
+        <pre id="sprBasicOut" class="term" style="min-height:125px;max-height:175px;"></pre>
+      </div>
+      <div class="canvas-box">
+        <canvas id="sprCanvas" width="384" height="336" style="touch-action:none;cursor:crosshair;"></canvas>
+        <div class="row" style="margin-bottom:0;justify-content:center;">
+          <span style="font-size:11px;color:var(--muted);">1×/4× Hardware Preview:</span>
+          <canvas id="sprPreviewCanvas" width="96" height="84"></canvas>
+        </div>
+        <div class="status-line">
+          <span id="sprStatus">Multicolor 12×21 · 63 bytes · Slot 2 ($D027)</span>
+          <span>VIC-II Hardware Codec</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 6: GEM WORDCHART / PRESENTATION DESIGNER -->
+  <section class="pane" id="pane-wordchart" role="tabpanel">
+    <div class="grid2">
+      <div class="card">
+        <h2>Digital Research GEM WordChart Designer</h2>
+        <p class="hint">All 11 GEM WordChart templates, 4 Text Zones, 11 bullet styles, 4 alignments, Portrait/Landscape orientations, and native <code>ZOE_WCH_V1</code> <code>.WCH</code> + SVG/PNG export.</p>
+        <div class="row">
+          <button type="button" class="btn gold" data-wc-preset="frontier_os">Preset: Frontier OS</button>
+          <button type="button" class="btn" data-wc-preset="cad_v0">Preset: CAD V0 Kit</button>
+          <button type="button" class="btn" data-wc-preset="sisters_9">Preset: 9 Sisters</button>
+        </div>
+        <div class="row">
+          <label>Template:
+            <select id="wcTemplate">
+              <option value="title_bullets" selected>title_bullets</option>
+              <option value="title_subtitle">title_subtitle</option>
+              <option value="two_column">two_column</option>
+              <option value="three_column">three_column</option>
+              <option value="four_column">four_column</option>
+              <option value="numbered_list">numbered_list</option>
+              <option value="outline">outline</option>
+              <option value="comparison">comparison</option>
+              <option value="free_form">free_form</option>
+              <option value="quote">quote</option>
+              <option value="blank">blank</option>
+            </select>
+          </label>
+          <label>Orientation:
+            <select id="wcOrient">
+              <option value="landscape" selected>Landscape (640×480)</option>
+              <option value="portrait">Portrait (480×640)</option>
+            </select>
+          </label>
+        </div>
+        <div class="row">
+          <label>Bullets:
+            <select id="wcBullet">
+              <option value="none">none</option>
+              <option value="bullet" selected>bullet (* )</option>
+              <option value="circle">circle (o )</option>
+              <option value="square">square ([] )</option>
+              <option value="arrowhead">arrowhead (&gt; )</option>
+              <option value="checkmark">checkmark (+ )</option>
+              <option value="dash">dash (- )</option>
+              <option value="diamond">diamond (&lt;&gt; )</option>
+              <option value="numbered">numbered (1. )</option>
+              <option value="lettered">lettered (A. )</option>
+              <option value="roman">roman (I. )</option>
+            </select>
+          </label>
+          <label>Align:
+            <select id="wcAlign">
+              <option value="left" selected>left</option>
+              <option value="center">center</option>
+              <option value="right">right</option>
+              <option value="decimal">decimal</option>
+            </select>
+          </label>
+          <label>Theme:
+            <select id="wcTheme">
+              <option value="vdi_dark" selected>VDI Dark</option>
+              <option value="gem_paper">GEM Paper</option>
+              <option value="frontier_gold">Frontier Gold</option>
+            </select>
+          </label>
+        </div>
+        <div class="row">
+          <label><input type="checkbox" id="wcBorder" checked/> Zone Borders</label>
+          <label><input type="checkbox" id="wcRules" checked/> Rules Above/Below</label>
+        </div>
+        <div class="row" style="flex-direction:column;align-items:stretch;gap:6px;">
+          <label style="display:block;">Title Zone:<input id="wcTitle" type="text" value="Zoe Frontier OS · GEM WordChart"/></label>
+          <label style="display:block;">Column Head / Subtitle Zone:<input id="wcColHead" type="text" value="Digital Research Presentation Team · Zero Markdown"/></label>
+          <label style="display:block;">Body Zone (one line per item):<textarea id="wcBody" class="code" style="min-height:110px;">9-Sister Hexagonal Honeycomb Mesh
+13-Part Watertight CAD Workstation Kit
+7-Tab Creative Studio + Artline Shorthand
+Kloster A_tau(p) Epistemic Verification</textarea></label>
+          <label style="display:block;">Footer Zone:<input id="wcFooter" type="text" value="ZOE_WCH_V1 · Offline Deterministic Render"/></label>
+        </div>
+        <div class="row">
+          <button type="button" class="btn mint" id="wcSavePng">Export PNG</button>
+          <button type="button" class="btn cyan" id="wcSaveSvg">Export SVG</button>
+          <button type="button" class="btn gold" id="wcExportWch">Export .WCH (JSON)</button>
+        </div>
+      </div>
+      <div class="canvas-box">
+        <canvas id="wcCanvas" width="520" height="390"></canvas>
+        <div class="status-line">
+          <span id="wcStatus">Template: title_bullets · landscape · 4 zones</span>
+          <span>ZOE_WCH_V1</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 7: 6-DOF FLIGHT COCKPIT HUD -->
+  <section class="pane" id="pane-flight_hud" role="tabpanel">
+    <div class="grid2">
+      <div class="card">
+        <h2>subLOGIC FS II-Inspired 6-DOF Flight Cockpit HUD</h2>
+        <div class="epistemic-banner">flight_control_authorized=False · executed=False · Advisory Simulation Only</div>
+        <p class="hint">Pure-JS RK4 12-state rigid-body 6-DOF solver with ISA 1976 <code>air_density</code>, ground effect, stall break, flaps &amp; landing gear. Starts PAUSED (zero autoplay).</p>
+        <div class="row" style="flex-direction:column;align-items:stretch;gap:6px;">
+          <label>Throttle: <input id="flThrottle" type="range" min="0" max="1" step="0.02" value="0.75"/> <span id="flThrVal">0.75</span></label>
+          <label>Elevator (Pitch): <input id="flElevator" type="range" min="-1" max="1" step="0.02" value="0.02"/> <span id="flElvVal">0.02</span></label>
+          <label>Aileron (Roll): <input id="flAileron" type="range" min="-1" max="1" step="0.02" value="0.00"/> <span id="flAilVal">0.00</span></label>
+          <label>Rudder (Yaw): <input id="flRudder" type="range" min="-1" max="1" step="0.02" value="0.00"/> <span id="flRudVal">0.00</span></label>
+          <label>Flaps: <input id="flFlaps" type="range" min="0" max="1" step="0.25" value="0.00"/> <span id="flFlpVal">0.00</span></label>
+          <label><input id="flGear" type="checkbox"/> Landing Gear Down</label>
+        </div>
+        <div class="row">
+          <button type="button" class="btn mint" id="flStep">Step +10</button>
+          <button type="button" class="btn primary" id="flLoopBtn">Start Flight Loop</button>
+          <button type="button" class="btn gold" id="flResetAir">Reset Airborne</button>
+          <button type="button" class="btn" id="flResetRunway">Reset Runway</button>
+        </div>
+        <pre id="flTelem" class="term" style="min-height:110px;max-height:150px;"></pre>
+      </div>
+      <div class="canvas-box">
+        <canvas id="flCanvas" width="520" height="380"></canvas>
+        <div class="status-line">
+          <span id="flStatus">Paused (Zero Autoplay) · Airborne 180 m · flight_control_authorized=False</span>
+          <span>RK4 dt=0.02s · ISA 1976</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span>Zoe's Creative Intelligence Frontier OS · Built by Nicholas Michael Kloster · Epistemic Contract: executed=False · sentience_claimed=False · flight_control_authorized=False · tokens_used=0</span>
+    <span><a href="index.html" style="color:var(--cyan);">Back to Landing Hub</a> · <a href="hardware/cad/viewer.html" style="color:var(--gold);">13-Part 3D CAD Viewer</a> · <a href="hardware/cad/assembly_guide.html" style="color:var(--mint);">V0 Assembly &amp; BOM</a></span>
+  </footer>
+</div>
+
+<script>
+'use strict';
+
+let activeTabId = 'kaleido';
+let flLoopTimer = null;
+
+function stopFlightLoop() {
+  if (flLoopTimer) {
+    clearInterval(flLoopTimer);
+    flLoopTimer = null;
+    const btn = document.getElementById('flLoopBtn');
+    if (btn) btn.textContent = 'Start Flight Loop';
+  }
+}
+
+// ============================================================================
+// TAB SWITCHING (Preserves Tabs 1-4 in indices 0..3; adds Tabs 5-7 in 4..6)
+// ============================================================================
+const tabBtns = Array.from(document.querySelectorAll('.tab-btn'));
+const panes = {
+  kaleido: document.getElementById('pane-kaleido'),
+  turtle: document.getElementById('pane-turtle'),
+  retro: document.getElementById('pane-retro'),
+  sid: document.getElementById('pane-sid'),
+  c64_sprite: document.getElementById('pane-c64_sprite'),
+  wordchart: document.getElementById('pane-wordchart'),
+  flight_hud: document.getElementById('pane-flight_hud'),
+};
+tabBtns.forEach(btn => {
+  btn.addEventListener('click', () => {
+    const id = btn.getAttribute('data-tab');
+    activeTabId = id;
+    if (id !== 'flight_hud') stopFlightLoop();
+    tabBtns.forEach(b => {
+      const on = b === btn;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-selected', String(on));
+    });
+    Object.entries(panes).forEach(([k, el]) => {
+      if (el) el.classList.toggle('active', k === id);
+    });
+  });
+});
+
+// ============================================================================
+// 1. DELUXE PAINT KALEIDOSCOPE
+// ============================================================================
+const PALETTES = {
+  amiga: ['#38bdf8','#34d399','#eab34b','#f35670','#c084fc','#fb923c','#2dd4bf','#f8fafc','#0ea5e9','#10b981','#f59e0b','#ef4444','#a855f7','#f472b6','#67e8f9','#fde047'],
+  neon:  ['#00f5d4','#00bbf9','#fee440','#f15bb5','#9b5de5','#ff595e','#8ac926','#ffffff','#1982c4','#6a4c93','#ffca3a','#ff924c','#4cc9f0','#7209b7','#f72585','#b5179e'],
+  c64:   ['#ffffff','#880000','#aaffee','#cc44cc','#00cc55','#0000aa','#eeee77','#dd8855','#664400','#ff7777','#333333','#777777','#aaff66','#0088ff','#bbbbbb','#55aaff'],
+};
+let kalPalKey = 'amiga';
+let kalColorIdx = 0;
+const kalCv = document.getElementById('kalCanvas');
+const kalCtx = kalCv.getContext('2d');
+let kalDrawing = false, kalLast = null;
+
+function renderSwatches() {
+  const box = document.getElementById('kalSwatches');
+  box.textContent = '';
+  PALETTES[kalPalKey].forEach((hex, idx) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'swatch' + (idx === kalColorIdx ? ' active' : '');
+    b.style.background = hex;
+    b.title = hex;
+    b.setAttribute('aria-label', 'Color ' + hex);
+    b.addEventListener('click', () => { kalColorIdx = idx; renderSwatches(); });
+    box.appendChild(b);
+  });
+}
+
+function kalClearBg() {
+  kalCtx.fillStyle = '#070c17';
+  kalCtx.fillRect(0, 0, kalCv.width, kalCv.height);
+  const cx = kalCv.width / 2, cy = kalCv.height / 2;
+  const n = Number(document.getElementById('kalSectors').value);
+  kalCtx.save();
+  kalCtx.strokeStyle = 'rgba(56,189,248,0.10)';
+  kalCtx.lineWidth = 1;
+  for (let i = 0; i < n; i++) {
+    const a = (i * 2 * Math.PI) / n;
+    kalCtx.beginPath();
+    kalCtx.moveTo(cx, cy);
+    kalCtx.lineTo(cx + Math.cos(a) * cx, cy + Math.sin(a) * cy);
+    kalCtx.stroke();
+  }
+  kalCtx.restore();
+}
+
+function kalStroke(x0, y0, x1, y1, overrideColor, overrideSize) {
+  const cx = kalCv.width / 2, cy = kalCv.height / 2;
+  const n = Number(document.getElementById('kalSectors').value);
+  const mirror = document.getElementById('kalMirror').checked;
+  const size = overrideSize || Number(document.getElementById('kalSize').value);
+  const pal = PALETTES[kalPalKey];
+  const color = overrideColor || pal[kalColorIdx % pal.length];
+  const dx0 = x0 - cx, dy0 = y0 - cy;
+  const dx1 = x1 - cx, dy1 = y1 - cy;
+
+  kalCtx.save();
+  kalCtx.strokeStyle = color;
+  kalCtx.lineWidth = size;
+  kalCtx.lineCap = 'round';
+  for (let i = 0; i < n; i++) {
+    const a = (i * 2 * Math.PI) / n;
+    const c = Math.cos(a), s = Math.sin(a);
+    const rx0 = dx0 * c - dy0 * s, ry0 = dx0 * s + dy0 * c;
+    const rx1 = dx1 * c - dy1 * s, ry1 = dx1 * s + dy1 * c;
+    kalCtx.beginPath();
+    kalCtx.moveTo(cx + rx0, cy + ry0);
+    kalCtx.lineTo(cx + rx1, cy + ry1);
+    kalCtx.stroke();
+    if (mirror) {
+      const mx0 = dx0 * c + dy0 * s, my0 = dx0 * s - dy0 * c;
+      const mx1 = dx1 * c + dy1 * s, my1 = dx1 * s - dy1 * c;
+      kalCtx.beginPath();
+      kalCtx.moveTo(cx + mx0, cy + my0);
+      kalCtx.lineTo(cx + mx1, cy + my1);
+      kalCtx.stroke();
+    }
+  }
+  kalCtx.restore();
+}
+
+function seedMandala(mode) {
+  kalClearBg();
+  const cx = kalCv.width / 2, cy = kalCv.height / 2;
+  const pal = PALETTES[kalPalKey];
+  if (mode === 'hex') {
+    document.getElementById('kalSectors').value = '6';
+    for (let k = 0; k < 42; k++) {
+      const t0 = k / 42, t1 = (k + 1) / 42;
+      const r0 = 26 + 185 * t0, r1 = 26 + 185 * t1;
+      const a0 = t0 * 1.4, a1 = t1 * 1.4;
+      kalStroke(cx + r0 * Math.cos(a0), cy + r0 * Math.sin(a0), cx + r1 * Math.cos(a1), cy + r1 * Math.sin(a1), pal[k % 8], 3.5);
+    }
+  } else {
+    document.getElementById('kalSectors').value = '8';
+    for (let k = 0; k < 56; k++) {
+      const t0 = k / 56, t1 = (k + 1) / 56;
+      const r0 = 20 + 195 * t0 + 26 * Math.sin(t0 * 12);
+      const r1 = 20 + 195 * t1 + 26 * Math.sin(t1 * 12);
+      const a0 = t0 * 1.9, a1 = t1 * 1.9;
+      kalStroke(cx + r0 * Math.cos(a0), cy + r0 * Math.sin(a0), cx + r1 * Math.cos(a1), cy + r1 * Math.sin(a1), pal[k % 8], 3);
+    }
+  }
+  document.getElementById('kalStatus').textContent =
+    `${document.getElementById('kalSectors').value}-Fold ${document.getElementById('kalMirror').checked ? 'Dihedral' : 'Rotational'} · Ready to draw`;
+}
+
+function kalPt(e) {
+  const r = kalCv.getBoundingClientRect();
+  return [(e.clientX - r.left) * (kalCv.width / r.width), (e.clientY - r.top) * (kalCv.height / r.height)];
+}
+kalCv.addEventListener('pointerdown', e => {
+  kalDrawing = true;
+  kalLast = kalPt(e);
+  if (kalCv.setPointerCapture) kalCv.setPointerCapture(e.pointerId);
+  kalStroke(kalLast[0], kalLast[1], kalLast[0] + 0.5, kalLast[1] + 0.5);
+});
+kalCv.addEventListener('pointermove', e => {
+  if (!kalDrawing) return;
+  const p = kalPt(e);
+  kalStroke(kalLast[0], kalLast[1], p[0], p[1]);
+  kalLast = p;
+  if (document.getElementById('kalAutoCycle').checked && Math.random() < 0.25) {
+    kalColorIdx = (kalColorIdx + 1) % PALETTES[kalPalKey].length;
+    renderSwatches();
+  }
+});
+window.addEventListener('pointerup', () => { kalDrawing = false; kalLast = null; });
+document.getElementById('kalSize').addEventListener('input', e => {
+  document.getElementById('kalSizeVal').textContent = e.target.value + 'px';
+});
+document.getElementById('kalPalette').addEventListener('change', e => {
+  kalPalKey = e.target.value; renderSwatches();
+});
+document.getElementById('kalCycleBtn').addEventListener('click', () => {
+  kalColorIdx = (kalColorIdx + 1) % PALETTES[kalPalKey].length; renderSwatches();
+});
+document.getElementById('kalClear').addEventListener('click', kalClearBg);
+document.getElementById('kalMandala').addEventListener('click', () => seedMandala('mandala'));
+document.getElementById('kalHex').addEventListener('click', () => seedMandala('hex'));
+document.getElementById('kalSave').addEventListener('click', () => {
+  const a = document.createElement('a');
+  a.download = 'zoe_kaleidoscope.png';
+  a.href = kalCv.toDataURL('image/png');
+  a.click();
+});
+renderSwatches();
+seedMandala('mandala');
+
+// ============================================================================
+// 2. LOGO TURTLE GRAPHICS INTERPRETER (SAFE, ZERO EVAL)
+// ============================================================================
+const LOGO_PRESETS = {
+  honeycomb: `TO HEX :S\n  REPEAT 6 [ FD :S RT 60 ]\nEND\nSETCOLOR #eab34b\nREPEAT 6 [ HEX 62 RT 60 ]\nSETCOLOR #38bdf8\nREPEAT 12 [ HEX 34 RT 30 ]`,
+  spiro: `SETCOLOR #38bdf8\nREPEAT 36 [\n  REPEAT 4 [ FD 115 RT 90 ]\n  RT 10\n]\nSETCOLOR #f35670\nREPEAT 18 [\n  REPEAT 3 [ FD 95 RT 120 ]\n  RT 20\n]`,
+  tree: `TO BRANCH :LEN\n  IF :LEN < 12 [ STOP ]\n  FD :LEN\n  LT 26\n  BRANCH :LEN * 0.72\n  RT 52\n  BRANCH :LEN * 0.72\n  LT 26\n  BK :LEN\nEND\nPU BK 160 PD\nSETCOLOR #34d399\nBRANCH 92`,
+  star: `SETCOLOR #eab34b\nREPEAT 5 [ FD 180 RT 144 ]\nPU HOME LT 18 PD\nSETCOLOR #c084fc\nREPEAT 36 [ FD 135 BK 135 RT 10 ]`,
+};
+const logoCv = document.getElementById('logoCanvas');
+const logoCtx = logoCv.getContext('2d');
+
+function tokenizeLogo(src) {
+  return src.replace(/\[/g, ' [ ').replace(/\]/g, ' ] ').replace(/;[^\n]*/g, '').trim().split(/\s+/).filter(Boolean);
+}
+
+function runLogoProgram(src) {
+  logoCtx.fillStyle = '#070c17';
+  logoCtx.fillRect(0, 0, logoCv.width, logoCv.height);
+  const tokens = tokenizeLogo(src);
+  const procs = {};
+  const mainToks = [];
+  let i = 0;
+  while (i < tokens.length) {
+    if (tokens[i].toUpperCase() === 'TO' && i + 1 < tokens.length) {
+      const name = tokens[i + 1].toUpperCase();
+      i += 2;
+      const params = [];
+      while (i < tokens.length && tokens[i].startsWith(':')) {
+        params.push(tokens[i].slice(1).toUpperCase());
+        i++;
+      }
+      const body = [];
+      while (i < tokens.length && tokens[i].toUpperCase() !== 'END') {
+        body.push(tokens[i]);
+        i++;
+      }
+      if (i < tokens.length && tokens[i].toUpperCase() === 'END') i++;
+      procs[name] = { params, body };
+    } else {
+      mainToks.push(tokens[i]);
+      i++;
+    }
+  }
+
+  let x = logoCv.width / 2, y = logoCv.height / 2, heading = -90;
+  let penDown = true, color = '#38bdf8', steps = 0;
+  const MAX_STEPS = 12000;
+  const MAX_DEPTH = 28;
+  logoCtx.lineCap = 'round';
+  logoCtx.lineWidth = 2;
+
+  function evalVal(toks, idx, env) {
+    function atom(t) {
+      if (t.startsWith(':')) return Number(env[t.slice(1).toUpperCase()] ?? 0);
+      return Number(t);
+    }
+    let v = atom(toks[idx]);
+    let next = idx + 1;
+    if (next + 1 < toks.length && ['*','/','+','-'].includes(toks[next])) {
+      const op = toks[next];
+      const rhs = atom(toks[next + 1]);
+      if (op === '*') v *= rhs;
+      else if (op === '/') v = rhs === 0 ? 0 : v / rhs;
+      else if (op === '+') v += rhs;
+      else if (op === '-') v -= rhs;
+      next += 2;
+    }
+    return [v, next];
+  }
+
+  function readBlock(toks, idx) {
+    if (toks[idx] !== '[') throw new Error('Expected [ block');
+    let depth = 0, out = [], j = idx;
+    while (j < toks.length) {
+      if (toks[j] === '[') { if (depth > 0) out.push('['); depth++; }
+      else if (toks[j] === ']') { depth--; if (depth === 0) return [out, j + 1]; out.push(']'); }
+      else out.push(toks[j]);
+      j++;
+    }
+    throw new Error('Unclosed [ block');
+  }
+
+  function exec(toks, env, depth) {
+    if (depth > MAX_DEPTH) throw new Error('Recursion depth limit reached');
+    let k = 0;
+    while (k < toks.length) {
+      if (++steps > MAX_STEPS) throw new Error('Step limit reached (12,000)');
+      const cmd = toks[k].toUpperCase();
+      k++;
+      if (cmd === 'STOP') return 'STOP';
+      if (cmd === 'FD' || cmd === 'FORWARD' || cmd === 'BK' || cmd === 'BACK') {
+        const [dist, nk] = evalVal(toks, k, env); k = nk;
+        const d = (cmd === 'BK' || cmd === 'BACK') ? -dist : dist;
+        const rad = heading * Math.PI / 180;
+        const nx = x + Math.cos(rad) * d, ny = y + Math.sin(rad) * d;
+        if (penDown) {
+          logoCtx.strokeStyle = color;
+          logoCtx.beginPath();
+          logoCtx.moveTo(x, y);
+          logoCtx.lineTo(nx, ny);
+          logoCtx.stroke();
+        }
+        x = nx; y = ny;
+      } else if (cmd === 'RT' || cmd === 'RIGHT') {
+        const [ang, nk] = evalVal(toks, k, env); k = nk; heading += ang;
+      } else if (cmd === 'LT' || cmd === 'LEFT') {
+        const [ang, nk] = evalVal(toks, k, env); k = nk; heading -= ang;
+      } else if (cmd === 'PU' || cmd === 'PENUP') {
+        penDown = false;
+      } else if (cmd === 'PD' || cmd === 'PENDOWN') {
+        penDown = true;
+      } else if (cmd === 'HOME') {
+        x = logoCv.width / 2; y = logoCv.height / 2; heading = -90;
+      } else if (cmd === 'CS' || cmd === 'CLEARSCREEN') {
+        logoCtx.fillStyle = '#070c17';
+        logoCtx.fillRect(0, 0, logoCv.width, logoCv.height);
+        x = logoCv.width / 2; y = logoCv.height / 2; heading = -90;
+      } else if (cmd === 'SETCOLOR' || cmd === 'SETPENCOLOR') {
+        if (k < toks.length) { color = toks[k++]; }
+      } else if (cmd === 'SETPENSIZE') {
+        const [w, nk] = evalVal(toks, k, env); k = nk; logoCtx.lineWidth = Math.max(1, Math.min(12, w));
+      } else if (cmd === 'REPEAT') {
+        const [cnt, nk] = evalVal(toks, k, env); k = nk;
+        const [blk, nk2] = readBlock(toks, k); k = nk2;
+        const n = Math.max(0, Math.min(360, Math.floor(cnt)));
+        for (let r = 0; r < n; r++) {
+          if (exec(blk, env, depth + 1) === 'STOP') return 'STOP';
+        }
+      } else if (cmd === 'IF') {
+        const [lhs, nk1] = evalVal(toks, k, env);
+        const op = toks[nk1];
+        const [rhs, nk2] = evalVal(toks, nk1 + 1, env);
+        const [blk, nk3] = readBlock(toks, nk2); k = nk3;
+        const ok = (op === '<' && lhs < rhs) || (op === '>' && lhs > rhs) || (op === '=' && lhs === rhs);
+        if (ok && exec(blk, env, depth + 1) === 'STOP') return 'STOP';
+      } else if (procs[cmd]) {
+        const p = procs[cmd];
+        const childEnv = Object.assign({}, env);
+        for (const pname of p.params) {
+          const [v, nk] = evalVal(toks, k, env); k = nk;
+          childEnv[pname] = v;
+        }
+        exec(p.body, childEnv, depth + 1);
+      } else {
+        throw new Error('Unknown Logo word: ' + cmd);
+      }
+    }
+    return 'OK';
+  }
+
+  try {
+    exec(mainToks, {}, 0);
+    const rad = heading * Math.PI / 180;
+    logoCtx.save();
+    logoCtx.translate(x, y);
+    logoCtx.rotate(rad);
+    logoCtx.fillStyle = '#34d399';
+    logoCtx.beginPath();
+    logoCtx.moveTo(9, 0);
+    logoCtx.lineTo(-6, -5);
+    logoCtx.lineTo(-6, 5);
+    logoCtx.closePath();
+    logoCtx.fill();
+    logoCtx.restore();
+    const rx = Math.round(x - logoCv.width / 2), ry = Math.round(logoCv.height / 2 - y);
+    document.getElementById('logoOut').textContent = `OK · ${steps} steps · Procedures defined: ${Object.keys(procs).join(', ') || 'none'}`;
+    document.getElementById('logoStatus').textContent = `Turtle at (${rx}, ${ry}) · Heading ${Math.round((heading + 90) % 360)}°`;
+  } catch (err) {
+    document.getElementById('logoOut').textContent = 'LOGO ERROR: ' + err.message;
+  }
+}
+
+document.querySelectorAll('[data-logo]').forEach(b => {
+  b.addEventListener('click', () => {
+    document.getElementById('logoCode').value = LOGO_PRESETS[b.getAttribute('data-logo')];
+    runLogoProgram(document.getElementById('logoCode').value);
+  });
+});
+document.getElementById('logoRun').addEventListener('click', () => runLogoProgram(document.getElementById('logoCode').value));
+document.getElementById('logoClear').addEventListener('click', () => {
+  logoCtx.fillStyle = '#070c17'; logoCtx.fillRect(0, 0, logoCv.width, logoCv.height);
+});
+document.getElementById('logoSave').addEventListener('click', () => {
+  const a = document.createElement('a'); a.download = 'zoe_logo_turtle.png'; a.href = logoCv.toDataURL('image/png'); a.click();
+});
+document.getElementById('logoCode').value = LOGO_PRESETS.honeycomb;
+runLogoProgram(LOGO_PRESETS.honeycomb);
+
+// ============================================================================
+// 3. 1980s BASIC & FORTH INTERPRETERS (SAFE, ZERO EVAL)
+// ============================================================================
+const RETRO_PRESETS = {
+  basic_wave: {
+    lang: 'basic',
+    code: `10 REM ZOE FRONTIER 1980s BASIC SINE WAVE\n20 CLS\n30 PRINT "ZOE FRONTIER BASIC 1984 — PLOTTING DUAL HARMONICS"\n40 FOR X = 0 TO 159\n50 LET Y1 = INT(50 + 34 * SIN(X / 12))\n60 LET Y2 = INT(50 + 22 * COS(X / 7))\n70 PLOT X, Y1, 1\n80 PLOT X, Y2, 2\n90 NEXT X\n100 PRINT "DONE: 320 PIXELS PLOTTED."`,
+  },
+  basic_atau: {
+    lang: 'basic',
+    code: `10 REM KLOSTER ACCESSIBLE VOLUME A_TAU(P) COUNTER\n20 CLS\n30 LET TAU = 20\n40 LET COUNT = 0\n50 PRINT "MEASURING CANDIDATES ABOVE TAU = 0.20"\n60 FOR I = 1 TO 6\n70 LET P = I * 9\n80 IF P > TAU THEN LET COUNT = COUNT + 1\n90 LINE I * 22, 95, I * 22, 95 - P, 3\n100 NEXT I\n110 PRINT "A_TAU(P) SURVIVING CANDIDATES = "; COUNT`,
+  },
+  forth_sq: {
+    lang: 'forth',
+    code: `: SQUARE DUP * ;\n: CUBE DUP SQUARE * ;\n1 7 DO I SQUARE . LOOP CR\n4 CUBE . CR\nWORDS`,
+  },
+  forth_fib: {
+    lang: 'forth',
+    code: `: FIB-STEP OVER + SWAP ;\n0 1\n1 10 DO DUP . FIB-STEP LOOP CR\n.S`,
+  },
+};
+const retroCv = document.getElementById('retroCanvas');
+const retroCtx = retroCv.getContext('2d');
+const RETRO_COLS = ['#070d19','#38bdf8','#f35670','#eab34b','#34d399','#c084fc','#ffffff'];
+
+function clearRetroGfx() {
+  retroCtx.fillStyle = '#070d19';
+  retroCtx.fillRect(0, 0, retroCv.width, retroCv.height);
+}
+function plotRetro(x, y, cIdx) {
+  const px = Math.round(x), py = Math.round(y);
+  if (px < 0 || px >= 160 || py < 0 || py >= 100) return;
+  retroCtx.fillStyle = RETRO_COLS[Math.abs(Math.round(cIdx || 1)) % RETRO_COLS.length];
+  retroCtx.fillRect(px * 2, py * 2, 2, 2);
+}
+
+function evalBasicExpr(expr, vars) {
+  const toks = [];
+  let i = 0;
+  const s = expr.trim();
+  while (i < s.length) {
+    if (/\s/.test(s[i])) { i++; continue; }
+    if (/[0-9.]/.test(s[i])) {
+      let j = i; while (j < s.length && /[0-9.]/.test(s[j])) j++;
+      toks.push({ t: 'num', v: parseFloat(s.slice(i, j)) }); i = j; continue;
+    }
+    if (/[A-Za-z_]/.test(s[i])) {
+      let j = i; while (j < s.length && /[A-Za-z0-9_]/.test(s[j])) j++;
+      toks.push({ t: 'id', v: s.slice(i, j).toUpperCase() }); i = j; continue;
+    }
+    if ('+-*/()'.includes(s[i])) { toks.push({ t: 'op', v: s[i] }); i++; continue; }
+    throw new Error('Unexpected character in expression: ' + s[i]);
+  }
+  let pos = 0;
+  function parseAdd() {
+    let left = parseMul();
+    while (pos < toks.length && toks[pos].t === 'op' && (toks[pos].v === '+' || toks[pos].v === '-')) {
+      const op = toks[pos++].v;
+      const right = parseMul();
+      left = op === '+' ? left + right : left - right;
+    }
+    return left;
+  }
+  function parseMul() {
+    let left = parseUnary();
+    while (pos < toks.length && toks[pos].t === 'op' && (toks[pos].v === '*' || toks[pos].v === '/')) {
+      const op = toks[pos++].v;
+      const right = parseUnary();
+      left = op === '*' ? left * right : (right === 0 ? 0 : left / right);
+    }
+    return left;
+  }
+  function parseUnary() {
+    if (pos < toks.length && toks[pos].t === 'op' && toks[pos].v === '-') { pos++; return -parseUnary(); }
+    return parsePrimary();
+  }
+  function parsePrimary() {
+    const tk = toks[pos++];
+    if (!tk) throw new Error('Expected number or variable');
+    if (tk.t === 'num') return tk.v;
+    if (tk.t === 'op' && tk.v === '(') {
+      const v = parseAdd();
+      if (!toks[pos] || toks[pos].v !== ')') throw new Error('Missing )');
+      pos++;
+      return v;
+    }
+    if (tk.t === 'id') {
+      if (toks[pos] && toks[pos].v === '(') {
+        pos++;
+        const arg = parseAdd();
+        if (!toks[pos] || toks[pos].v !== ')') throw new Error('Missing )');
+        pos++;
+        const fn = tk.v;
+        if (fn === 'SIN') return Math.sin(arg);
+        if (fn === 'COS') return Math.cos(arg);
+        if (fn === 'ABS') return Math.abs(arg);
+        if (fn === 'INT') return Math.floor(arg);
+        if (fn === 'SQR') return Math.sqrt(Math.max(0, arg));
+        throw new Error('Unknown BASIC function: ' + fn);
+      }
+      return Number(vars[tk.v] ?? 0);
+    }
+    throw new Error('Unexpected token: ' + tk.v);
+  }
+  return parseAdd();
+}
+
+function runBasic(src) {
+  clearRetroGfx();
+  const lines = [];
+  for (const raw of src.split('\n')) {
+    const m = raw.trim().match(/^(\d+)\s+(.*)$/);
+    if (m) lines.push({ num: Number(m[1]), stmt: m[2].trim() });
+  }
+  lines.sort((a, b) => a.num - b.num);
+  const lineMap = new Map(lines.map((l, idx) => [l.num, idx]));
+  const vars = {}, out = [], forStack = [];
+  let pc = 0, steps = 0;
+
+  function execStmt(stmt) {
+    const up = stmt.toUpperCase();
+    if (up.startsWith('REM') || stmt.startsWith("'")) return;
+    if (up === 'CLS') { clearRetroGfx(); return; }
+    if (up === 'END') { pc = lines.length; return; }
+    if (up.startsWith('PRINT')) {
+      const rest = stmt.slice(5).trim();
+      if (!rest) { out.push(''); return; }
+      const parts = rest.split(';').map(p => p.trim()).filter(Boolean);
+      out.push(parts.map(p => (p.startsWith('"') && p.endsWith('"')) ? p.slice(1, -1) : String(evalBasicExpr(p, vars))).join(' '));
+      return;
+    }
+    if (up.startsWith('LET ')) {
+      const m = stmt.slice(4).match(/^([A-Za-z_]\w*)\s*=\s*(.+)$/);
+      if (!m) throw new Error('Syntax error in LET');
+      vars[m[1].toUpperCase()] = evalBasicExpr(m[2], vars);
+      return;
+    }
+    if (up.startsWith('PLOT ')) {
+      const args = stmt.slice(5).split(',').map(a => evalBasicExpr(a, vars));
+      plotRetro(args[0], args[1], args[2] ?? 1);
+      return;
+    }
+    if (up.startsWith('LINE ')) {
+      const [x0, y0, x1, y1, col] = stmt.slice(5).split(',').map(a => evalBasicExpr(a, vars));
+      const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0)));
+      for (let t = 0; t <= n; t++) plotRetro(x0 + (x1 - x0) * t / n, y0 + (y1 - y0) * t / n, col ?? 3);
+      return;
+    }
+    if (up.startsWith('GOTO ')) {
+      const tgt = Number(stmt.slice(5).trim());
+      if (!lineMap.has(tgt)) throw new Error('Missing line ' + tgt);
+      pc = lineMap.get(tgt) - 1;
+      return;
+    }
+    if (up.startsWith('IF ')) {
+      const m = stmt.match(/^IF\s+(.+?)\s*(>=|<=|<>|=|>|<)\s*(.+?)\s+THEN\s+(.+)$/i);
+      if (!m) throw new Error('Syntax error in IF');
+      const a = evalBasicExpr(m[1], vars), op = m[2], b = evalBasicExpr(m[3], vars);
+      const ok = (op === '>' && a > b) || (op === '<' && a < b) || (op === '=' && a === b) ||
+                 (op === '>=' && a >= b) || (op === '<=' && a <= b) || (op === '<>' && a !== b);
+      if (ok) {
+        if (/^\d+$/.test(m[4].trim())) execStmt('GOTO ' + m[4].trim());
+        else execStmt(m[4].trim());
+      }
+      return;
+    }
+    if (up.startsWith('FOR ')) {
+      const m = stmt.match(/^FOR\s+([A-Za-z_]\w*)\s*=\s*(.+?)\s+TO\s+(.+?)(?:\s+STEP\s+(.+))?$/i);
+      if (!m) throw new Error('Syntax error in FOR');
+      const vname = m[1].toUpperCase();
+      vars[vname] = evalBasicExpr(m[2], vars);
+      forStack.push({ vname, limit: evalBasicExpr(m[3], vars), step: m[4] ? evalBasicExpr(m[4], vars) : 1, pc });
+      return;
+    }
+    if (up.startsWith('NEXT')) {
+      const frame = forStack[forStack.length - 1];
+      if (!frame) throw new Error('NEXT without FOR');
+      vars[frame.vname] += frame.step;
+      const done = frame.step >= 0 ? vars[frame.vname] > frame.limit : vars[frame.vname] < frame.limit;
+      if (!done) pc = frame.pc;
+      else forStack.pop();
+      return;
+    }
+    throw new Error('Unsupported BASIC statement: ' + stmt);
+  }
+
+  try {
+    while (pc < lines.length) {
+      if (++steps > 8000) throw new Error('BASIC step limit reached (8,000)');
+      execStmt(lines[pc].stmt);
+      pc++;
+    }
+    document.getElementById('retroOut').textContent = (out.join('\n') || 'OK') + `\n[BASIC OK · ${steps} steps]`;
+  } catch (err) {
+    document.getElementById('retroOut').textContent = out.join('\n') + '\n?ERROR: ' + err.message;
+  }
+}
+
+function runForth(src) {
+  clearRetroGfx();
+  const stack = [], out = [], dict = {};
+  const toks = src.trim().split(/\s+/).filter(Boolean);
+  let steps = 0;
+
+  function pop() { if (!stack.length) throw new Error('Stack underflow'); return stack.pop(); }
+
+  function exec(list, loopI) {
+    let i = 0;
+    while (i < list.length) {
+      if (++steps > 6000) throw new Error('Forth step limit reached');
+      const w = list[i++].toUpperCase();
+      if (w === ':') {
+        const name = list[i++]?.toUpperCase();
+        const body = [];
+        while (i < list.length && list[i] !== ';') body.push(list[i++]);
+        if (list[i] !== ';') throw new Error('Missing ;');
+        i++;
+        dict[name] = body;
+      } else if (w === 'DO') {
+        const start = pop(), limit = pop();
+        const body = [];
+        let d = 1;
+        while (i < list.length && d > 0) {
+          const t = list[i++];
+          if (t.toUpperCase() === 'DO') d++;
+          else if (t.toUpperCase() === 'LOOP') { d--; if (d === 0) break; }
+          body.push(t);
+        }
+        for (let idx = start; idx < limit; idx++) exec(body, idx);
+      } else if (w === 'I') { stack.push(loopI ?? 0); }
+      else if (/^-?\d+$/.test(w)) { stack.push(parseInt(w, 10)); }
+      else if (w === '+') { const b = pop(), a = pop(); stack.push(a + b); }
+      else if (w === '-') { const b = pop(), a = pop(); stack.push(a - b); }
+      else if (w === '*') { const b = pop(), a = pop(); stack.push(a * b); }
+      else if (w === '/') { const b = pop(), a = pop(); stack.push(b === 0 ? 0 : Math.trunc(a / b)); }
+      else if (w === 'MOD') { const b = pop(), a = pop(); stack.push(b === 0 ? 0 : a % b); }
+      else if (w === 'DUP') { const a = pop(); stack.push(a, a); }
+      else if (w === 'DROP') { pop(); }
+      else if (w === 'SWAP') { const b = pop(), a = pop(); stack.push(b, a); }
+      else if (w === 'OVER') { if (stack.length < 2) throw new Error('Stack underflow'); stack.push(stack[stack.length - 2]); }
+      else if (w === '.') { out.push(String(pop()) + ' '); }
+      else if (w === 'CR') { out.push('\n'); }
+      else if (w === '.S') { out.push(`<${stack.length}> ${stack.join(' ')} `); }
+      else if (w === 'WORDS') { out.push('DICT: ' + Object.keys(dict).join(' ') + ' + - * / DUP DROP SWAP OVER DO LOOP . .S CR\n'); }
+      else if (dict[w]) { exec(dict[w], loopI); }
+      else throw new Error('Unknown Forth word: ' + w);
+    }
+  }
+  try {
+    exec(toks, 0);
+    stack.slice(-12).forEach((v, idx) => {
+      const h = Math.min(85, Math.abs(v));
+      for (let y = 95; y >= 95 - h; y--) for (let x = 10 + idx * 12; x < 18 + idx * 12; x++) plotRetro(x, y, (idx % 5) + 1);
+    });
+    document.getElementById('retroOut').textContent = out.join('') + `\nok (${steps} ops)`;
+  } catch (err) {
+    document.getElementById('retroOut').textContent = out.join('') + '\nFORTH ERROR: ' + err.message;
+  }
+}
+
+function runRetroCurrent() {
+  const lang = document.getElementById('retroLang').value;
+  const code = document.getElementById('retroCode').value;
+  if (lang === 'basic') runBasic(code); else runForth(code);
+}
+document.querySelectorAll('[data-retro]').forEach(b => {
+  b.addEventListener('click', () => {
+    const p = RETRO_PRESETS[b.getAttribute('data-retro')];
+    document.getElementById('retroLang').value = p.lang;
+    document.getElementById('retroCode').value = p.code;
+    runRetroCurrent();
+  });
+});
+document.getElementById('retroRun').addEventListener('click', runRetroCurrent);
+document.getElementById('retroReset').addEventListener('click', () => {
+  document.getElementById('retroOut').textContent = 'READY.'; clearRetroGfx();
+});
+document.getElementById('retroCode').value = RETRO_PRESETS.basic_wave.code;
+runRetroCurrent();
+
+// ============================================================================
+// 4. WEBAUDIO 3-VOICE MOS 6581 SID SYNTHESIZER (ZERO AUTOPLAY!)
+// ============================================================================
+const SID_SONGS = {
+  dawn: {
+    lead: [60,63,67,72, 70,67,63,67, 65,68,72,75, 74,70,67,62],
+    arp:  [48,55,60,55, 48,55,60,55, 53,60,65,60, 55,62,67,62],
+    bass: [36,36,36,36, 39,39,39,39, 41,41,41,41, 43,43,43,38],
+  },
+  honeycomb: {
+    lead: [62,65,69,74, 72,69,67,65, 64,67,71,76, 74,71,69,62],
+    arp:  [50,57,62,57, 50,57,62,57, 48,55,60,55, 50,57,62,57],
+    bass: [38,38,45,38, 38,38,45,38, 36,36,43,36, 38,38,43,45],
+  },
+  midnight: {
+    lead: [57,60,64,69, 67,64,60,64, 65,64,60,57, 59,62,64,67],
+    arp:  [45,52,57,52, 48,55,60,55, 41,48,53,48, 43,50,55,50],
+    bass: [33,33,45,33, 36,36,48,36, 29,29,41,29, 31,31,43,31],
+  },
+};
+const midiHz = m => 440 * Math.pow(2, (m - 69) / 12);
+const sidCv = document.getElementById('sidCanvas');
+const sidCtx = sidCv.getContext('2d');
+let audioCtx = null, analyser = null, sidTimer = null, sidStep = 0, sidVizRaf = null;
+
+function drawStaticSidScope() {
+  const w = sidCv.width, h = sidCv.height;
+  sidCtx.fillStyle = '#070c17';
+  sidCtx.fillRect(0, 0, w, h);
+  sidCtx.strokeStyle = '#1e2d45';
+  sidCtx.beginPath();
+  sidCtx.moveTo(0, h / 2); sidCtx.lineTo(w, h / 2);
+  sidCtx.stroke();
+  const wave = document.getElementById('sidWave').value;
+  sidCtx.strokeStyle = '#34d399';
+  sidCtx.lineWidth = 2;
+  sidCtx.beginPath();
+  for (let x = 0; x < w; x++) {
+    const t = (x / w) * 6 * Math.PI;
+    let yv = 0;
+    if (wave === 'square') yv = Math.sin(t) >= 0 ? 0.6 : -0.6;
+    else if (wave === 'sawtooth') yv = ((t / Math.PI) % 2 - 1) * 0.65;
+    else yv = (2 / Math.PI) * Math.asin(Math.sin(t)) * 0.7;
+    const py = h / 2 - yv * (h * 0.34);
+    if (x === 0) sidCtx.moveTo(x, py); else sidCtx.lineTo(x, py);
+  }
+  sidCtx.stroke();
+  sidCtx.fillStyle = '#94a3b8';
+  sidCtx.font = '12px monospace';
+  sidCtx.fillText(`MOS 6581 PREVIEW (${wave.toUpperCase()}) · Click Play Chiptune for Live Scope`, 14, 22);
+}
+
+function ensureAudio() {
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    audioCtx = new AC();
+    analyser = audioCtx.createAnalyser();
+    analyser.fftSize = 1024;
+    analyser.connect(audioCtx.destination);
+  }
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+}
+
+function playSidVoice(freq, dur, wave, vol) {
+  ensureAudio();
+  const now = audioCtx.currentTime;
+  const osc = audioCtx.createOscillator();
+  const flt = audioCtx.createBiquadFilter();
+  const gain = audioCtx.createGain();
+  osc.type = wave;
+  osc.frequency.setValueAtTime(freq, now);
+  flt.type = 'lowpass';
+  flt.frequency.setValueAtTime(Number(document.getElementById('sidCutoff').value), now);
+  flt.Q.setValueAtTime(3.2, now);
+  gain.gain.setValueAtTime(0.001, now);
+  gain.gain.exponentialRampToValueAtTime(vol, now + 0.015);
+  gain.gain.exponentialRampToValueAtTime(0.0008, now + dur);
+  osc.connect(flt); flt.connect(gain); gain.connect(analyser);
+  osc.start(now);
+  osc.stop(now + dur + 0.02);
+}
+
+function drawLiveScope() {
+  if (!sidTimer) return;
+  const w = sidCv.width, h = sidCv.height;
+  const buf = new Uint8Array(analyser.fftSize);
+  analyser.getByteTimeDomainData(buf);
+  sidCtx.fillStyle = '#070c17';
+  sidCtx.fillRect(0, 0, w, h);
+  sidCtx.strokeStyle = '#38bdf8';
+  sidCtx.lineWidth = 2;
+  sidCtx.beginPath();
+  for (let i = 0; i < buf.length; i++) {
+    const x = (i / buf.length) * w;
+    const y = (buf[i] / 255) * h;
+    if (i === 0) sidCtx.moveTo(x, y); else sidCtx.lineTo(x, y);
+  }
+  sidCtx.stroke();
+  sidVizRaf = requestAnimationFrame(drawLiveScope);
+}
+
+function stopSid() {
+  if (sidTimer) { clearInterval(sidTimer); sidTimer = null; }
+  if (sidVizRaf) { cancelAnimationFrame(sidVizRaf); sidVizRaf = null; }
+  document.getElementById('sidStatus').textContent = 'Stopped (Zero Autoplay) · Click Play Chiptune or tap a key';
+  drawStaticSidScope();
+}
+
+document.getElementById('sidPlay').addEventListener('click', () => {
+  stopSid();
+  ensureAudio();
+  sidStep = 0;
+  const tick = () => {
+    const song = SID_SONGS[document.getElementById('sidSong').value];
+    const wave = document.getElementById('sidWave').value;
+    const stepMs = (60000 / Number(document.getElementById('sidBpm').value)) / 2;
+    const dur = (stepMs / 1000) * 0.92;
+    const idx = sidStep % song.lead.length;
+    playSidVoice(midiHz(song.lead[idx]), dur, wave, 0.14);
+    playSidVoice(midiHz(song.arp[idx]), dur * 0.8, 'triangle', 0.10);
+    playSidVoice(midiHz(song.bass[idx]), dur * 0.95, 'sawtooth', 0.11);
+    document.getElementById('sidStatus').textContent = `Playing Step ${idx + 1}/16 · Lead MIDI ${song.lead[idx]} · 3 Voices Active`;
+    sidStep++;
+  };
+  tick();
+  const intervalMs = (60000 / Number(document.getElementById('sidBpm').value)) / 2;
+  sidTimer = setInterval(tick, intervalMs);
+  drawLiveScope();
+});
+document.getElementById('sidStop').addEventListener('click', stopSid);
+document.getElementById('sidWave').addEventListener('change', () => { if (!sidTimer) drawStaticSidScope(); });
+document.getElementById('sidBpm').addEventListener('input', e => { document.getElementById('sidBpmVal').textContent = e.target.value; });
+document.getElementById('sidCutoff').addEventListener('input', e => { document.getElementById('sidCutoffVal').textContent = e.target.value; });
+
+document.getElementById('sidWav').addEventListener('click', () => {
+  const song = SID_SONGS[document.getElementById('sidSong').value];
+  const sr = 22050;
+  const stepSec = (60 / Number(document.getElementById('sidBpm').value)) / 2;
+  const totalSamples = Math.floor(sr * stepSec * song.lead.length);
+  const buf = new ArrayBuffer(44 + totalSamples * 2);
+  const view = new DataView(buf);
+  const writeStr = (o, s) => { for (let i = 0; i < s.length; i++) view.setUint8(o + i, s.charCodeAt(i)); };
+  writeStr(0, 'RIFF'); view.setUint32(4, 36 + totalSamples * 2, true); writeStr(8, 'WAVE');
+  writeStr(12, 'fmt '); view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+  view.setUint32(24, sr, true); view.setUint32(28, sr * 2, true); view.setUint16(32, 2, true); view.setUint16(34, 16, true);
+  writeStr(36, 'data'); view.setUint32(40, totalSamples * 2, true);
+  for (let i = 0; i < totalSamples; i++) {
+    const t = i / sr;
+    const idx = Math.min(song.lead.length - 1, Math.floor(t / stepSec));
+    const lt = t - idx * stepSec;
+    const env = Math.exp(-lt * 4.5);
+    const s1 = Math.sin(2 * Math.PI * midiHz(song.lead[idx]) * t) >= 0 ? 0.30 : -0.30;
+    const s2 = (2 / Math.PI) * Math.asin(Math.sin(2 * Math.PI * midiHz(song.arp[idx]) * t)) * 0.25;
+    const s3 = (((midiHz(song.bass[idx]) * t) % 1) * 2 - 1) * 0.25;
+    const samp = Math.max(-1, Math.min(1, (s1 + s2 + s3) * env));
+    view.setInt16(44 + i * 2, Math.round(samp * 32767), true);
+  }
+  const blob = new Blob([buf], { type: 'audio/wav' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.download = 'zoe_sid_chiptune.wav'; a.href = url; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+
+const PIANO_NOTES = [['C4',60],['D4',62],['Eb4',63],['E4',64],['F4',65],['G4',67],['Ab4',68],['A4',69],['Bb4',70],['B4',71],['C5',72]];
+const pianoBox = document.getElementById('sidPiano');
+PIANO_NOTES.forEach(([name, midi]) => {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'key-btn';
+  b.textContent = name;
+  b.addEventListener('click', () => {
+    const wave = document.getElementById('sidWave').value;
+    playSidVoice(midiHz(midi), 0.35, wave, 0.18);
+    b.classList.add('lit');
+    setTimeout(() => b.classList.remove('lit'), 180);
+    document.getElementById('sidStatus').textContent = `Manual Note: ${name} (${midiHz(midi).toFixed(1)} Hz · ${wave})`;
+  });
+  pianoBox.appendChild(b);
+});
+drawStaticSidScope();
+
+// ============================================================================
+// 5. C64 MULTICOLOR SPRITE & ARTLINE EDITOR (24x21 / 12x21, 63-byte VIC-II)
+// ============================================================================
+const C64_VIC_COLORS = [
+  '#000000', '#ffffff', '#880000', '#aaffee',
+  '#cc44cc', '#00cc55', '#0000aa', '#eeee77',
+  '#dd8855', '#664400', '#ff7777', '#333333',
+  '#777777', '#aaff66', '#0088ff', '#bbbbbb'
+];
+let sprMode = 'multicolor'; // 'multicolor' (12x21) or 'hires' (24x21)
+let sprSlot = 2; // 0: BG ($D021), 1: MC0 ($D025), 2: SPR ($D027), 3: MC1 ($D026)
+let sprRegs = [0, 14, 10, 7]; // Black, LtBlue, LtRed, Yellow
+let sprGrid = Array.from({ length: 21 }, () => new Array(24).fill(0));
+let sprDrawing = false;
+let sprContourCount = 0;
+
+const sprCv = document.getElementById('sprCanvas');
+const sprCtx = sprCv.getContext('2d');
+const sprPrevCv = document.getElementById('sprPreviewCanvas');
+const sprPrevCtx = sprPrevCv.getContext('2d');
+
+function sprColsCount() { return sprMode === 'multicolor' ? 12 : 24; }
+
+function sprRegColor(slot) {
+  return C64_VIC_COLORS[sprRegs[slot % 4] % 16];
+}
+
+function updateSprRegisterChips() {
+  document.getElementById('sprRegBg').style.background = sprRegColor(0);
+  document.getElementById('sprRegMc0').style.background = sprRegColor(1);
+  document.getElementById('sprRegSpr').style.background = sprRegColor(2);
+  document.getElementById('sprRegMc1').style.background = sprRegColor(3);
+  document.querySelectorAll('[data-spr-slot]').forEach(btn => {
+    btn.classList.toggle('active', Number(btn.getAttribute('data-spr-slot')) === sprSlot);
+  });
+}
+
+function renderSprPalette() {
+  const box = document.getElementById('sprPalette');
+  box.textContent = '';
+  const activeVic = sprRegs[sprSlot];
+  C64_VIC_COLORS.forEach((hex, idx) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'swatch' + (idx === activeVic ? ' active' : '');
+    b.style.background = hex;
+    b.title = `VIC-II #${idx} (${hex})`;
+    b.setAttribute('aria-label', `VIC-II color ${idx}`);
+    b.addEventListener('click', () => {
+      sprRegs[sprSlot] = idx;
+      updateSprRegisterChips();
+      renderSprPalette();
+      renderSpriteEditor();
+    });
+    box.appendChild(b);
+  });
+}
+
+function exportC64Bytes() {
+  const bytes = new Uint8Array(63);
+  if (sprMode === 'hires') {
+    for (let y = 0; y < 21; y++) {
+      for (let bc = 0; bc < 3; bc++) {
+        let val = 0;
+        for (let bit = 0; bit < 8; bit++) {
+          const x = bc * 8 + bit;
+          if (sprGrid[y][x] !== 0) val |= (1 << (7 - bit));
+        }
+        bytes[y * 3 + bc] = val;
+      }
+    }
+  } else {
+    for (let y = 0; y < 21; y++) {
+      for (let bc = 0; bc < 3; bc++) {
+        let val = 0;
+        for (let pair = 0; pair < 4; pair++) {
+          const cx = bc * 4 + pair;
+          const c = sprGrid[y][cx] & 0x03;
+          val |= (c << (6 - pair * 2));
+        }
+        bytes[y * 3 + bc] = val;
+      }
+    }
+  }
+  return bytes;
+}
+
+function sprTraceContours() {
+  const cols = sprColsCount();
+  const vis = Array.from({ length: 21 }, () => new Array(cols).fill(false));
+  let comps = 0, edgePts = 0;
+  for (let y = 0; y < 21; y++) {
+    for (let x = 0; x < cols; x++) {
+      if (sprGrid[y][x] === 0) continue;
+      if (x === 0 || x === cols - 1 || y === 0 || y === 20 ||
+          sprGrid[y - 1][x] === 0 || sprGrid[y + 1][x] === 0 ||
+          sprGrid[y][x - 1] === 0 || sprGrid[y][x + 1] === 0) edgePts++;
+      if (vis[y][x]) continue;
+      comps++;
+      const q = [[x, y]];
+      vis[y][x] = true;
+      while (q.length) {
+        const [cx, cy] = q.shift();
+        [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dx, dy]) => {
+          const nx = cx + dx, ny = cy + dy;
+          if (nx >= 0 && nx < cols && ny >= 0 && ny < 21 && !vis[ny][nx] && sprGrid[ny][nx] !== 0) {
+            vis[ny][nx] = true;
+            q.push([nx, ny]);
+          }
+        });
+      }
+    }
+  }
+  sprContourCount = comps;
+  return { comps, edgePts };
+}
+
+function renderSpriteEditor() {
+  const cols = sprColsCount();
+  const cw = sprCv.width / cols;
+  const ch = sprCv.height / 21;
+  sprCtx.fillStyle = sprRegColor(0);
+  sprCtx.fillRect(0, 0, sprCv.width, sprCv.height);
+  for (let y = 0; y < 21; y++) {
+    for (let x = 0; x < cols; x++) {
+      const slot = sprGrid[y][x] & 0x03;
+      if (slot !== 0) {
+        sprCtx.fillStyle = sprRegColor(slot);
+        sprCtx.fillRect(x * cw, y * ch, cw, ch);
+      }
+    }
+  }
+  // Crisp gridlines
+  sprCtx.strokeStyle = 'rgba(148,163,184,0.22)';
+  sprCtx.lineWidth = 1;
+  for (let x = 0; x <= cols; x++) {
+    sprCtx.beginPath(); sprCtx.moveTo(x * cw, 0); sprCtx.lineTo(x * cw, sprCv.height); sprCtx.stroke();
+  }
+  for (let y = 0; y <= 21; y++) {
+    sprCtx.beginPath(); sprCtx.moveTo(0, y * ch); sprCtx.lineTo(sprCv.width, y * ch); sprCtx.stroke();
+  }
+  // 1x/4x preview canvas (96x84)
+  sprPrevCtx.fillStyle = sprRegColor(0);
+  sprPrevCtx.fillRect(0, 0, sprPrevCv.width, sprPrevCv.height);
+  const pw = sprPrevCv.width / cols;
+  const ph = sprPrevCv.height / 21;
+  for (let y = 0; y < 21; y++) {
+    for (let x = 0; x < cols; x++) {
+      const slot = sprGrid[y][x] & 0x03;
+      if (slot !== 0) {
+        sprPrevCtx.fillStyle = sprRegColor(slot);
+        sprPrevCtx.fillRect(x * pw, y * ph, Math.ceil(pw), Math.ceil(ph));
+      }
+    }
+  }
+  // 63-byte C64 DATA output
+  const bytes = exportC64Bytes();
+  const lines = [];
+  for (let i = 0; i < 63; i += 9) {
+    const chunk = [];
+    for (let j = i; j < i + 9 && j < 63; j++) {
+      chunk.push('$' + bytes[j].toString(16).toUpperCase().padStart(2, '0'));
+    }
+    lines.push((1000 + (i / 9) * 10) + ' DATA ' + chunk.join(','));
+  }
+  document.getElementById('sprBasicOut').textContent = lines.join('\n');
+  const tr = sprTraceContours();
+  document.getElementById('sprStatus').textContent =
+    `${sprMode === 'multicolor' ? 'Multicolor 12×21' : 'Hires 24×21'} · ${bytes.length} bytes · Slot ${sprSlot} · ${tr.comps} contours (${tr.edgePts} edge px)`;
+}
+
+function sprFloodFill(sx, sy, repSlot) {
+  const cols = sprColsCount();
+  if (sx < 0 || sx >= cols || sy < 0 || sy >= 21) return;
+  const target = sprGrid[sy][sx];
+  if (target === repSlot) return;
+  const q = [[sx, sy]];
+  sprGrid[sy][sx] = repSlot;
+  while (q.length) {
+    const [cx, cy] = q.shift();
+    [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dx, dy]) => {
+      const nx = cx + dx, ny = cy + dy;
+      if (nx >= 0 && nx < cols && ny >= 0 && ny < 21 && sprGrid[ny][nx] === target) {
+        sprGrid[ny][nx] = repSlot;
+        q.push([nx, ny]);
+      }
+    });
+  }
+}
+
+function sprApplyFountain() {
+  const cols = sprColsCount();
+  for (let y = 0; y < 21; y++) {
+    for (let x = 0; x < cols; x++) {
+      if (sprGrid[y][x] !== 0) {
+        const t = (x / Math.max(1, cols - 1) + y / 20) * 0.5;
+        sprGrid[y][x] = t < 0.34 ? 1 : (t < 0.68 ? 2 : 3);
+      }
+    }
+  }
+}
+
+function sprClearGrid() {
+  for (let y = 0; y < 21; y++) sprGrid[y].fill(0);
+}
+
+function loadSpritePreset(name) {
+  sprClearGrid();
+  const cols = sprColsCount();
+  const cx = (cols - 1) / 2, cy = 10;
+  for (let y = 0; y < 21; y++) {
+    for (let x = 0; x < cols; x++) {
+      const nx = (x - cx) / (cols / 2);
+      const ny = (y - cy) / 10;
+      if (name === 'hexagon') {
+        const d = Math.max(Math.abs(ny) * 1.1, Math.abs(nx) * 0.85 + Math.abs(ny) * 0.45);
+        if (d >= 0.62 && d <= 0.88) sprGrid[y][x] = 2;
+        else if (d < 0.34) sprGrid[y][x] = 3;
+        else if (d < 0.62 && (x + y) % 2 === 0) sprGrid[y][x] = 1;
+      } else if (name === 'star') {
+        const r = Math.hypot(nx, ny);
+        const ang = Math.atan2(ny, nx);
+        const edge = 0.58 + 0.32 * Math.cos(5 * ang - Math.PI / 2);
+        if (r <= edge) sprGrid[y][x] = r < 0.28 ? 3 : 2;
+      } else if (name === 'rocket') {
+        const ax = Math.abs(nx);
+        if (y >= 2 && y <= 15) {
+          const half = y < 7 ? (y - 1) * 0.09 : 0.44;
+          if (ax <= half) sprGrid[y][x] = (ax < 0.14 && y >= 7 && y <= 10) ? 1 : 2;
+        }
+        if (y >= 12 && y <= 16 && ax > 0.42 && ax <= 0.72) sprGrid[y][x] = 1;
+        if (y >= 16 && y <= 19 && ax <= 0.28 && (x + y) % 2 === 0) sprGrid[y][x] = 3;
+      } else if (name === 'heart') {
+        const hx = nx * 1.25, hy = -ny * 1.25;
+        const val = Math.pow(hx * hx + hy * hy - 1, 3) - hx * hx * Math.pow(hy, 3);
+        if (val <= 0) sprGrid[y][x] = val > -0.24 ? 2 : 3;
+      }
+    }
+  }
+  renderSpriteEditor();
+}
+
+function sprPt(e) {
+  const r = sprCv.getBoundingClientRect();
+  const cols = sprColsCount();
+  const x = Math.floor(((e.clientX - r.left) / r.width) * cols);
+  const y = Math.floor(((e.clientY - r.top) / r.height) * 21);
+  return [Math.max(0, Math.min(cols - 1, x)), Math.max(0, Math.min(20, y))];
+}
+
+function sprHandlePaint(x, y) {
+  const tool = document.getElementById('sprTool').value;
+  const cols = sprColsCount();
+  if (tool === 'fill') {
+    sprFloodFill(x, y, sprSlot);
+  } else if (tool === 'fountain') {
+    sprApplyFountain();
+  } else if (tool === 'trace') {
+    const tr = sprTraceContours();
+    document.getElementById('shorthandReadout').textContent = `~TR Trace: ${tr.comps} closed contour(s), ${tr.edgePts} boundary pixels`;
+  } else {
+    sprGrid[y][x] = sprSlot;
+    if (document.getElementById('sprMirrorH').checked) {
+      sprGrid[y][cols - 1 - x] = sprSlot;
+    }
+  }
+  renderSpriteEditor();
+}
+
+sprCv.addEventListener('pointerdown', e => {
+  sprDrawing = true;
+  if (sprCv.setPointerCapture) sprCv.setPointerCapture(e.pointerId);
+  const [x, y] = sprPt(e);
+  sprHandlePaint(x, y);
+});
+sprCv.addEventListener('pointermove', e => {
+  if (!sprDrawing) return;
+  if (document.getElementById('sprTool').value !== 'draw') return;
+  const [x, y] = sprPt(e);
+  sprHandlePaint(x, y);
+});
+window.addEventListener('pointerup', () => { sprDrawing = false; });
+
+document.getElementById('sprMode').addEventListener('change', e => {
+  sprMode = e.target.value;
+  loadSpritePreset('hexagon');
+});
+document.querySelectorAll('[data-spr-slot]').forEach(b => {
+  b.addEventListener('click', () => {
+    sprSlot = Number(b.getAttribute('data-spr-slot'));
+    updateSprRegisterChips();
+    renderSprPalette();
+  });
+});
+document.querySelectorAll('[data-spr-preset]').forEach(b => {
+  b.addEventListener('click', () => loadSpritePreset(b.getAttribute('data-spr-preset')));
+});
+document.getElementById('sprFlipH').addEventListener('click', () => {
+  const cols = sprColsCount();
+  for (let y = 0; y < 21; y++) {
+    const row = sprGrid[y].slice(0, cols).reverse();
+    for (let x = 0; x < cols; x++) sprGrid[y][x] = row[x];
+  }
+  renderSpriteEditor();
+});
+document.getElementById('sprClear').addEventListener('click', () => { sprClearGrid(); renderSpriteEditor(); });
+document.getElementById('sprExportPng').addEventListener('click', () => {
+  const a = document.createElement('a'); a.download = 'zoe_c64_sprite.png'; a.href = sprCv.toDataURL('image/png'); a.click();
+});
+updateSprRegisterChips();
+renderSprPalette();
+loadSpritePreset('hexagon');
+
+// ============================================================================
+// 6. GEM WORDCHART / PRESENTATION DESIGNER (11 Templates, 11 Bullets, .WCH)
+// ============================================================================
+const WC_PRESETS = {
+  frontier_os: {
+    template: 'title_bullets', bullet: 'bullet', align: 'left', orient: 'landscape',
+    title: 'Zoe Frontier OS · GEM WordChart',
+    colHead: 'Digital Research Presentation Team · Zero Markdown',
+    body: '9-Sister Hexagonal Honeycomb Mesh\n13-Part Watertight CAD Workstation Kit\n7-Tab Creative Studio + Artline Shorthand\nKloster A_tau(p) Epistemic Verification',
+    footer: 'ZOE_WCH_V1 · Offline Deterministic Render'
+  },
+  cad_v0: {
+    template: 'two_column', bullet: 'checkmark', align: 'left', orient: 'landscape',
+    title: 'Zoe Workstation V2 · Benchtop V0 Kit',
+    colHead: 'Part 1 Core (250.25 cm3)  |  Part 2 & 3 Clamshell (653.01 cm3)',
+    body: '01-02 Biomimetic Twist-Lock (83 mm PCD)\n07-09 1:2 Clamshell (168x126 mm)\n03-05 Pen-Clicker Latch (45 deg/click)\n10-11 15/25 deg Detent Hinges (14x N52)\n06 3-Stage D-Flat Mast (19.6x17.2 mm)\n12-13 Compute Blade & 75 Wh Base',
+    footer: '903.26 cm3 Total · ~$44 Hardware BOM'
+  },
+  sisters_9: {
+    template: 'three_column', bullet: 'diamond', align: 'left', orient: 'landscape',
+    title: 'Canonical 9 Zoe Sisters · Hex Grid',
+    colHead: 'Inner & Outer Hexagonal Seats',
+    body: 'Zoe (0,0) · Center Orchestrator\nGemma (0,-1) · Model & Logic\nTosi (1,-1) · Timing & Detents\nMono (2,-1) · Typeface & Code\nTetra (1,0) · Geometry & CAD\nEliza (0,1) · Gear-1 Fallback\nSage (-1,1) · Verification\nFlora (-2,1) · Bio & Synthesis\nLumen (-1,0) · Optics & VDI',
+    footer: 'Honeycomb Cells / Rose Petals · 0 Context Bleed'
+  }
+};
+
+function toRoman(n) {
+  const vals = [[1000,'M'],[900,'CM'],[500,'D'],[400,'CD'],[100,'C'],[90,'XC'],[50,'L'],[40,'XL'],[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']];
+  let out = '', num = Math.max(1, Math.floor(n));
+  for (const [v, s] of vals) { while (num >= v) { out += s; num -= v; } }
+  return out;
+}
+
+function wcBulletPrefix(style, idx) {
+  if (style === 'none') return '';
+  if (style === 'bullet') return '• ';
+  if (style === 'circle') return '◦ ';
+  if (style === 'square') return '▪ ';
+  if (style === 'arrowhead') return '▸ ';
+  if (style === 'checkmark') return '✓ ';
+  if (style === 'dash') return '– ';
+  if (style === 'diamond') return '◆ ';
+  if (style === 'numbered') return (idx + 1) + '. ';
+  if (style === 'lettered') return String.fromCharCode(65 + (idx % 26)) + '. ';
+  if (style === 'roman') return toRoman(idx + 1) + '. ';
+  return '';
+}
+
+function wcTemplateCols(tpl) {
+  if (tpl === 'two_column' || tpl === 'comparison') return 2;
+  if (tpl === 'three_column') return 3;
+  if (tpl === 'four_column') return 4;
+  return 1;
+}
+
+function getWordChartModel() {
+  return {
+    format: 'ZOE_WCH_V1',
+    version: 1,
+    orientation: document.getElementById('wcOrient').value,
+    template: document.getElementById('wcTemplate').value,
+    bullet: document.getElementById('wcBullet').value,
+    align: document.getElementById('wcAlign').value,
+    theme: document.getElementById('wcTheme').value,
+    border: document.getElementById('wcBorder').checked,
+    rules: document.getElementById('wcRules').checked,
+    zones: {
+      title: document.getElementById('wcTitle').value,
+      column_head: document.getElementById('wcColHead').value,
+      body: document.getElementById('wcBody').value.split('\n').map(s => s.trim()).filter(Boolean),
+      footer: document.getElementById('wcFooter').value
+    }
+  };
+}
+
+function renderWordChart() {
+  const m = getWordChartModel();
+  const cv = document.getElementById('wcCanvas');
+  if (m.orientation === 'portrait') { cv.width = 420; cv.height = 560; }
+  else { cv.width = 520; cv.height = 390; }
+  const ctx = cv.getContext('2d');
+  const w = cv.width, h = cv.height;
+
+  const themes = {
+    vdi_dark: { bg: '#070c17', ink: '#e2e8f0', title: '#eab34b', head: '#38bdf8', foot: '#34d399', border: '#2b3d59', rule: '#38bdf8' },
+    gem_paper: { bg: '#f8fafc', ink: '#0f172a', title: '#1e3a8a', head: '#0369a1', foot: '#475569', border: '#64748b', rule: '#0f172a' },
+    frontier_gold: { bg: '#15120a', ink: '#fef3c7', title: '#fbbf24', head: '#34d399', foot: '#93c5fd', border: '#92400e', rule: '#eab34b' }
+  };
+  const pal = themes[m.theme] || themes.vdi_dark;
+  ctx.fillStyle = pal.bg;
+  ctx.fillRect(0, 0, w, h);
+
+  const ml = 18, mr = 18, x1 = ml, x2 = w - mr;
+  const bands = { title: [0.04, 0.18], column_head: [0.20, 0.30], body: [0.32, 0.86], footer: [0.88, 0.96] };
+
+  function drawBox(zy1, zy2) {
+    if (m.border) {
+      ctx.strokeStyle = pal.border;
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(x1, zy1, x2 - x1, zy2 - zy1);
+    }
+    if (m.rules) {
+      ctx.strokeStyle = pal.rule;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(x1 + 4, zy1 + 1); ctx.lineTo(x2 - 4, zy1 + 1);
+      ctx.moveTo(x1 + 4, zy2 - 1); ctx.lineTo(x2 - 4, zy2 - 1);
+      ctx.stroke();
+    }
+  }
+
+  function drawAlignedText(text, bx1, bx2, y, fontStr, color, align) {
+    ctx.font = fontStr;
+    ctx.fillStyle = color;
+    if (align === 'center') {
+      ctx.textAlign = 'center';
+      ctx.fillText(text, (bx1 + bx2) / 2, y, bx2 - bx1 - 12);
+    } else if (align === 'right') {
+      ctx.textAlign = 'right';
+      ctx.fillText(text, bx2 - 8, y, bx2 - bx1 - 12);
+    } else if (align === 'decimal') {
+      ctx.textAlign = 'right';
+      const dot = text.indexOf('.');
+      const left = dot >= 0 ? text.slice(0, dot) : text;
+      const right = dot >= 0 ? text.slice(dot) : '';
+      const anchor = bx1 + (bx2 - bx1) * 0.55;
+      ctx.fillText(left, anchor, y);
+      ctx.textAlign = 'left';
+      ctx.fillText(right, anchor, y);
+    } else {
+      ctx.textAlign = 'left';
+      ctx.fillText(text, bx1 + 8, y, bx2 - bx1 - 14);
+    }
+  }
+
+  // Title
+  const tY1 = bands.title[0] * h, tY2 = bands.title[1] * h;
+  drawBox(tY1, tY2);
+  drawAlignedText(m.zones.title, x1, x2, (tY1 + tY2) * 0.5 + 6, 'bold 17px monospace', pal.title, 'center');
+
+  // Column Head
+  const cY1 = bands.column_head[0] * h, cY2 = bands.column_head[1] * h;
+  drawBox(cY1, cY2);
+  drawAlignedText(m.zones.column_head, x1, x2, (cY1 + cY2) * 0.5 + 5, 'bold 12px monospace', pal.head, 'center');
+
+  // Body
+  const bY1 = bands.body[0] * h, bY2 = bands.body[1] * h;
+  drawBox(bY1, bY2);
+  const cols = wcTemplateCols(m.template);
+  const colW = (x2 - x1) / cols;
+  const buckets = Array.from({ length: cols }, () => []);
+  m.zones.body.forEach((item, idx) => buckets[idx % cols].push(item));
+  buckets.forEach((items, cIdx) => {
+    const cx1 = x1 + cIdx * colW, cx2 = cx1 + colW;
+    if (cIdx > 0 && m.border) {
+      ctx.strokeStyle = pal.border;
+      ctx.beginPath(); ctx.moveTo(cx1, bY1); ctx.lineTo(cx1, bY2); ctx.stroke();
+    }
+    let cy = bY1 + 24;
+    items.forEach((txt, rIdx) => {
+      if (cy > bY2 - 8) return;
+      const line = wcBulletPrefix(m.bullet, rIdx) + txt;
+      drawAlignedText(line, cx1, cx2, cy, '12px monospace', pal.ink, m.align);
+      cy += 22;
+    });
+  });
+
+  // Footer
+  const fY1 = bands.footer[0] * h, fY2 = bands.footer[1] * h;
+  drawBox(fY1, fY2);
+  drawAlignedText(m.zones.footer, x1, x2, (fY1 + fY2) * 0.5 + 4, 'italic 11px monospace', pal.foot, 'center');
+
+  document.getElementById('wcStatus').textContent =
+    `Template: ${m.template} (${cols} col) · ${m.orientation} · bullet=${m.bullet} · align=${m.align}`;
+}
+
+['wcTemplate','wcOrient','wcBullet','wcAlign','wcTheme','wcBorder','wcRules','wcTitle','wcColHead','wcBody','wcFooter'].forEach(id => {
+  const el = document.getElementById(id);
+  el.addEventListener('input', renderWordChart);
+  el.addEventListener('change', renderWordChart);
+});
+document.querySelectorAll('[data-wc-preset]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const p = WC_PRESETS[btn.getAttribute('data-wc-preset')];
+    if (!p) return;
+    document.getElementById('wcTemplate').value = p.template;
+    document.getElementById('wcBullet').value = p.bullet;
+    document.getElementById('wcAlign').value = p.align;
+    document.getElementById('wcOrient').value = p.orient;
+    document.getElementById('wcTitle').value = p.title;
+    document.getElementById('wcColHead').value = p.colHead;
+    document.getElementById('wcBody').value = p.body;
+    document.getElementById('wcFooter').value = p.footer;
+    renderWordChart();
+  });
+});
+document.getElementById('wcSavePng').addEventListener('click', () => {
+  const a = document.createElement('a'); a.download = 'zoe_wordchart.png'; a.href = document.getElementById('wcCanvas').toDataURL('image/png'); a.click();
+});
+document.getElementById('wcSaveSvg').addEventListener('click', () => {
+  const m = getWordChartModel();
+  const w = m.orientation === 'portrait' ? 480 : 640, h = m.orientation === 'portrait' ? 640 : 480;
+  const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const bodyLines = m.zones.body.map((b, i) => `<text x="36" y="${185 + i * 24}" fill="#e2e8f0" font-family="monospace" font-size="14">${esc(wcBulletPrefix(m.bullet, i) + b)}</text>`).join('');
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}"><rect width="${w}" height="${h}" fill="#070c17"/><text x="${w/2}" y="58" text-anchor="middle" fill="#eab34b" font-family="monospace" font-size="20" font-weight="bold">${esc(m.zones.title)}</text><text x="${w/2}" y="112" text-anchor="middle" fill="#38bdf8" font-family="monospace" font-size="14">${esc(m.zones.column_head)}</text>${bodyLines}<text x="${w/2}" y="${h-26}" text-anchor="middle" fill="#34d399" font-family="monospace" font-size="12">${esc(m.zones.footer)}</text></svg>`;
+  const blob = new Blob([svg], { type: 'image/svg+xml' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.download = 'zoe_wordchart.svg'; a.href = url; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+document.getElementById('wcExportWch').addEventListener('click', () => {
+  const m = getWordChartModel();
+  const blob = new Blob([JSON.stringify(m, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.download = 'zoe_wordchart.wch'; a.href = url; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+renderWordChart();
+
+// ============================================================================
+// 7. 6-DOF FLIGHT COCKPIT HUD (Pure-JS RK4 + ISA 1976, ZERO AUTOPLAY)
+// ============================================================================
+const FL_CONST = { GRAVITY: 9.80665, MASS: 950.0, WING_AREA: 16.2, WING_SPAN: 10.9, MAX_THRUST: 7800.0, ALPHA_CRIT: 0.26, DT: 0.02 };
+const flClamp = (v, lo, hi) => (v < lo ? lo : (v > hi ? hi : v));
+
+function isaAirDensity(altM) {
+  const h = Math.max(0.0, Number(altM) || 0.0);
+  if (h <= 11000.0) {
+    const temp = 288.15 - 0.0065 * h;
+    return Math.max(0.0, 1.225 * Math.pow(temp / 288.15, 4.2558797));
+  }
+  return Math.max(0.0, 0.36391765 * Math.exp(-(h - 11000.0) / 6341.62));
+}
+
+let flState = null;
+function resetFlight(airborne) {
+  if (airborne) {
+    document.getElementById('flThrottle').value = '0.75';
+    document.getElementById('flElevator').value = '0.02';
+    document.getElementById('flAileron').value = '0.00';
+    document.getElementById('flRudder').value = '0.00';
+    document.getElementById('flFlaps').value = '0.00';
+    document.getElementById('flGear').checked = false;
+    flState = {
+      x: 0, y: 0, z: 180, u: 58, v: 0, w: 1.8, vx: 58, vy: 0, vz: 0.2,
+      airspeed: Math.hypot(58, 1.8), phi: 0, theta: 0.035, psi: 0,
+      p: 0, q: 0, r: 0, alpha: Math.atan2(1.8, 58), beta: 0, vsi: 0.2,
+      heading: 0, stalled: false, crashed: false, gear_collapsed: false,
+      on_ground: false, throttle: 0.75, elevator: 0.02, aileron: 0, rudder: 0, flaps: 0, gear: false, time: 0
+    };
+  } else {
+    document.getElementById('flThrottle').value = '0.30';
+    document.getElementById('flElevator').value = '0.00';
+    document.getElementById('flAileron').value = '0.00';
+    document.getElementById('flRudder').value = '0.00';
+    document.getElementById('flFlaps').value = '0.00';
+    document.getElementById('flGear').checked = true;
+    flState = {
+      x: 0, y: 0, z: 0, u: 0, v: 0, w: 0, vx: 0, vy: 0, vz: 0,
+      airspeed: 0, phi: 0, theta: 0, psi: 0, p: 0, q: 0, r: 0,
+      alpha: 0, beta: 0, vsi: 0, heading: 0, stalled: false, crashed: false,
+      gear_collapsed: false, on_ground: true, throttle: 0.30, elevator: 0, aileron: 0, rudder: 0, flaps: 0, gear: true, time: 0
+    };
+  }
+  syncFlightControlLabels();
+  renderFlightHud();
+}
+
+function syncFlightControlLabels() {
+  document.getElementById('flThrVal').textContent = Number(document.getElementById('flThrottle').value).toFixed(2);
+  document.getElementById('flElvVal').textContent = Number(document.getElementById('flElevator').value).toFixed(2);
+  document.getElementById('flAilVal').textContent = Number(document.getElementById('flAileron').value).toFixed(2);
+  document.getElementById('flRudVal').textContent = Number(document.getElementById('flRudder').value).toFixed(2);
+  document.getElementById('flFlpVal').textContent = Number(document.getElementById('flFlaps').value).toFixed(2);
+}
+
+function bodyToWorldVel(u, v, w, phi, theta, psi) {
+  const cph = Math.cos(phi), sph = Math.sin(phi);
+  const cth = Math.cos(theta), sth = Math.sin(theta);
+  const cps = Math.cos(psi), sps = Math.sin(psi);
+  const vn = u * (cth * cps) + v * (sph * sth * cps - cph * sps) + w * (cph * sth * cps + sph * sps);
+  const ve = u * (cth * sps) + v * (sph * sth * sps + cph * cps) + w * (cph * sth * sps - sph * cps);
+  const vd = -u * sth + v * (sph * cth) + w * (cph * cth);
+  return [vn, ve, -vd];
+}
+
+function computeAero(z, u, v, w, onGround, flaps, gear) {
+  const airspeed = Math.sqrt(u * u + v * v + w * w);
+  let alpha = 0, beta = 0;
+  if (airspeed > 0.5) {
+    alpha = flClamp(Math.atan2(w, Math.max(Math.abs(u), 0.25)), -Math.PI * 0.48, Math.PI * 0.48);
+    beta = Math.asin(flClamp(v / airspeed, -1.0, 1.0));
+  }
+  const alphaCrit = FL_CONST.ALPHA_CRIT + 0.04 * flaps;
+  const stalled = (!onGround) && (airspeed > 4.0) && (Math.abs(alpha) > alphaCrit);
+  let ge = 1.0;
+  if (z < FL_CONST.WING_SPAN) ge = 1.0 + 0.16 * Math.max(0.0, 1.0 - z / FL_CONST.WING_SPAN);
+  let cl;
+  if (Math.abs(alpha) <= alphaCrit) {
+    cl = (0.30 + 5.1 * alpha + 0.55 * flaps) * ge;
+  } else {
+    const sign = alpha >= 0 ? 1.0 : -1.0;
+    const clMax = 0.30 + 5.1 * alphaCrit;
+    cl = (sign * clMax * Math.exp(-3.2 * (Math.abs(alpha) - alphaCrit)) + 0.35 * flaps) * ge;
+  }
+  const cd = 0.026 + (0.045 * cl * cl) / ge + 0.065 * flaps + (gear ? 0.045 : 0.0) + (stalled ? 0.35 * Math.max(0, Math.abs(alpha) - alphaCrit) : 0);
+  const rho = isaAirDensity(z);
+  const qDyn = 0.5 * rho * airspeed * airspeed;
+  return {
+    airspeed, alpha, beta, stalled,
+    lift: qDyn * FL_CONST.WING_AREA * cl,
+    drag: qDyn * FL_CONST.WING_AREA * cd,
+    side: -qDyn * FL_CONST.WING_AREA * 0.5 * beta
+  };
+}
+
+function flDeriv(vec, onGround, ctrl) {
+  const [_x, _y, z, u, v, w, phi, theta, psi, p, q, r] = vec;
+  const aero = computeAero(z, u, v, w, onGround, ctrl.flaps, ctrl.gear);
+  const ca = Math.cos(aero.alpha), sa = Math.sin(aero.alpha);
+  const thrust = ctrl.throttle * FL_CONST.MAX_THRUST;
+  const mg = FL_CONST.MASS * FL_CONST.GRAVITY;
+  let fx = thrust + (-aero.drag * ca + aero.lift * sa) - mg * Math.sin(theta);
+  const fy = aero.side + mg * Math.cos(theta) * Math.sin(phi);
+  let fz = (-aero.lift * ca - aero.drag * sa) + mg * Math.cos(theta) * Math.cos(phi);
+
+  if (onGround && z <= 0.05) {
+    const mu = flState.gear_collapsed ? 0.45 : (ctrl.throttle >= 0.05 ? 0.02 : 0.14);
+    if (Math.abs(u) < 1e-4 && ctrl.throttle === 0) fx = 0;
+    else fx -= mu * Math.max(0, mg - aero.lift) * (u >= 0 ? 1 : -1);
+    if (fz > 0) fz = 0;
+  }
+  const invM = 1.0 / FL_CONST.MASS;
+  const uDot = fx * invM + r * v - q * w;
+  const vDot = fy * invM + p * w - r * u;
+  const wDot = fz * invM + q * u - p * v;
+
+  const sf = flClamp(aero.airspeed / 35.0, 0.25, 1.8);
+  const sd = aero.stalled ? 0.35 : 1.0;
+  let pDot = (4.2 * ctrl.aileron * sf * sd) - 3.0 * p - 0.5 * aero.beta;
+  let qDot = (1.8 * ctrl.elevator * sf) - 2.8 * q - 3.2 * (aero.alpha - 0.03);
+  if (aero.stalled) qDot -= 0.45 * Math.max(0, 0.4 - ctrl.elevator);
+  const rDot = (1.9 * ctrl.rudder * sf) - 2.0 * r + 0.45 * aero.beta + 0.30 * Math.sin(phi);
+  if (onGround && z <= 0.05) {
+    pDot = -8.0 * phi - 6.0 * p;
+    qDot = Math.abs(u) < 4.0 ? (-4.0 * theta - 4.0 * q) : ((2.6 * ctrl.elevator * flClamp(u / 25.0, 0.1, 1.2)) - 2.8 * q - 2.2 * theta);
+  }
+  const cth = Math.cos(flClamp(theta, -1.45, 1.45));
+  const tth = Math.tan(flClamp(theta, -1.45, 1.45));
+  const cph = Math.cos(phi), sph = Math.sin(phi);
+  const phiDot = p + (q * sph + r * cph) * tth;
+  const thetaDot = q * cph - r * sph;
+  const psiDot = (q * sph + r * cph) / cth;
+  const [vx, vy, vz] = bodyToWorldVel(u, v, w, phi, theta, psi);
+  return [vx, vy, vz, uDot, vDot, wDot, phiDot, thetaDot, psiDot, pDot, qDot, rDot];
+}
+
+function stepFlightRK4(steps) {
+  const ctrl = {
+    throttle: parseFloat(document.getElementById('flThrottle').value),
+    elevator: parseFloat(document.getElementById('flElevator').value),
+    aileron: parseFloat(document.getElementById('flAileron').value),
+    rudder: parseFloat(document.getElementById('flRudder').value),
+    flaps: parseFloat(document.getElementById('flFlaps').value),
+    gear: document.getElementById('flGear').checked
+  };
+  const dt = FL_CONST.DT;
+  for (let s = 0; s < steps; s++) {
+    if (flState.crashed) { flState.time += dt; continue; }
+    const prevGround = flState.on_ground;
+    const y0 = [flState.x, flState.y, flState.z, flState.u, flState.v, flState.w, flState.phi, flState.theta, flState.psi, flState.p, flState.q, flState.r];
+    const k1 = flDeriv(y0, prevGround, ctrl);
+    const y1 = y0.map((val, i) => val + 0.5 * dt * k1[i]);
+    const k2 = flDeriv(y1, prevGround, ctrl);
+    const y2 = y0.map((val, i) => val + 0.5 * dt * k2[i]);
+    const k3 = flDeriv(y2, prevGround, ctrl);
+    const y3 = y0.map((val, i) => val + dt * k3[i]);
+    const k4 = flDeriv(y3, prevGround, ctrl);
+    const yn = y0.map((val, i) => val + (dt / 6.0) * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i]));
+
+    let [x, y, z, u, v, w, phi, theta, psi, p, q, r] = yn;
+    phi = Math.atan2(Math.sin(phi), Math.cos(phi));
+    if (theta >= 1.45) { theta = 1.45; if (q > 0) q = 0; }
+    else if (theta <= -1.45) { theta = -1.45; if (q < 0) q = 0; }
+    psi = ((psi % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+    u = flClamp(u, -30, 250); v = flClamp(v, -100, 100); w = flClamp(w, -150, 150);
+    let [vx, vy, vz] = bodyToWorldVel(u, v, w, phi, theta, psi);
+
+    if (z <= 0.0) {
+      z = 0.0;
+      if (!prevGround) {
+        if (!ctrl.gear) flState.gear_collapsed = true;
+        if (vz < -6.5 || (!ctrl.gear && vz < -2.0)) {
+          flState.crashed = true; u = v = w = vx = vy = vz = p = q = r = 0;
+        }
+      }
+      if (!flState.crashed) {
+        flState.on_ground = true;
+        phi *= 0.8;
+        theta = flClamp(theta, -0.05, 0.30);
+        if (w > 0 && theta >= 0) w *= 0.5;
+        if (ctrl.throttle === 0 && (Math.abs(u) < 1e-4 || (flState.u > 0 && u <= 0))) { u = 0; v = 0; w = 0; }
+        [vx, vy, vz] = bodyToWorldVel(u, v, w, phi, theta, psi);
+        if (vz < 0) vz = 0;
+      }
+    } else {
+      flState.on_ground = false;
+    }
+    const aero = computeAero(z, u, v, w, flState.on_ground, ctrl.flaps, ctrl.gear);
+    Object.assign(flState, {
+      x, y, z, u, v, w, vx, vy, vz, airspeed: aero.airspeed,
+      phi, theta, psi, p, q, r, alpha: aero.alpha, beta: aero.beta,
+      vsi: vz, heading: (psi * 180 / Math.PI) % 360, stalled: aero.stalled,
+      throttle: ctrl.throttle, elevator: ctrl.elevator, aileron: ctrl.aileron,
+      rudder: ctrl.rudder, flaps: ctrl.flaps, gear: ctrl.gear, time: flState.time + dt
+    });
+  }
+  renderFlightHud();
+}
+
+function renderFlightHud() {
+  const cv = document.getElementById('flCanvas');
+  const ctx = cv.getContext('2d');
+  const w = cv.width, h = cv.height, vpH = Math.floor(h * 0.62);
+  const st = flState;
+
+  ctx.fillStyle = '#050a14';
+  ctx.fillRect(0, 0, w, h);
+
+  // Upper 3D Viewport
+  ctx.save();
+  ctx.beginPath(); ctx.rect(0, 0, w, vpH); ctx.clip();
+
+  const cx = w * 0.5, cy = vpH * 0.5, focal = w * 0.65;
+  const cps = Math.cos(st.psi), sps = Math.sin(st.psi);
+  const cth = Math.cos(st.theta), sth = Math.sin(st.theta);
+  const cph = Math.cos(st.phi), sph = Math.sin(st.phi);
+  const fwdV = [cth * cps, cth * sps, sth];
+  const rightV = [-cph * sps + sph * sth * cps, cph * cps + sph * sth * sps, -sph * cth];
+  const upV = [-sph * sps - cph * sth * cps, sph * cps - cph * sth * sps, cph * cth];
+
+  function proj(wx, wy, wz) {
+    const dx = wx - st.x, dy = wy - st.y, dz = wz - st.z;
+    const f = fwdV[0] * dx + fwdV[1] * dy + fwdV[2] * dz;
+    if (f < 2.0) return null;
+    const ri = rightV[0] * dx + rightV[1] * dy + rightV[2] * dz;
+    const up = upV[0] * dx + upV[1] * dy + upV[2] * dz;
+    return [cx + (ri / f) * focal, cy - (up / f) * focal];
+  }
+  function seg3d(p0, p1, col, dash) {
+    const a = proj(p0[0], p0[1], p0[2]), b = proj(p1[0], p1[1], p1[2]);
+    if (!a || !b) return;
+    ctx.strokeStyle = col;
+    ctx.setLineDash(dash ? [5, 5] : []);
+    ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  // Horizon
+  const horizY = cy + Math.tan(flClamp(st.theta, -0.9, 0.9)) * focal;
+  const slope = Math.tan(flClamp(-st.phi, -1.2, 1.2));
+  ctx.strokeStyle = '#34d399';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(0, horizY - slope * cx);
+  ctx.lineTo(w, horizY + slope * cx);
+  ctx.stroke();
+
+  // Terrain Grid (200 m)
+  ctx.lineWidth = 1;
+  const bx = Math.floor(st.x / 200) * 200, by = Math.floor(st.y / 200) * 200;
+  for (let gx = -400; gx <= 1400; gx += 200) seg3d([bx + gx, by - 800, 0], [bx + gx, by + 800, 0], 'rgba(56,189,248,0.28)', false);
+  for (let gy = -600; gy <= 600; gy += 200) seg3d([bx - 200, by + gy, 0], [bx + 1400, by + gy, 0], 'rgba(56,189,248,0.28)', false);
+
+  // Runway (1200 m) + centerline
+  seg3d([0, -18, 0], [1200, -18, 0], '#eab34b', false);
+  seg3d([0, 18, 0], [1200, 18, 0], '#eab34b', false);
+  seg3d([0, -18, 0], [0, 18, 0], '#eab34b', false);
+  for (let sx = 40; sx < 1160; sx += 120) seg3d([sx, 0, 0], [sx + 60, 0, 0], '#ffffff', true);
+
+  // 3 Wireframe Mountain Peaks
+  [[1800, -500, 260], [2200, 0, 340], [1950, 520, 240]].forEach(([px, py, pz]) => {
+    seg3d([px, py - 240, 0], [px, py, pz], '#c084fc', false);
+    seg3d([px, py, pz], [px, py + 240, 0], '#c084fc', false);
+  });
+
+  // HUD Overlay
+  ctx.fillStyle = '#e2e8f0';
+  ctx.font = '11px monospace';
+  ctx.fillText(`IAS:${st.airspeed.toFixed(1)}m/s  ALT:${st.z.toFixed(1)}m  HDG:${st.heading.toFixed(0)}deg  AoA:${(st.alpha*57.3).toFixed(1)}deg`, 10, 16);
+  if (st.stalled) { ctx.fillStyle = '#f35670'; ctx.font = 'bold 14px monospace'; ctx.fillText('STALL!', cx - 26, 36); }
+  if (st.crashed) { ctx.fillStyle = '#f35670'; ctx.font = 'bold 14px monospace'; ctx.fillText('CRASHED', cx - 32, 54); }
+  ctx.restore();
+
+  // Lower 6-Pack Cockpit Panel
+  ctx.strokeStyle = '#2b3d59';
+  ctx.beginPath(); ctx.moveTo(0, vpH); ctx.lineTo(w, vpH); ctx.stroke();
+
+  const rad = 25;
+  const r1y = vpH + 34, r2y = vpH + 98;
+  const cxs = [Math.floor(w * 0.20), Math.floor(w * 0.50), Math.floor(w * 0.80)];
+  function drawGauge(gx, gy, label, ang, txt, col) {
+    ctx.strokeStyle = '#64748b'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.arc(gx, gy, rad, 0, 2 * Math.PI); ctx.stroke();
+    for (let t = 0; t < 8; t++) {
+      const a = (t / 8) * 2 * Math.PI;
+      ctx.beginPath();
+      ctx.moveTo(gx + (rad - 4) * Math.cos(a), gy + (rad - 4) * Math.sin(a));
+      ctx.lineTo(gx + rad * Math.cos(a), gy + rad * Math.sin(a));
+      ctx.stroke();
+    }
+    ctx.strokeStyle = col; ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(gx, gy);
+    ctx.lineTo(gx + (rad - 5) * Math.sin(ang), gy - (rad - 5) * Math.cos(ang));
+    ctx.stroke();
+    ctx.fillStyle = '#e2e8f0'; ctx.font = '10px monospace';
+    ctx.fillText(`${label}:${txt}`, gx - rad, gy + rad + 11);
+  }
+  drawGauge(cxs[0], r1y, 'ASI', (st.airspeed / 100) * 2 * Math.PI, st.airspeed.toFixed(0), '#38bdf8');
+  drawGauge(cxs[1], r1y, 'ATT', st.phi, (st.theta * 57.3).toFixed(0), '#eab34b');
+  drawGauge(cxs[2], r1y, 'ALT', (st.z / 500) * 2 * Math.PI, st.z.toFixed(0), '#38bdf8');
+  drawGauge(cxs[0], r2y, 'TRN', flClamp(st.r * 2.0, -1.2, 1.2), (st.phi * 57.3).toFixed(0), '#c084fc');
+  drawGauge(cxs[1], r2y, 'HDG', st.psi, st.heading.toFixed(0), '#f35670');
+  drawGauge(cxs[2], r2y, 'VSI', Math.PI * 0.5 - flClamp(st.vsi / 20.0, -1.0, 1.0) * Math.PI * 0.45, st.vsi.toFixed(0), '#34d399');
+
+  ctx.fillStyle = '#34d399';
+  ctx.font = '11px monospace';
+  ctx.fillText(`THR:${Math.round(st.throttle * 100)}% FLP:${Math.round(st.flaps * 100)}% GR:${st.gear ? 'DN' : 'UP'} | flight_control_authorized=False · executed=False`, 8, h - 6);
+
+  document.getElementById('flTelem').textContent =
+    `Time: ${st.time.toFixed(2)}s | Alt: ${st.z.toFixed(1)}m | IAS: ${st.airspeed.toFixed(1)}m/s | VSI: ${st.vsi.toFixed(2)}m/s | rho(ISA): ${isaAirDensity(st.z).toFixed(4)} kg/m3\n` +
+    `Pitch: ${(st.theta*57.3).toFixed(1)}deg | Roll: ${(st.phi*57.3).toFixed(1)}deg | Heading: ${st.heading.toFixed(1)}deg | Stalled: ${st.stalled} | Crashed: ${st.crashed}\n` +
+    `flight_control_authorized=False · executed=False · Advisory Simulation Only`;
+  document.getElementById('flStatus').textContent =
+    `${flLoopTimer ? 'Running' : 'Paused (Zero Autoplay)'} · ${st.on_ground ? 'Runway' : 'Airborne'} ${st.z.toFixed(1)}m · flight_control_authorized=False`;
+}
+
+['flThrottle','flElevator','flAileron','flRudder','flFlaps','flGear'].forEach(id => {
+  document.getElementById(id).addEventListener('input', syncFlightControlLabels);
+  document.getElementById(id).addEventListener('change', syncFlightControlLabels);
+});
+document.getElementById('flStep').addEventListener('click', () => stepFlightRK4(10));
+document.getElementById('flResetAir').addEventListener('click', () => { stopFlightLoop(); resetFlight(true); });
+document.getElementById('flResetRunway').addEventListener('click', () => { stopFlightLoop(); resetFlight(false); });
+document.getElementById('flLoopBtn').addEventListener('click', () => {
+  const btn = document.getElementById('flLoopBtn');
+  if (flLoopTimer) {
+    stopFlightLoop();
+    renderFlightHud();
+  } else {
+    btn.textContent = 'Pause Flight Loop';
+    flLoopTimer = setInterval(() => stepFlightRK4(3), 60);
+  }
+});
+resetFlight(true);
+
+// ============================================================================
+// ARTLINE GEM SHORTHAND BAR (#shorthand-bar) CONTEXT DISPATCHER
+// ============================================================================
+const SHORTHAND_SPECS = {
+  bezier:   { sym: '~BZ', gem: 'v_bez(pts[4], bezarr=[1,0,0,0])' },
+  polyline: { sym: '~PL', gem: 'v_pline(pts[4])' },
+  ellipse:  { sym: '~EL', gem: 'v_ellipse(xc, yc, xr, yr)' },
+  arc:      { sym: '~AR', gem: 'v_arc(xc, yc, r, 0, 900)' },
+  rbox:     { sym: '~RB', gem: 'v_rbox(x1, y1, x2, y2)' },
+  diamond:  { sym: '~DM', gem: 'MT_DIAMOND / WordChart diamond' },
+  star:     { sym: '~ST', gem: 'Logo STAR / 5-pt polygon' },
+  arrow:    { sym: '~AW', gem: 'LE_ARROWED / arrowhead' },
+  fountain: { sym: '~FG', gem: 'Artline Fountain(linear, even)' },
+  mirror:   { sym: '~MR', gem: 'Dihedral / H-Mirror Flip' },
+  stamp:    { sym: '~LS', gem: '9-Sister Hex Stamp' },
+  trace:    { sym: '~TR', gem: 'Moore-Neighbor + RDP trace_to_vector' }
+};
+const shorthandHistory = [];
+
+function stampSpriteMotif(kind) {
+  const cols = sprColsCount();
+  const cx = Math.floor(cols / 2), cy = 10;
+  const col = sprSlot || 2;
+  if (kind === 'bezier') {
+    for (let t = 0; t <= 20; t++) {
+      const s = t / 20;
+      const x = Math.round((1 - s) * (cols - 1));
+      const y = Math.round(10 + 7 * Math.sin(s * Math.PI * 2));
+      if (x >= 0 && x < cols && y >= 0 && y < 21) sprGrid[y][x] = col;
+    }
+  } else if (kind === 'polyline') {
+    const pts = [[1,16],[Math.floor(cols*0.33),5],[Math.floor(cols*0.66),15],[cols-2,4]];
+    for (let i = 0; i < pts.length - 1; i++) {
+      const [x0, y0] = pts[i], [x1, y1] = pts[i + 1];
+      for (let k = 0; k <= 12; k++) {
+        const px = Math.round(x0 + (x1 - x0) * k / 12), py = Math.round(y0 + (y1 - y0) * k / 12);
+        sprGrid[py][px] = col;
+      }
+    }
+  } else if (kind === 'ellipse') {
+    for (let a = 0; a < 36; a++) {
+      const rad = (a / 36) * 2 * Math.PI;
+      const px = Math.round(cx + (cols * 0.36) * Math.cos(rad));
+      const py = Math.round(cy + 6 * Math.sin(rad));
+      if (px >= 0 && px < cols && py >= 0 && py < 21) sprGrid[py][px] = col;
+    }
+  } else if (kind === 'arc') {
+    for (let a = 0; a <= 18; a++) {
+      const rad = (a / 18) * (Math.PI * 0.75);
+      const px = Math.round(cx + (cols * 0.36) * Math.cos(rad));
+      const py = Math.round(cy - 7 * Math.sin(rad));
+      if (px >= 0 && px < cols && py >= 0 && py < 21) sprGrid[py][px] = col;
+    }
+  } else if (kind === 'rbox') {
+    for (let x = 2; x < cols - 2; x++) { sprGrid[3][x] = col; sprGrid[17][x] = col; }
+    for (let y = 4; y < 17; y++) { sprGrid[y][1] = col; sprGrid[y][cols - 2] = col; }
+  } else if (kind === 'diamond') {
+    for (let y = 2; y <= 18; y++) {
+      const span = Math.round((8 - Math.abs(y - 10)) * (cols / 24));
+      if (cx - span >= 0) sprGrid[y][cx - span] = col;
+      if (cx + span < cols) sprGrid[y][cx + span] = col;
+    }
+  } else if (kind === 'star') {
+    loadSpritePreset('star'); return;
+  } else if (kind === 'arrow') {
+    for (let x = 2; x < cols - 2; x++) sprGrid[10][x] = col;
+    for (let d = 1; d <= 3; d++) {
+      if (cols - 2 - d >= 0) { sprGrid[10 - d][cols - 2 - d] = col; sprGrid[10 + d][cols - 2 - d] = col; }
+    }
+  } else if (kind === 'fountain') {
+    let any = false;
+    for (let y = 0; y < 21; y++) for (let x = 0; x < cols; x++) if (sprGrid[y][x] !== 0) any = true;
+    if (!any) loadSpritePreset('hexagon');
+    sprApplyFountain();
+  } else if (kind === 'mirror') {
+    for (let y = 0; y < 21; y++) {
+      for (let x = 0; x < Math.floor(cols / 2); x++) sprGrid[y][cols - 1 - x] = sprGrid[y][x];
+    }
+  } else if (kind === 'stamp') {
+    loadSpritePreset('hexagon'); return;
+  } else if (kind === 'trace') {
+    sprTraceContours();
+  }
+  renderSpriteEditor();
+}
+
+document.querySelectorAll('[data-shorthand]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const kind = btn.getAttribute('data-shorthand');
+    const spec = SHORTHAND_SPECS[kind] || { sym: '~??', gem: kind };
+    shorthandHistory.push(spec.sym);
+    if (shorthandHistory.length > 14) shorthandHistory.shift();
+    document.getElementById('shorthandStream').textContent = 'Stream: ' + shorthandHistory.join(' ');
+    document.getElementById('shorthandReadout').textContent = `${spec.sym} (${activeTabId}) -> ${spec.gem}`;
+
+    if (activeTabId === 'c64_sprite') {
+      stampSpriteMotif(kind);
+    } else if (activeTabId === 'wordchart') {
+      if (kind === 'diamond') document.getElementById('wcBullet').value = 'diamond';
+      else if (kind === 'arrow') document.getElementById('wcBullet').value = 'arrowhead';
+      else if (kind === 'rbox') document.getElementById('wcBorder').checked = !document.getElementById('wcBorder').checked;
+      else document.getElementById('wcBody').value += `\n${spec.sym} ${spec.gem}`;
+      renderWordChart();
+    } else if (activeTabId === 'kaleido') {
+      if (kind === 'mirror') {
+        const cb = document.getElementById('kalMirror'); cb.checked = !cb.checked;
+      } else if (kind === 'fountain') {
+        kalColorIdx = (kalColorIdx + 1) % PALETTES[kalPalKey].length; renderSwatches();
+      }
+      const cx = kalCv.width / 2, cy = kalCv.height / 2;
+      const pal = PALETTES[kalPalKey];
+      for (let k = 0; k < 12; k++) {
+        const a0 = k * 0.25, a1 = (k + 1) * 0.25;
+        kalStroke(cx + 90 * Math.cos(a0), cy + 90 * Math.sin(a0), cx + 150 * Math.cos(a1), cy + 150 * Math.sin(a1), pal[(kalColorIdx + k) % pal.length], 3);
+      }
+    } else if (activeTabId === 'turtle') {
+      const snip = kind === 'star' ? 'REPEAT 5 [ FD 90 RT 144 ]'
+        : kind === 'ellipse' ? 'REPEAT 36 [ FD 6 RT 10 ]'
+        : kind === 'arc' ? 'REPEAT 9 [ FD 14 RT 10 ]'
+        : 'REPEAT 6 [ FD 45 RT 60 ]';
+      document.getElementById('logoCode').value += '\n' + snip;
+      runLogoProgram(document.getElementById('logoCode').value);
+    } else if (activeTabId === 'retro') {
+      document.getElementById('retroLang').value = 'basic';
+      document.getElementById('retroCode').value += `\n200 REM SHORTHAND ${spec.sym}\n210 LINE 20,20,140,80,3`;
+      runRetroCurrent();
+    } else if (activeTabId === 'flight_hud') {
+      stepFlightRK4(5);
+    } else {
+      stampSpriteMotif(kind);
+    }
+  });
+});
+
+document.getElementById('shorthandClear').addEventListener('click', () => {
+  shorthandHistory.length = 0;
+  document.getElementById('shorthandStream').textContent = 'Stream: (empty)';
+  document.getElementById('shorthandReadout').textContent = 'Stream cleared · Ready for Artline GEM Shorthand input';
+});
+</script>
+</body>
+</html>

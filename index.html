@@ -1115,11 +1115,11 @@
 
     <nav class="nav-links" aria-label="Primary sections">
       <a href="#showcase">Showcase</a>
-      <a href="#cad-kit">CAD Kit</a>
+      <a href="#cad-kit">CAD Kit (13)</a>
       <a href="#presentations">Decks</a>
       <a href="#creative-studio">Creative Studio</a>
       <a href="#quickstart">Quickstart</a>
-      <a href="#credits">Credits</a>
+      <a href="playground.html" style="color:#34d399;border-color:#34d399;">Live Playground</a>
       <a class="btn-cta" href="hardware/cad/viewer.html">Launch 3D CAD Viewer</a>
     </nav>
   </div>
@@ -1133,12 +1133,12 @@
         <div class="hero-badge-row">
           <span class="pill mint">100% Pure Python Stdlib</span>
           <span class="pill gold">Zero Markdown Files</span>
-          <span class="pill">11 Watertight .STL Parts</span>
-          <span class="pill pink">12-Tab Creative Workbench</span>
+          <span class="pill">13 Watertight .STL Parts</span>
+          <span class="pill pink">Live Browser Playground</span>
         </div>
         <h1 id="hero-title">Zoe's Creative Intelligence Frontier OS &amp; Hardware Prototype Suite</h1>
         <p class="hero-lead">
-          An offline-first personal computer frontier built from scratch in pure Python stdlib by Nicholas Michael Kloster: uniting a Digital Research GEM-inspired kernel, 9-sister Honeycomb routing, four classic PC-era creative studios, and a 3D-printable Tri-Screen Folding Workstation CAD kit.
+          An offline-first personal computer frontier built from scratch in pure Python stdlib by Nicholas Michael Kloster: uniting a Digital Research GEM-inspired kernel, 9-sister Honeycomb routing, four live retro creative studios, and a complete 13-part 3D-printable Tri-Screen Folding Workstation CAD kit with interactive fold/telescope kinematics.
         </p>
         <div class="invariants-strip" aria-label="Epistemic Invariants">
           <span class="inv-chip">executed=False</span>
@@ -1146,8 +1146,8 @@
           <span class="inv-chip">tokens_used=0</span>
         </div>
         <div class="cta-row">
-          <a class="btn btn-primary" href="hardware/cad/viewer.html">Launch 3D CAD Viewer</a>
-          <a class="btn btn-secondary" href="#quickstart">Quick-Launch Commands</a>
+          <a class="btn btn-primary" href="playground.html">Launch Live Creative Playground</a>
+          <a class="btn btn-secondary" href="hardware/cad/viewer.html">3D CAD &amp; Kinematics Viewer</a>
           <a class="btn btn-ghost" href="https://github.com/Nicholas-Michael-Kloster/zoe-frontier-os">GitHub Repository</a>
         </div>
       </div>
@@ -1171,21 +1171,21 @@
   <section id="cad-kit" aria-labelledby="cad-heading">
     <div class="section-head">
       <div>
-        <p class="section-kicker">Track 1 · Hardware Prototype Suite (Parts 1 &amp; 2)</p>
+        <p class="section-kicker">Track 1 · Complete Hardware Prototype Suite (Parts 1, 2 &amp; 3)</p>
         <h2 id="cad-heading">3D-Printable CAD Kit Gallery &amp; Blueprint Sheet</h2>
       </div>
       <p class="section-note">
-        11 watertight binary .STL meshes (0 open edges, 0 non-manifold edges) paired with 6 parametric OpenSCAD sources. Part 1 mechanisms &amp; Part 2 wing hinges print at 1:1; clamshell cradle &amp; wing doors print at 1:2 benchtop envelope with full 1:1 mounting interfaces.
+        13 watertight binary .STL meshes (0 open edges, 0 non-manifold edges) paired with 8 parametric OpenSCAD sources — covering every mechanism, tri-screen clamshell, modular rear compute blade, and weighted 75 Wh folding base shell, plus an interactive Fold/Telescope Kinematics Animator.
       </p>
     </div>
 
     <div class="blueprint-grid">
       <figure class="blueprint-figure">
-        <button type="button" class="blueprint-trigger" id="blueprintBtn" aria-label="Zoom CAD Kit 11-Part Preview Blueprint">
-          <img src="hardware/cad/cad_kit_preview.png" alt="Zoe Workstation CAD Kit 11-Part Preview"/>
+        <button type="button" class="blueprint-trigger" id="blueprintBtn" aria-label="Zoom CAD Kit 13-Part Preview Blueprint">
+          <img src="hardware/cad/cad_kit_preview.png" alt="Zoe Workstation CAD Kit 13-Part Complete Preview Blueprint"/>
         </button>
         <figcaption>
-          <span>2280 × 1368 Blueprint Preview · Click image or press <kbd>Z</kbd> to inspect full size</span>
+          <span>2280 × 1806 4×4 Complete Blueprint &amp; Assembly Preview · Click or press <kbd>Z</kbd> to zoom</span>
           <a href="hardware/cad/cad_kit_preview.png" download>Download Blueprint PNG</a>
         </figcaption>
       </figure>
@@ -1194,15 +1194,15 @@
         <div>
           <h3>Verified Kit Metrics</h3>
           <div class="cad-stats">
-            <div class="stat-box"><strong>11 .STL</strong><span>Watertight (0 open edges)</span></div>
-            <div class="stat-box"><strong>6 .SCAD</strong><span>Parametric sources</span></div>
-            <div class="stat-box"><strong>21,780</strong><span>Total triangles</span></div>
-            <div class="stat-box"><strong>644.58 cm³</strong><span>Total solid volume</span></div>
+            <div class="stat-box"><strong>13 .STL</strong><span>Watertight (0 open edges)</span></div>
+            <div class="stat-box"><strong>8 .SCAD</strong><span>Parametric sources</span></div>
+            <div class="stat-box"><strong>27,552</strong><span>Total triangles</span></div>
+            <div class="stat-box"><strong>903.26 cm³</strong><span>Total solid volume</span></div>
           </div>
         </div>
 
         <div class="doc-link-stack">
-          <a class="btn btn-primary" href="hardware/cad/viewer.html">Open Interactive 3D STL Viewer</a>
+          <a class="btn btn-primary" href="hardware/cad/viewer.html">Open 3D STL &amp; Kinematics Viewer</a>
           <a class="btn btn-secondary" href="hardware/cad/PRINT_GUIDE.txt">Read Print &amp; BOM Guide (PRINT_GUIDE.txt)</a>
           <a class="btn btn-ghost" href="hardware/cad/manifest.json">Inspect Geometry Manifest (manifest.json)</a>
         </div>
@@ -1211,17 +1211,18 @@
 
     <div class="filter-bar" role="region" aria-label="CAD Asset Filters">
       <div class="filter-buttons" role="group" aria-label="Filter CAD parts by category">
-        <button type="button" class="filter-btn active" data-filter="all" aria-pressed="true">All (17)</button>
-        <button type="button" class="filter-btn" data-filter="part1" aria-pressed="false">Part 1 · Mechanisms (6 STLs)</button>
-        <button type="button" class="filter-btn" data-filter="part2" aria-pressed="false">Part 2 · Clamshell (5 STLs)</button>
-        <button type="button" class="filter-btn" data-filter="scad" aria-pressed="false">Parametric .SCAD (6)</button>
+        <button type="button" class="filter-btn active" data-filter="all" aria-pressed="true">All (21)</button>
+        <button type="button" class="filter-btn" data-filter="part1" aria-pressed="false">Part 1 · Mechanisms (6)</button>
+        <button type="button" class="filter-btn" data-filter="part2" aria-pressed="false">Part 2 · Clamshell (5)</button>
+        <button type="button" class="filter-btn" data-filter="part3" aria-pressed="false">Part 3 · Blade &amp; Base (2)</button>
+        <button type="button" class="filter-btn" data-filter="scad" aria-pressed="false">Parametric .SCAD (8)</button>
       </div>
       <div class="search-wrap">
-        <input id="cadSearch" class="search-input" type="search" aria-label="Search CAD files" placeholder="Search parts, mm, hinge, twistlock..."/>
+        <input id="cadSearch" class="search-input" type="search" aria-label="Search CAD files" placeholder="Search parts, mm, blade, base, hinge, twistlock..."/>
       </div>
       <div class="shortcut-hint">
-        <span>Shortcuts: <kbd>1</kbd>–<kbd>4</kbd> filter · <kbd>/</kbd> search · <kbd>Z</kbd> zoom blueprint · <kbd>Esc</kbd> close</span>
-        <span id="cadCountLabel">Showing 17 of 17 CAD assets</span>
+        <span>Shortcuts: <kbd>1</kbd>–<kbd>5</kbd> filter · <kbd>/</kbd> search · <kbd>Z</kbd> zoom blueprint · <kbd>Esc</kbd> close</span>
+        <span id="cadCountLabel">Showing 21 of 21 CAD assets</span>
       </div>
     </div>
 
@@ -1448,7 +1449,48 @@
         </div>
       </article>
 
-      <!-- Parametric .SCAD Sources (01..06) -->
+      <!-- Part 3 STLs (12..13) -->
+      <article class="part-card" data-category="part3" data-search="12 rear compute blade enclosure sbc twistlock bayonet louver 116.0 94.0 36.0 4112 07_rear_compute_blade">
+        <div>
+          <div class="part-card-top">
+            <h3 class="part-title">12 · Rear Compute Blade Enclosure</h3>
+            <span class="tag gold">Part 3 · 1:1 STL</span>
+          </div>
+          <div class="part-file">hardware/cad/stl/12_rear_compute_blade_enclosure.stl</div>
+        </div>
+        <ul class="part-specs">
+          <li><span>Dims:</span> 116.0 × 94.0 × 36.0 mm · 1:1 functional</li>
+          <li><span>Mesh:</span> 4,112 tris · 112.64 cm³ · 205,684 B</li>
+          <li><span>Status:</span> watertight: 0 open edges</li>
+        </ul>
+        <p class="part-notes">Modular snap-on SBC housing with integrated 1:1 72 mm 3-lead Twist-Lock bayonet boss (mates 02 &amp; 07), 58×49 mm M2.5 SBC standoffs, 6 rear louvers &amp; dual side I/O bays.</p>
+        <div class="part-foot">
+          <span class="tag mint">watertight: 0 open edges</span>
+          <a class="dl-link" href="hardware/cad/stl/12_rear_compute_blade_enclosure.stl" download>Download .STL</a>
+        </div>
+      </article>
+
+      <article class="part-card" data-category="part3" data-search="13 weighted folding base shell battery 75wh mast clevis nest 168.0 126.0 26.0 1660 08_folding_battery_base">
+        <div>
+          <div class="part-card-top">
+            <h3 class="part-title">13 · Weighted 75 Wh Folding Base Shell</h3>
+            <span class="tag gold">Part 3 · 1:2 STL</span>
+          </div>
+          <div class="part-file">hardware/cad/stl/13_weighted_folding_base_shell.stl</div>
+        </div>
+        <ul class="part-specs">
+          <li><span>Dims:</span> 168.0 × 126.0 × 26.0 mm · 1:2 (328×252 ref)</li>
+          <li><span>Mesh:</span> 1,660 tris · 146.04 cm³ · 83,084 B</li>
+          <li><span>Status:</span> watertight: 0 open edges</li>
+        </ul>
+        <p class="part-notes">Exact footprint mate to 07 Center Cradle with twin 75 Wh battery/counterweight bays, central 40 mm flush mast nest channel, and rear M5 mast-pivot clevis + 90° stop.</p>
+        <div class="part-foot">
+          <span class="tag mint">watertight: 0 open edges</span>
+          <a class="dl-link" href="hardware/cad/stl/13_weighted_folding_base_shell.stl" download>Download .STL</a>
+        </div>
+      </article>
+
+      <!-- Parametric .SCAD Sources (01..08) -->
       <article class="part-card" data-category="scad" data-search="scad 01 biomimetic twistlock bayonet 4605">
         <div>
           <div class="part-card-top">
@@ -1563,10 +1605,48 @@
         </div>
       </article>
 
+      <article class="part-card" data-category="scad" data-search="scad 07 rear compute blade enclosure bayonet sbc louver">
+        <div>
+          <div class="part-card-top">
+            <h3 class="part-title">07_rear_compute_blade.scad</h3>
+            <span class="tag gold">Parametric .SCAD</span>
+          </div>
+          <div class="part-file">hardware/cad/07_rear_compute_blade.scad</div>
+        </div>
+        <ul class="part-specs">
+          <li><span>Source:</span> Parametric 1:1 Functional OpenSCAD</li>
+          <li><span>Outputs:</span> STL 12 (Rear Compute Blade Enclosure)</li>
+        </ul>
+        <p class="part-notes">Part 3A: Snap-on rear SBC compute blade (116 × 94 × 36 mm) with integrated 3-lead Twist-Lock male bayonet, 58×49 mm standoffs, louvers &amp; side I/O cutouts.</p>
+        <div class="part-foot">
+          <span class="tag">OpenSCAD</span>
+          <a class="dl-link" href="hardware/cad/07_rear_compute_blade.scad" download>Download .SCAD</a>
+        </div>
+      </article>
+
+      <article class="part-card" data-category="scad" data-search="scad 08 folding battery base shell 75wh mast clevis">
+        <div>
+          <div class="part-card-top">
+            <h3 class="part-title">08_folding_battery_base.scad</h3>
+            <span class="tag gold">Parametric .SCAD</span>
+          </div>
+          <div class="part-file">hardware/cad/08_folding_battery_base.scad</div>
+        </div>
+        <ul class="part-specs">
+          <li><span>Source:</span> Parametric 1:2 Envelope / 1:1 Mast OpenSCAD</li>
+          <li><span>Outputs:</span> STL 13 (Weighted 75 Wh Folding Base Shell)</li>
+        </ul>
+        <p class="part-notes">Part 3B: Weighted 75 Wh folding base shell (168 × 126 × 26 mm) with central 40 mm mast nest channel, twin counterweight bays, and M5 clevis pivot.</p>
+        <div class="part-foot">
+          <span class="tag">OpenSCAD</span>
+          <a class="dl-link" href="hardware/cad/08_folding_battery_base.scad" download>Download .SCAD</a>
+        </div>
+      </article>
+
       <div id="cadEmptyState" class="cad-empty-state" hidden role="status" aria-live="polite">
         <p class="cad-empty-title">No matching CAD assets found</p>
         <p class="cad-empty-desc" id="cadEmptyDesc">No STL parts or parametric .SCAD sources match the current search or category filter.</p>
-        <button type="button" class="btn btn-secondary" id="cadResetBtn">Reset filter / Show all 17</button>
+        <button type="button" class="btn btn-secondary" id="cadResetBtn">Reset filter / Show all 21</button>
       </div>
     </div>
   </section>
@@ -1644,7 +1724,7 @@
         <h2 id="studio-heading">Creative Studio Engines &amp; 9-Sister Honeycomb Architecture</h2>
       </div>
       <p class="section-note">
-        Original pure-Python stdlib engines integrated into a 12-tab browser Workbench and native Tkinter GEM Desktop — zero external dependencies, deterministic execution, and 26 embedded manuals / 53 tutorial steps.
+        Original pure-Python stdlib engines integrated into a 12-tab local browser Workbench, native Tkinter GEM Desktop, and our <a href="playground.html" style="color:#34d399;font-weight:bold;">zero-install Live Browser Playground</a> — zero external dependencies, deterministic execution, and 26 embedded manuals / 53 tutorial steps.
       </p>
     </div>
 
@@ -1935,11 +2015,11 @@
 <div id="blueprintLightbox" class="lightbox" role="dialog" aria-modal="true" aria-labelledby="lightboxTitle" aria-hidden="true">
   <div class="lightbox-dialog">
     <div class="lightbox-bar">
-      <span id="lightboxTitle">Zoe Workstation CAD Kit · 11-Part Blueprint Preview (2280 × 1368)</span>
+      <span id="lightboxTitle">Zoe Workstation CAD Kit · 13-Part Complete Blueprint &amp; Assembly Preview (2280 × 1806)</span>
       <button type="button" class="lightbox-close" id="lightboxClose">Close (Esc)</button>
     </div>
     <div class="lightbox-body">
-      <img src="hardware/cad/cad_kit_preview.png" alt="Zoe Workstation CAD Kit 11-Part Blueprint Enlarged View"/>
+      <img src="hardware/cad/cad_kit_preview.png" alt="Zoe Workstation CAD Kit 13-Part Complete Blueprint Enlarged View"/>
     </div>
   </div>
 </div>
@@ -2111,7 +2191,8 @@
     if (ev.key === "1") { setCategory("all"); }
     else if (ev.key === "2") { setCategory("part1"); }
     else if (ev.key === "3") { setCategory("part2"); }
-    else if (ev.key === "4") { setCategory("scad"); }
+    else if (ev.key === "4") { setCategory("part3"); }
+    else if (ev.key === "5") { setCategory("scad"); }
     else if (ev.key === "/") {
       if (searchInput) {
         ev.preventDefault();

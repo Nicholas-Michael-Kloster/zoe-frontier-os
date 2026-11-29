@@ -1165,6 +1165,120 @@ def build_11_wing_hinge_right() -> SolidMesh:
 
 
 # ==============================================================================
+# PART 3 BUILDERS (12..13) — REAR COMPUTE BLADE & WEIGHTED FOLDING BASE SHELL
+# ==============================================================================
+def build_12_rear_compute_blade() -> SolidMesh:
+    """1:1 Modular Rear Compute Blade Enclosure (116.0 x 94.0 x 36.0 mm) w/ Integrated Twist-Lock."""
+    m = SolidMesh()
+
+    # 1. Flat rear vented deck (z=0.0..3.8 mm) framing 6 real through-louver exhaust slots
+    #    Outer border frames around x in [-34.0, +34.0], y in [-31.0, +31.0]:
+    m.add_panel_box(-58.0, -47.0, 0.0, -34.0, 47.0, 3.8, seg_len=36.0)
+    m.add_panel_box(34.0, -47.0, 0.0, 58.0, 47.0, 3.8, seg_len=36.0)
+    m.add_panel_box(-34.2, -47.0, 0.0, 34.2, -31.0, 3.8, seg_len=36.0)
+    m.add_panel_box(-34.2, 31.0, 0.0, 34.2, 47.0, 3.8, seg_len=36.0)
+    #    5 intermediate solid louver slats leaving 6 open 4.5 mm vents across y in [-31, +31]:
+    #    Slots at [-31.0,-26.5], [-19.5,-15.0], [-8.0,-3.5], [3.5,8.0], [15.0,19.5], [26.5,31.0]
+    for ya, yb in ((-26.5, -19.5), (-15.0, -8.0), (-3.5, 3.5), (8.0, 15.0), (19.5, 26.5)):
+        m.add_box(-34.2, ya, 0.0, 34.2, yb, 3.8)
+
+    # 2. Perimeter structural walls (4.2 mm thick, z=3.4..22.0 mm) with real side I/O cutouts
+    #    Bottom & Top walls (solid with rear thermal relief notches)
+    m.add_panel_box(-58.0, -47.0, 3.4, 58.0, -42.8, 22.0, seg_len=36.0)
+    m.add_panel_box(-58.0, 42.8, 3.4, 58.0, 47.0, 22.0, seg_len=36.0)
+
+    #    Left wall (x=-58.0..-53.8) split around 44.0 x 12.0 mm HDMI/USB/Ethernet I/O bay (y=-22..+22, z=6.0..18.0)
+    m.add_box(-58.0, -43.0, 3.4, -53.8, -22.0, 22.0)
+    m.add_box(-58.0, 22.0, 3.4, -53.8, 43.0, 22.0)
+    m.add_box(-58.0, -22.2, 3.4, -53.8, 22.2, 6.0)
+    m.add_box(-58.0, -22.2, 18.0, -53.8, 22.2, 22.0)
+
+    #    Right wall (x=+53.8..+58.0) split around 32.0 x 11.0 mm dual USB-C bay (y=-16..+16, z=6.0..17.0)
+    m.add_box(53.8, -43.0, 3.4, 58.0, -16.0, 22.0)
+    m.add_box(53.8, 16.0, 3.4, 58.0, 43.0, 22.0)
+    m.add_box(53.8, -16.2, 3.4, 58.0, 16.2, 6.0)
+    m.add_box(53.8, -16.2, 17.0, 58.0, 16.2, 22.0)
+
+    # 3. 4x Internal M2.5 SBC mounting standoffs (canonical 58.0 x 49.0 mm pattern, z=3.5..10.5 mm)
+    for sx in (-1.0, 1.0):
+        for sy in (-1.0, 1.0):
+            m.add_annulus(1.35, 3.25, 3.5, 10.5, segs=20, cx=sx * 29.0, cy=sy * 24.5)
+
+    # 4. 4x Corner M3 enclosure lid bosses (x=+/-51.0, y=+/-40.0, z=3.5..22.0 mm)
+    for sx in (-1.0, 1.0):
+        for sy in (-1.0, 1.0):
+            m.add_annulus(1.35, 3.8, 3.5, 22.0, segs=20, cx=sx * 51.0, cy=sy * 40.0)
+
+    # 5. Structural front spider bridge (z=18.8..22.0 mm) anchoring Twist-Lock collar to outer walls
+    #    while leaving 4 corner convective ventilation windows above the SBC cavity
+    m.add_annulus(9.0, 36.0, 18.8, 22.0, segs=72)
+    m.add_box(-54.2, -10.0, 18.8, -32.0, 10.0, 22.0)
+    m.add_box(32.0, -10.0, 18.8, 54.2, 10.0, 22.0)
+    m.add_box(-10.0, -43.2, 18.8, 10.0, -32.0, 22.0)
+    m.add_box(-10.0, 32.0, 18.8, 10.0, 43.2, 22.0)
+
+    # 6. Integrated 1:1 Biomimetic 3-Lead Twist-Lock Male Bayonet Collar (z=21.6..36.0 mm)
+    #    Matches 01_twistlock_puck_male.stl & 02_twistlock_receiver_female.stl directly!
+    m.add_annulus(9.0, 36.0, 21.6, 25.0, segs=108, r_out_fn=lambda t: 36.0 + 0.55 * math.cos(36.0 * t))
+    m.add_annulus(9.0, 23.0, 24.6, 36.0, segs=72)
+    for k in range(3):
+        a0 = k * 120.0
+        m.add_arc_wedge(22.2, 28.2, a0, a0 + 48.0, 30.4, 31.9, 3.2, steps=18, taper_radial=1.2)
+    return m
+
+
+def build_13_weighted_folding_base() -> SolidMesh:
+    """1:2 Benchtop Weighted 75 Wh Folding Battery Base (168.0 x 126.0 x 26.0 mm) w/ 1:1 Mast Clevis."""
+    m = SolidMesh()
+
+    # 1. Flat structural floorplate (exact 168.0 x 126.0 mm mate to 07 Center OLED Cradle)
+    m.add_panel_box(-84.0, -63.0, 0.0, 84.0, 63.0, 3.6, seg_len=42.0)
+
+    # 2. Outer perimeter walls (5.0 mm thick, z=3.3..20.0 mm; slight overlaps prevent coincident edges)
+    #    Left & Right flanks tucked between front/rear walls
+    m.add_panel_box(-84.0, -58.4, 3.3, -79.0, 58.4, 19.9, seg_len=42.0)
+    m.add_panel_box(79.0, -58.4, 3.3, 84.0, 58.4, 19.9, seg_len=42.0)
+    #    Front wall split around central 40.0 mm open mast-nest exit (x in [-20.0, +20.0])
+    m.add_panel_box(-84.0, 58.0, 3.3, -20.0, 63.0, 20.0, seg_len=36.0)
+    m.add_panel_box(20.0, 58.0, 3.3, 84.0, 63.0, 20.0, seg_len=36.0)
+    #    Rear wall (y=-63.0..-58.0): solid left + 90 deg upright mast stop + USB-C cutout on rear-right (x=54..70, z=6..15)
+    m.add_panel_box(-84.0, -63.0, 3.3, 54.0, -58.0, 20.0, seg_len=42.0)
+    m.add_box(70.0, -63.0, 3.3, 84.0, -58.0, 20.0)
+    m.add_box(53.6, -62.9, 3.3, 70.4, -58.1, 6.0)
+    m.add_box(53.6, -62.9, 15.0, 70.4, -58.1, 19.9)
+
+    # 3. Twin longitudinal spine rails framing the 40.0 mm flush collapsed telescoping mast nest channel
+    #    (x=-24.2..-20.0 and +20.0..+24.2, y=-44.5..+58.4, z=3.3..19.9 mm)
+    m.add_panel_box(-24.2, -44.5, 3.3, -20.0, 58.4, 19.9, seg_len=36.0)
+    m.add_panel_box(20.0, -44.5, 3.3, 24.2, 58.4, 19.9, seg_len=36.0)
+
+    # 4. Twin raised rear mast-pivot clevis ears (y=-62.8..-44.0, z=3.4..26.0 mm)
+    #    Bored coaxially along X at (y=-52.5, z=16.5) with d=5.4 mm for BOM 1x M5 x 35 mm hinge bolt!
+    #    Under ry_deg=90.0: (x_loc, y_loc, z_loc) -> (z_loc, y_loc, -x_loc).
+    for x0_ear, x1_ear in ((-24.1, -17.6), (17.6, 24.1)):
+        ear_tris = m.build_bored_box_tris(
+            -26.0, -62.8, x0_ear, -3.4, -44.0, x1_ear,
+            cx=-16.5, cy=-52.5, r_bore=2.7, segs=24, radial_rings=1,
+        )
+        m.add_triangles(transform_tris(ear_tris, ry_deg=90.0))
+
+    # 5. Twin symmetrical 75 Wh battery / counterweight bay cell-locator cross-ribs (z=3.4..7.5 mm)
+    for sx in (-1.0, 1.0):
+        rx0, rx1 = (-79.2, -24.0) if sx < 0 else (24.0, 79.2)
+        for ry in (-20.0, 20.0):
+            m.add_box(rx0, ry - 1.8, 3.4, rx1, ry + 1.8, 7.5)
+
+    # 6. 6x M3 top-cover pilot bosses (4 outer corners + 2 front-spine bosses, d=2.7 mm, z=3.4..19.9 mm)
+    for bx, by in (
+        (-75.5, -54.5), (75.5, -54.5),
+        (-75.5, 54.5), (75.5, 54.5),
+        (-27.7, 54.5), (27.7, 54.5),
+    ):
+        m.add_annulus(1.35, 3.7, 3.4, 19.9, segs=18, cx=bx, cy=by)
+    return m
+
+
+# ==============================================================================
 # FAST HIGH-DPI ISOMETRIC 3D CAD RENDERER (PURE NUMPY + PIL)
 # ==============================================================================
 def render_mesh_iso_tile(
@@ -1225,8 +1339,125 @@ def render_mesh_iso_tile(
     return im
 
 
+def _build_assembly_snapshot_tris(mode: str = "open") -> list[tuple[np.ndarray, tuple[int, int, int]]]:
+    """Compose multi-color 3D workstation assembly solids for preview tiles ('open' or 'closed')."""
+    parts: list[tuple[np.ndarray, tuple[int, int, int]]] = []
+
+    def box_tris(x0, y0, z0, x1, y1, z1) -> np.ndarray:
+        sm = SolidMesh()
+        sm.add_box(x0, y0, z0, x1, y1, z1)
+        return sm.all_triangles()
+
+    # 1. Weighted 75 Wh Folding Base Shell (168 x 126 x 20 mm)
+    parts.append((box_tris(-84, -63, 0, 84, 63, 20), (76, 114, 152)))
+    # Battery bay accents (twin counterweight packs)
+    parts.append((box_tris(-76, -54, 18, -26, 54, 21), (45, 212, 191)))
+    parts.append((box_tris(26, -54, 18, 76, 54, 21), (45, 212, 191)))
+
+    if mode == "open":
+        # 2. 3-Stage Telescoping Mast extended upright at rear (y=-52)
+        parts.append((box_tris(-17, -60, 18, 17, -44, 72), (94, 218, 238)))
+        parts.append((box_tris(-13, -58, 70, 13, -46, 122), (56, 189, 248)))
+        parts.append((box_tris(-10, -56, 120, 10, -48, 168), (125, 211, 252)))
+
+        # 3. Center OLED Chassis Cradle standing upright facing +Y (y=-42..-28, z=118..244)
+        parts.append((box_tris(-84, -42, 118, 84, -30, 244), (56, 189, 248)))
+        # Glowing center OLED screen
+        parts.append((box_tris(-74, -29.8, 128, 74, -28.5, 234), (16, 185, 129)))
+        # Top Pen-Clicker crown
+        parts.append((box_tris(-11, -40, 244, 11, -30, 258), (243, 86, 112)))
+
+        # 4. Left & Right Armored Wing Doors opened to 20 deg ergonomic cockpit wrap!
+        wing_l = box_tris(-83, -6, -63, 0, 4, 63)
+        oled_l = box_tris(-76, 4.2, -53, -6, 5.2, 53)
+        wing_r = box_tris(0, -6, -63, 83, 4, 63)
+        oled_r = box_tris(6, 4.2, -53, 76, 5.2, 53)
+        parts.append((transform_tris(wing_l, rz_deg=-22.0, offset=(-84.0, -35.0, 181.0)), (52, 211, 153)))
+        parts.append((transform_tris(oled_l, rz_deg=-22.0, offset=(-84.0, -35.0, 181.0)), (56, 189, 248)))
+        parts.append((transform_tris(wing_r, rz_deg=22.0, offset=(84.0, -35.0, 181.0)), (243, 86, 112)))
+        parts.append((transform_tris(oled_r, rz_deg=22.0, offset=(84.0, -35.0, 181.0)), (56, 189, 248)))
+
+        # 5. Rear Compute Blade docked on Twist-Lock behind Center Cradle (y=-76..-44)
+        parts.append((box_tris(-58, -74, 134, 58, -48, 228), (251, 146, 60)))
+        parts.append((box_tris(-28, -48, 153, 28, -42, 209), (234, 179, 75)))
+    else:
+        # Closed Sub-Keyboard Armored Slab: Mast collapsed inside 40 mm nest, Cradle & Wings folded flat!
+        parts.append((box_tris(-17, -56, 14, 17, 56, 22), (94, 218, 238)))
+        # Center Cradle folded flat atop base (z=22..35)
+        parts.append((box_tris(-84, -63, 22, 84, 63, 35), (56, 189, 248)))
+        # Left & Right Armored Wing Doors folded 180 deg across top (z=35..46) with 1 mm center seam!
+        parts.append((box_tris(-84, -63, 35, -0.8, 63, 46), (52, 211, 153)))
+        parts.append((box_tris(0.8, -63, 35, 84, 63, 46), (243, 86, 112)))
+        # Top armored typewriter-case ribs
+        for ry in (-38, -14, 14, 38):
+            parts.append((box_tris(-74, ry - 2.5, 46, -8, ry + 2.5, 49), (234, 179, 75)))
+            parts.append((box_tris(8, ry - 2.5, 46, 74, ry + 2.5, 49), (234, 179, 75)))
+        # Pen-Clicker crown recessed at top center seam
+        parts.append((box_tris(-11, 56, 28, 11, 66, 42), (243, 86, 112)))
+    return parts
+
+
+def render_assembly_tile(
+    mode: str,
+    title: str,
+    subtitle: str,
+    w: int = 560,
+    h: int = 430,
+) -> Image.Image:
+    """Render a multi-part color-coded 3D workstation assembly snapshot tile."""
+    im = Image.new("RGB", (w, h), (15, 22, 36))
+    d = ImageDraw.Draw(im)
+    colored_parts = _build_assembly_snapshot_tris(mode)
+    all_pts = np.concatenate([t.reshape(-1, 3) for t, _ in colored_parts], axis=0)
+    center = 0.5 * (all_pts.min(axis=0) + all_pts.max(axis=0))
+    span = max(1e-6, float(np.max(np.linalg.norm(all_pts - center, axis=1))))
+
+    az = math.radians(32.0 if mode == "open" else 38.0)
+    el = math.radians(22.0 if mode == "open" else 30.0)
+    Rz = np.array([[math.cos(az), -math.sin(az), 0.0], [math.sin(az), math.cos(az), 0.0], [0.0, 0.0, 1.0]])
+    Rx = np.array([[1.0, 0.0, 0.0], [0.0, math.cos(el), -math.sin(el)], [0.0, math.sin(el), math.cos(el)]])
+    R = Rx @ Rz
+
+    light1 = np.array([0.45, -0.55, 0.70])
+    light1 /= np.linalg.norm(light1)
+    light2 = np.array([-0.60, 0.30, 0.50])
+    light2 /= np.linalg.norm(light2)
+
+    scale = min(w * 0.42, (h - 76) * 0.43) / span
+    cx_p, cy_p = w * 0.5, (h + 52) * 0.52
+
+    draw_list = []
+    for tris, rgb in colored_parts:
+        rot = np.einsum("nij,kj->nik", tris - center, R)
+        nvec = np.cross(rot[:, 1] - rot[:, 0], rot[:, 2] - rot[:, 0])
+        nlen = np.linalg.norm(nvec, axis=1, keepdims=True)
+        nhat = np.divide(nvec, np.where(nlen > 1e-12, nlen, 1.0))
+        diff = np.clip(nhat @ light1, 0.0, 1.0) * 0.72 + np.clip(nhat @ light2, 0.0, 1.0) * 0.25 + 0.26
+        depth = rot[:, :, 1].mean(axis=1)
+        br, bg, bb = rgb
+        for idx in range(len(rot)):
+            if nhat[idx, 1] > 0.15:
+                continue
+            tri = rot[idx]
+            poly = [(cx_p + float(tri[k, 0]) * scale, cy_p - float(tri[k, 2]) * scale) for k in range(3)]
+            sh = float(min(1.15, diff[idx]))
+            col = (min(255, int(br * sh)), min(255, int(bg * sh)), min(255, int(bb * sh)))
+            draw_list.append((float(depth[idx]), poly, col))
+
+    draw_list.sort(key=lambda item: -item[0])
+    for _, poly, col in draw_list:
+        d.polygon(poly, fill=col)
+
+    d.rounded_rectangle([6, 6, w - 7, h - 7], radius=10, outline=(56, 189, 248), width=2)
+    f_t = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf", 14)
+    f_s = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf", 11)
+    d.text((16, 16), title[:46], fill=(56, 189, 248), font=f_t)
+    d.text((16, 37), subtitle[:62], fill=(148, 172, 198), font=f_s)
+    return im
+
+
 def render_summary_tile(manifest: list[dict], w: int = 560, h: int = 430) -> Image.Image:
-    """Slot 12 CAD Title Block / Scale & Detent Legend Card."""
+    """Slot 16 CAD Title Block / Scale & Full 13-Part Mating Legend Card."""
     im = Image.new("RGB", (w, h), (13, 20, 34))
     d = ImageDraw.Draw(im)
     d.rounded_rectangle([6, 6, w - 7, h - 7], radius=10, outline=(234, 179, 75), width=2)
@@ -1241,18 +1472,18 @@ def render_summary_tile(manifest: list[dict], w: int = 560, h: int = 430) -> Ima
         for p in manifest
     )
 
-    d.text((18, 18), "12 · CAD KIT TITLE BLOCK & MATING LEGEND", fill=(242, 196, 92), font=f_t)
+    d.text((18, 18), "16 · FULL WORKSTATION CAD TITLE BLOCK", fill=(242, 196, 92), font=f_t)
     d.line([(16, 46), (w - 17, 46)], fill=(46, 68, 98), width=1)
 
     lines = [
-        ("KIT COVERAGE", "Part 1 (01-06) + Part 2 Clamshell (07-11)", (56, 189, 248)),
+        ("KIT COVERAGE", "Part 1 (01-06) + Part 2 (07-11) + Part 3 (12-13)", (56, 189, 248)),
         ("CHASSIS SCALE", "1:2 Benchtop (168x126mm) | 1:1 Ref (328x252mm)", (226, 232, 240)),
-        ("13.3\" OLED REF", "286.5 x 179.0 mm Active (Tri-Screen Canvas)", (148, 172, 198)),
-        ("PART 1 INTERFACES", "1:1 Scale: 82mm Twist-Lock (83mm STL M4 PCD)", (52, 211, 153)),
-        ("PEN-CLICKER MOUNT", "2x M3 @ 33mm + 30mm Standoffs + 18mm Channel", (243, 86, 112)),
-        ("MAST YOKE", "20x17.6mm (XxZ) D-Flat (segs=64) + 3.6mm X-Pin", (94, 218, 238)),
+        ("COMPUTE BLADE", "12: 116x94x36mm 1:1 Twist-Lock + 58x49 SBC Bay", (251, 146, 60)),
+        ("BATTERY BASE", "13: 168x126x26mm 75Wh Bays + 40mm Nest + M5", (45, 212, 191)),
+        ("TWIST-LOCK PAD", "82mm OD @ (0,0) · 83mm M4 PCD · 18mm Bore", (52, 211, 153)),
+        ("PEN-CLICKER", "2x M3 @ 33mm + 30mm Standoffs + 18mm Channel", (243, 86, 112)),
+        ("MAST YOKE", "20x17.6mm (XxZ) D-Flat (segs=64) + 3.6mm Pin", (94, 218, 238)),
         ("MAGNET DETENTS", "0/15/25 Hinge + 180 deg Bezel-Pair N52 (4x2mm)", (234, 179, 75)),
-        ("FLEX RIBBON BORE", "7.0mm ID (>=6.4mm ID / >=3.2mm Bend Radius)", (192, 132, 252)),
         ("MESH TOTALS", f"{len(manifest)} STLs · {total_tris:,} tris · {total_vol:.1f} cm3", (226, 232, 240)),
         ("WATERTIGHT CHECK", "PASS: 0 Open · 0 Non-Manifold · 0 Degenerate" if all_ok else "CHECK FAILED", (52, 211, 153)),
     ]
@@ -1264,7 +1495,7 @@ def render_summary_tile(manifest: list[dict], w: int = 560, h: int = 430) -> Ima
         y += 33
 
     d.rounded_rectangle([16, h - 42, w - 17, h - 14], radius=6, fill=(21, 32, 54), outline=(46, 68, 98), width=1)
-    d.text((26, h - 34), "Zoe Workstation V2 · Open viewer.html for 3D Spin", fill=(242, 196, 92), font=f_s)
+    d.text((26, h - 34), "Open viewer.html for 3D Spin & Fold Kinematics!", fill=(242, 196, 92), font=f_s)
     return im
 
 
@@ -1294,7 +1525,8 @@ def encode_indexed_mesh(all_t: np.ndarray, rgb: tuple[int, int, int]) -> dict:
 
 
 def write_interactive_viewer(manifest: list[dict], viewer_meshes: dict[str, dict]) -> Path:
-    """Write a self-contained zero-CDN interactive 3D WebGL-free HTML5 Canvas CAD Viewer."""
+    """Write a self-contained zero-CDN interactive 3D WebGL-free HTML5 Canvas CAD Viewer
+    with single-part STL inspection (13 watertight parts) and live Assembly Kinematics."""
     html_path = KIT_DIR / "viewer.html"
     payload_json = json.dumps({"manifest": manifest, "meshes": viewer_meshes})
     html_text = f"""<!DOCTYPE html>
@@ -1303,7 +1535,7 @@ def write_interactive_viewer(manifest: list[dict], viewer_meshes: dict[str, dict
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
 <link rel="icon" href="data:,"/>
-<title>Zoe Workstation V2 — Interactive 3D CAD &amp; STL Kit Viewer</title>
+<title>Zoe Workstation V2 — Interactive 3D CAD &amp; Kinematics Viewer</title>
 <style>
   * {{ box-sizing:border-box; }}
   body {{ margin:0; min-height:100vh; display:flex; flex-direction:column; background:#0b1120; color:#e2e8f0; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }}
@@ -1317,12 +1549,19 @@ def write_interactive_viewer(manifest: list[dict], viewer_meshes: dict[str, dict
   .part-btn small {{ display:block; color:#94a3b8; margin-top:4px; font-size:11px; }}
   .badge {{ display:inline-block; font-size:10px; padding:1px 6px; border-radius:4px; background:#1e293b; color:#38bdf8; border:1px solid #334155; margin-left:6px; }}
   .stage {{ background:#0e1626; border:1px solid #2b3d59; border-radius:8px; position:relative; display:flex; flex-direction:column; min-height:360px; }}
+  .asm-hud {{ display:none; padding:10px 14px; border-bottom:1px solid #2b3d59; background:#121d32; gap:10px; align-items:center; flex-wrap:wrap; font-size:12px; }}
+  .asm-hud.show {{ display:flex; }}
+  .asm-hud input[type=range] {{ flex:1; min-width:150px; accent-color:#eab34b; cursor:pointer; }}
+  .asm-btn {{ background:#1e293b; color:#e2e8f0; border:1px solid #334155; border-radius:4px; padding:4px 9px; cursor:pointer; font-family:inherit; font-size:11px; }}
+  .asm-btn:hover {{ border-color:#eab34b; color:#eab34b; }}
+  .asm-btn.active {{ background:#eab34b; color:#0b1120; border-color:#eab34b; font-weight:bold; }}
   .canvas-wrap {{ position:relative; flex:1; min-height:300px; }}
   canvas {{ position:absolute; inset:0; width:100%; height:100%; cursor:grab; display:block; touch-action:none; }}
   canvas:active {{ cursor:grabbing; }}
   .bar {{ padding:10px 14px; border-top:1px solid #2b3d59; display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; font-size:12px; }}
   .bar-ctrls {{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; }}
   button.ctrl {{ background:#38bdf8; color:#0b1120; border:none; border-radius:5px; padding:6px 12px; font-weight:bold; cursor:pointer; font-family:inherit; }}
+  button.ctrl.gold {{ background:#eab34b; color:#0b1120; }}
   a.dl {{ color:#34d399; text-decoration:none; border:1px solid #34d399; padding:5px 10px; border-radius:5px; }}
   @media (max-width:900px) {{
     .wrap {{ grid-template-columns:1fr; flex:none; }}
@@ -1334,16 +1573,27 @@ def write_interactive_viewer(manifest: list[dict], viewer_meshes: dict[str, dict
 </head>
 <body>
 <header>
-  <div><strong>ZOE WORKSTATION V2 · 3D-PRINTABLE CAD HARDWARE KIT</strong> <span style="color:#94a3b8">(11 Watertight Binary .STL Parts + 6 Parametric .SCAD Sources)</span></div>
-  <div style="color:#34d399;">Drag/Touch to Rotate · Scroll to Zoom · 0 External Dependencies</div>
+  <div><strong>ZOE WORKSTATION V2 · 3D-PRINTABLE CAD HARDWARE KIT</strong> <span style="color:#94a3b8">(13 Watertight Binary .STL Parts + 8 Parametric .SCAD Sources)</span></div>
+  <div style="color:#34d399;">Drag/Touch to Rotate · Scroll to Zoom · Live Fold Kinematics · 0 CDNs</div>
 </header>
 <div class="wrap">
   <aside class="side" id="partList"></aside>
   <main class="stage">
+    <div class="asm-hud" id="asmHud">
+      <strong style="color:#eab34b;">FOLD / TELESCOPE KINEMATICS:</strong>
+      <input type="range" id="asmSlider" min="0" max="100" value="85" aria-label="Workstation Fold and Telescope Progress"/>
+      <span id="asmPhaseLabel" style="color:#38bdf8;min-width:170px;">85% · Tri-Screen Open</span>
+      <button type="button" class="asm-btn" id="btnPlayAsm">Play Cycle</button>
+      <button type="button" class="asm-btn" data-pose="0">0% Slab</button>
+      <button type="button" class="asm-btn" data-pose="52">52% Raised</button>
+      <button type="button" class="asm-btn" data-pose="84">84% Pen-Click</button>
+      <button type="button" class="asm-btn" data-pose="100">100% Docked</button>
+    </div>
     <div class="canvas-wrap"><canvas id="cv"></canvas></div>
     <div class="bar">
       <div id="partInfo">Loading CAD kit...</div>
       <div class="bar-ctrls">
+        <button class="ctrl gold" id="btnAsm">Assembly Kinematics</button>
         <button class="ctrl" id="btnWire">Toggle Wireframe</button>
         <button class="ctrl" id="btnReset">Reset View</button>
         <a id="dlLink" class="dl" href="#" download>Download .STL</a>
@@ -1357,7 +1607,8 @@ const cv = document.getElementById('cv');
 const ctx = cv.getContext('2d');
 const DEFAULT_VIEW = {{ az: 0.68, el: 0.48, zoom: 1.0 }};
 let curIdx = 0, az = DEFAULT_VIEW.az, el = DEFAULT_VIEW.el, zoom = DEFAULT_VIEW.zoom;
-let wire = false, dragging = false, activePtr = null, lx = 0, ly = 0, rafPending = false;
+let wire = false, asmMode = false, asmPct = 85, asmPlaying = false, asmDir = 1;
+let dragging = false, activePtr = null, lx = 0, ly = 0, rafPending = false;
 
 function scheduleDraw() {{
   if (rafPending) return;
@@ -1374,6 +1625,7 @@ function renderList() {{
   const groups = [
     {{ kit: 1, title: 'Part 1 · Core Mechanisms (01–06)' }},
     {{ kit: 2, title: 'Part 2 · Tri-Screen Clamshell Enclosure (07–11)' }},
+    {{ kit: 3, title: 'Part 3 · Compute Blade & Folding Base (12–13)' }},
   ];
   for (const g of groups) {{
     const hdr = document.createElement('div');
@@ -1384,7 +1636,7 @@ function renderList() {{
       if ((p.kit_part || 1) !== g.kit) return;
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'part-btn' + (i === curIdx ? ' active' : '');
+      btn.className = 'part-btn' + (!asmMode && i === curIdx ? ' active' : '');
       btn.addEventListener('click', () => selectPart(i));
 
       const strong = document.createElement('strong');
@@ -1406,7 +1658,40 @@ function renderList() {{
   }}
 }}
 
+function updateAsmLabel() {{
+  const lbl = document.getElementById('asmPhaseLabel');
+  let stage = 'Closed Armored Slab';
+  if (asmPct >= 86) stage = 'Blade Twist-Locked (45°)';
+  else if (asmPct >= 58) stage = 'Pen-Click Tri-Screen Reveal';
+  else if (asmPct >= 28) stage = '3-Stage Mast Telescoping';
+  else if (asmPct >= 5) stage = 'Mast Unfolding (0°→90°)';
+  lbl.textContent = `${{Math.round(asmPct)}}% · ${{stage}}`;
+  if (asmMode) {{
+    document.getElementById('partInfo').textContent =
+      `ASSEMBLY KINEMATICS | ${{Math.round(asmPct)}}% (${{stage}}) | 13 Watertight STLs · 1:2 Benchtop + 1:1 Interfaces`;
+  }}
+}}
+
+function setAsmMode(on) {{
+  asmMode = !!on;
+  if (!asmMode) asmPlaying = false;
+  document.getElementById('asmHud').classList.toggle('show', asmMode);
+  document.getElementById('btnAsm').textContent = asmMode ? 'Exit Kinematics' : 'Assembly Kinematics';
+  document.getElementById('btnPlayAsm').textContent = asmPlaying ? 'Pause' : 'Play Cycle';
+  renderList();
+  if (asmMode) {{
+    updateAsmLabel();
+    draw();
+  }} else {{
+    selectPart(curIdx);
+  }}
+}}
+
 function selectPart(i) {{
+  asmMode = false;
+  asmPlaying = false;
+  document.getElementById('asmHud').classList.remove('show');
+  document.getElementById('btnAsm').textContent = 'Assembly Kinematics';
   curIdx = i;
   renderList();
   const p = DATA.manifest[i];
@@ -1458,18 +1743,209 @@ cv.addEventListener('wheel', e => {{
   scheduleDraw();
 }}, {{ passive: false }});
 
-document.getElementById('btnWire').addEventListener('click', () => {{
-  wire = !wire;
-  draw();
-}});
+document.getElementById('btnAsm').addEventListener('click', () => setAsmMode(!asmMode));
+document.getElementById('btnWire').addEventListener('click', () => {{ wire = !wire; draw(); }});
 document.getElementById('btnReset').addEventListener('click', () => {{
   az = DEFAULT_VIEW.az;
   el = DEFAULT_VIEW.el;
   zoom = DEFAULT_VIEW.zoom;
   draw();
 }});
+document.getElementById('asmSlider').addEventListener('input', e => {{
+  asmPct = Number(e.target.value);
+  asmPlaying = false;
+  document.getElementById('btnPlayAsm').textContent = 'Play Cycle';
+  updateAsmLabel();
+  scheduleDraw();
+}});
+document.getElementById('btnPlayAsm').addEventListener('click', () => {{
+  if (!asmMode) setAsmMode(true);
+  asmPlaying = !asmPlaying;
+  document.getElementById('btnPlayAsm').textContent = asmPlaying ? 'Pause' : 'Play Cycle';
+  if (asmPlaying) stepAnim();
+}});
+document.querySelectorAll('[data-pose]').forEach(btn => {{
+  btn.addEventListener('click', () => {{
+    asmPct = Number(btn.getAttribute('data-pose'));
+    document.getElementById('asmSlider').value = String(asmPct);
+    asmPlaying = false;
+    document.getElementById('btnPlayAsm').textContent = 'Play Cycle';
+    updateAsmLabel();
+    draw();
+  }});
+}});
+
+function stepAnim() {{
+  if (!asmPlaying || !asmMode) return;
+  asmPct += asmDir * 0.65;
+  if (asmPct >= 100) {{ asmPct = 100; asmDir = -1; }}
+  if (asmPct <= 0) {{ asmPct = 0; asmDir = 1; }}
+  document.getElementById('asmSlider').value = String(Math.round(asmPct));
+  updateAsmLabel();
+  draw();
+  requestAnimationFrame(stepAnim);
+}}
+
+// --- Kinematic Assembly Rig Builder (Real-mm Workstation Proportions) ---
+function pushBox(trisOut, x0, y0, z0, x1, y1, z1, rgb, xform) {{
+  const v = [
+    [x0,y0,z0],[x1,y0,z0],[x1,y1,z0],[x0,y1,z0],
+    [x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1],
+  ].map(p => xform ? xform(p) : p);
+  const f = [
+    [0,2,1],[0,3,2],[4,5,6],[4,6,7],
+    [0,1,5],[0,5,4],[2,3,7],[2,7,6],
+    [1,2,6],[1,6,5],[3,0,4],[3,4,7],
+  ];
+  for (const [a,b,c] of f) trisOut.push([v[a], v[b], v[c], rgb]);
+}}
+
+function rotX(p, rad) {{
+  const c = Math.cos(rad), s = Math.sin(rad);
+  return [p[0], p[1]*c - p[2]*s, p[1]*s + p[2]*c];
+}}
+function rotZ(p, rad) {{
+  const c = Math.cos(rad), s = Math.sin(rad);
+  return [p[0]*c - p[1]*s, p[0]*s + p[1]*c, p[2]];
+}}
+function rotY(p, rad) {{
+  const c = Math.cos(rad), s = Math.sin(rad);
+  return [p[0]*c + p[2]*s, p[1], -p[0]*s + p[2]*c];
+}}
+
+function buildAssemblyTris(pct) {{
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const smooth = t => t * t * (3 - 2 * t);
+  const tUnfold = smooth(clamp(pct / 28, 0, 1));          // 0..28%: mast tilts upright
+  const tLift   = smooth(clamp((pct - 28) / 30, 0, 1));   // 28..58%: 3-stage telescope lift
+  const tWings  = smooth(clamp((pct - 58) / 26, 0, 1));   // 58..84%: pen-click wing reveal
+  const tBlade  = smooth(clamp((pct - 84) / 16, 0, 1));   // 84..100%: blade 45° twist-lock dock
+
+  const out = [];
+  // 1. Weighted 75 Wh Folding Base Shell (Part 13)
+  pushBox(out, -84, -63, 0, 84, 63, 20, [76, 114, 152]);
+  pushBox(out, -76, -54, 18, -26, 54, 21, [45, 212, 191]);
+  pushBox(out, 26, -54, 18, 76, 54, 21, [45, 212, 191]);
+  // Rear M5 mast clevis ears
+  pushBox(out, -24, -63, 20, -18, -44, 26, [100, 140, 180]);
+  pushBox(out, 18, -63, 20, 24, -44, 26, [100, 140, 180]);
+
+  // 2. Mast pivot frame at (0, -52.5, 18): angle 0 deg = lying forward (+Y), 90 deg = upright (+Z)
+  const mastAng = tUnfold * (Math.PI / 2);
+  const mastXform = p => {{
+    // Local mast points along +Y when flat (angle=0), rotating +X lifts +Y toward +Z!
+    const r = rotX(p, mastAng);
+    return [r[0], r[1] - 52.5, r[2] + 18];
+  }};
+  const ext2 = tLift * 54;
+  const ext3 = tLift * 102;
+  pushBox(out, -16, 0, -7, 16, 68, 7, [94, 218, 238], mastXform);
+  pushBox(out, -12.5, 10 + ext2 * 0.5, -5.5, 12.5, 68 + ext2, 5.5, [56, 189, 248], mastXform);
+  pushBox(out, -9.5, 16 + ext3 * 0.5, -4.2, 9.5, 68 + ext3, 4.2, [125, 211, 252], mastXform);
+
+  // 3. Center OLED Chassis Cradle (Part 07) anchored to Stage-3 tip
+  //    When flat (tUnfold=0), sits flat at z=24..36 centered over base; when upright, vertical facing +Y!
+  const cradleTilt = (1 - tUnfold) * (-Math.PI / 2);
+  const cradleY = (1 - tUnfold) * 0 + tUnfold * (-36);
+  const cradleZ = (1 - tUnfold) * 28 + tUnfold * (126 + ext3 * 0.85);
+  const cradleXform = p => {{
+    const r = rotX(p, cradleTilt);
+    return [r[0], r[1] + cradleY, r[2] + cradleZ];
+  }};
+  pushBox(out, -84, -6, -63, 84, 6, 63, [56, 189, 248], cradleXform);
+  // Glowing center OLED panel
+  pushBox(out, -73, 5.8, -51, 73, 7.2, 51, [16, 185, 129], cradleXform);
+  // Top Pen-Clicker barrel & red crown (Parts 03-05)
+  pushBox(out, -11, -5, 63, 11, 5, 75, [243, 86, 112], cradleXform);
+  // Female Twist-Lock dock ring on rear of cradle (Part 02)
+  pushBox(out, -28, -12, -28, 28, -6, 28, [234, 179, 75], cradleXform);
+
+  // 4. Left & Right Armored Wing Doors (Parts 08 & 09) swinging from 180 deg closed -> 22 deg ergonomic wrap!
+  const foldDeg = 178 - tWings * 156;  // 178 deg closed over front OLED -> 22 deg ergonomic cockpit
+  const foldRad = foldDeg * Math.PI / 180;
+
+  const leftWingXform = p => {{
+    // Pivot around (-84, +6, 0) in cradle frame; closed swings forward (+Y) and across (+X)
+    const r = rotZ(p, -foldRad);
+    return cradleXform([r[0] - 84, r[1] + 6, r[2]]);
+  }};
+  pushBox(out, -83, -10, -63, 0, 0, 63, [52, 211, 153], leftWingXform);
+  pushBox(out, -75, 0.2, -51, -7, 1.4, 51, [56, 189, 248], leftWingXform);
+
+  const rightWingXform = p => {{
+    const r = rotZ(p, foldRad);
+    return cradleXform([r[0] + 84, r[1] + 6, r[2]]);
+  }};
+  pushBox(out, 0, -10, -63, 83, 0, 63, [243, 86, 112], rightWingXform);
+  pushBox(out, 7, 0.2, -51, 75, 1.4, 51, [56, 189, 248], rightWingXform);
+
+  // 5. Modular Rear Compute Blade (Part 12) sliding in & twisting 45 deg into rear Twist-Lock!
+  if (pct > 62) {{
+    const bladeSlide = (1 - tBlade) * 44;
+    const bladeTwist = (1 - tBlade) * (Math.PI / 4);
+    const bladeXform = p => {{
+      const tw = rotY(p, bladeTwist);
+      return cradleXform([tw[0], tw[1] - 24 - bladeSlide, tw[2]]);
+    }};
+    pushBox(out, -58, -14, -47, 58, 10, 47, [251, 146, 60], bladeXform);
+    pushBox(out, -24, 10, -24, 24, 16, 24, [234, 179, 75], bladeXform);
+  }}
+  return out;
+}}
+
+function drawAssembly() {{
+  const w = cv.width, h = cv.height;
+  ctx.fillStyle = '#0e1626';
+  ctx.fillRect(0, 0, w, h);
+  const tris = buildAssemblyTris(asmPct);
+  const caz = Math.cos(az), saz = Math.sin(az), cel = Math.cos(el), sel = Math.sin(el);
+  const scale = Math.min(w, h) * 0.0020 * zoom;
+  const cx = w * 0.5, cy = h * 0.64;
+  const zOff = 95;
+
+  const projected = [];
+  for (let i = 0; i < tris.length; i++) {{
+    const [p0, p1, p2, rgb] = tris[i];
+    const pts = [p0, p1, p2].map(p => {{
+      const x0 = p[0], y0 = p[1], z0 = p[2] - zOff;
+      const rx = x0 * caz - y0 * saz;
+      const ry = x0 * saz + y0 * caz;
+      const ry2 = ry * cel - z0 * sel;
+      const rz2 = ry * sel + z0 * cel;
+      return [rx, ry2, rz2, cx + rx * scale, cy - rz2 * scale];
+    }});
+    const ax = pts[1][0] - pts[0][0], ay = pts[1][1] - pts[0][1], azv = pts[1][2] - pts[0][2];
+    const bx = pts[2][0] - pts[0][0], by = pts[2][1] - pts[0][1], bzv = pts[2][2] - pts[0][2];
+    let nx = ay * bzv - azv * by, ny = azv * bx - ax * bzv, nz = ax * by - ay * bx;
+    const nl = Math.hypot(nx, ny, nz) || 1;
+    nx /= nl; ny /= nl; nz /= nl;
+    if (!wire && ny > 0.15) continue;
+    const depth = pts[0][1] + pts[1][1] + pts[2][1];
+    const lum = Math.min(1.15, Math.max(0.26, (nx * 0.45 - ny * 0.55 + nz * 0.70) * 0.72 + 0.34));
+    projected.push([depth, pts, rgb, lum]);
+  }}
+
+  projected.sort((a, b) => b[0] - a[0]);
+  for (let i = 0; i < projected.length; i++) {{
+    const [, pts, rgb, lum] = projected[i];
+    ctx.beginPath();
+    ctx.moveTo(pts[0][3], pts[0][4]);
+    ctx.lineTo(pts[1][3], pts[1][4]);
+    ctx.lineTo(pts[2][3], pts[2][4]);
+    ctx.closePath();
+    if (wire) {{
+      ctx.strokeStyle = `rgb(${{rgb[0]}},${{rgb[1]}},${{rgb[2]}})`;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }} else {{
+      ctx.fillStyle = `rgb(${{Math.min(255, Math.round(rgb[0] * lum))}},${{Math.min(255, Math.round(rgb[1] * lum))}},${{Math.min(255, Math.round(rgb[2] * lum))}})`;
+      ctx.fill();
+    }}
+  }}
+}}
 
 function draw() {{
+  if (asmMode) {{ drawAssembly(); return; }}
   const w = cv.width, h = cv.height;
   ctx.fillStyle = '#0e1626';
   ctx.fillRect(0, 0, w, h);
@@ -1544,7 +2020,7 @@ resize();
 
 
 # ==============================================================================
-# MAIN PIPELINE — GENERATE ALL 11 STLs, MANIFEST, PREVIEW, GUIDE & VIEWER
+# MAIN PIPELINE — GENERATE ALL 13 STLs, MANIFEST, PREVIEW, GUIDE & VIEWER
 # ==============================================================================
 def main() -> None:
     specs = [
@@ -1691,6 +2167,32 @@ def main() -> None:
             "reference_1_to_1_dims_mm": [85.57, 64.0, 38.0],
             "mating_notes": "Mirror twin of Left Hinge (38.0 mm axial Z_hinge=Y_cradle); coaxial Z-split 7.0 mm ID flex barrel, 0/15/25 deg rear dual-track opposing N52 seats (0.3 mm gap), zero -Z_c sweep protrusion (continuous 0..180 deg fold; 180 deg bezel N52 lock on 07+09), V-ridge/V-cheek alignment stop, 32 mm d=3.4 mm clearance M3 spine tabs (4x M3x12 mm SHCS Stator->07, 4x M3x6 mm DIN 7984 low-profile SHCS or ISO 7380 button-head Rotor->09, zero -Z nuts).",
         },
+        {
+            "part_id": "12",
+            "kit_part": 3,
+            "kit_group": "Part 3 · Compute Blade & Folding Base",
+            "file": "12_rear_compute_blade_enclosure.stl",
+            "label": "12 · Rear Compute Blade Enclosure",
+            "rgb": (251, 146, 60),
+            "builder": build_12_rear_compute_blade,
+            "scad_source": "07_rear_compute_blade.scad",
+            "scale_mode": "1:1 functional",
+            "reference_1_to_1_dims_mm": [116.0, 94.0, 36.0],
+            "mating_notes": "116x94x36 mm modular rear SBC blade with integrated 1:1 3-lead 72 mm Biomimetic Twist-Lock bayonet boss (mates 02 & 07 directly via 45 deg twist), 18 mm coaxial pass-through bore, 4x M2.5 SBC standoffs (58x49 mm Pi/CM5 pattern), 6x rear exhaust louvers, and dual side USB-C / HDMI / Ethernet I/O bays.",
+        },
+        {
+            "part_id": "13",
+            "kit_part": 3,
+            "kit_group": "Part 3 · Compute Blade & Folding Base",
+            "file": "13_weighted_folding_base_shell.stl",
+            "label": "13 · Weighted 75 Wh Folding Base Shell",
+            "rgb": (45, 212, 191),
+            "builder": build_13_weighted_folding_base,
+            "scad_source": "08_folding_battery_base.scad",
+            "scale_mode": "1:2 benchtop envelope / 1:1 interfaces",
+            "reference_1_to_1_dims_mm": [328.0, 252.0, 26.0],
+            "mating_notes": "168x126x26 mm exact footprint mate to 07 Center OLED Cradle (328x252 mm 1:1 ref) forming a flush sub-keyboard armored slab when closed; central 40 mm flush telescoping mast nest channel (mates 06), twin raised rear mast-pivot clevis ears with coaxial X-axis d=5.4 mm M5 hinge bore @ (y=-52.5, z=16.5) + 90 deg upright stop, twin 54x112 mm 75 Wh battery/counterweight bays, USB-C charge cutout, and 6x M3 cover bosses.",
+        },
     ]
 
     manifest = []
@@ -1723,16 +2225,32 @@ def main() -> None:
         tiles.append(render_mesh_iso_tile(all_t, spec["label"], sub_txt, spec["rgb"]))
         viewer_meshes[spec["file"]] = encode_indexed_mesh(all_t, spec["rgb"])
 
-    # Slot 12 summary title block
+    # Slot 14: Open Tri-Screen Panorama Assembly Render
+    tiles.append(
+        render_assembly_tile(
+            "open",
+            "14 · ASSEMBLED: TRI-SCREEN PANORAMA",
+            "Base 13 + Mast 06 + Cradle 07 + Wings 08/09 + Blade 12",
+        )
+    )
+    # Slot 15: Closed Sub-Keyboard Armored Slab Assembly Render
+    tiles.append(
+        render_assembly_tile(
+            "closed",
+            "15 · ASSEMBLED: ARMORED TRAVEL SLAB",
+            "180 deg Clamshell Lock + Collapsed Mast in 40mm Base Nest",
+        )
+    )
+    # Slot 16: Full Engineering Title Block
     tiles.append(render_summary_tile(manifest))
 
-    # Assemble 4x3 High-DPI CAD Engineering Preview Sheet (2280 x 1368 px)
-    sheet = Image.new("RGB", (560 * 4 + 40, 430 * 3 + 78), (10, 15, 25))
+    # Assemble 4x4 High-DPI CAD Engineering Preview Sheet (2280 x 1806 px)
+    sheet = Image.new("RGB", (560 * 4 + 40, 430 * 4 + 86), (10, 15, 25))
     dr = ImageDraw.Draw(sheet)
-    f_hdr = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf", 22)
+    f_hdr = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf", 21)
     dr.text(
         (16, 14),
-        "ZOE WORKSTATION V2 · 3D-PRINTABLE CAD HARDWARE KIT (11 WATERTIGHT .STL PARTS · PART 1 & PART 2)",
+        "ZOE WORKSTATION V2 · COMPLETE 3D-PRINTABLE CAD KIT (13 WATERTIGHT .STL PARTS · PARTS 1, 2 & 3 + KINEMATICS)",
         fill=(242, 196, 92),
         font=f_hdr,
     )
@@ -1747,25 +2265,32 @@ def main() -> None:
 
     guide = [
         "================================================================================",
-        "  ZOE WORKSTATION V2 — 3D-PRINTABLE HARDWARE PROTOTYPE KIT (PART 1 + PART 2)",
-        "  11 Watertight Binary .STL Parts · 6 Parametric .SCAD Files · 3D Viewer",
+        "  ZOE WORKSTATION V2 — COMPLETE 3D-PRINTABLE HARDWARE KIT (PARTS 1 + 2 + 3)",
+        "  13 Watertight Binary .STL Parts · 8 Parametric .SCAD Files · Kinematics 3D Viewer",
         "================================================================================",
         "",
         "SCALE & BUILD-PLATE ARCHITECTURE (1:2 BENCHTOP ENVELOPE + 1:1 INTERFACES)",
         "--------------------------------------------------------------------------------",
         "  Part 1 (01-06)      : 1:1 full mechanical functional scale.",
         "  Part 2 Hinges (10-11): 1:1 functional scale (7.0 mm ID flex barrel; 4x2 mm N52).",
-        "  Part 2 Enclosure (07-09): 1:2 benchtop prototype chassis scale so the Center",
-        "    Cradle (168.0 x 126.0 mm) and Wing Doors (83.0 x 126.0 x 11.4 mm) print flat",
-        "    on standard 220-256 mm FDM beds with ZERO slicer scaling, while keeping ALL",
-        "    Part 1 mating interfaces at 1:1 functional dimensions:",
+        "  Part 3 Blade  (12)  : 1:1 functional scale (116 x 94 x 36 mm; 58x49 mm SBC bay",
+        "                        + integrated 72 mm 3-lead Biomimetic Twist-Lock bayonet).",
+        "  Part 2 & 3 Shells (07-09, 13): 1:2 benchtop prototype chassis scale so the Center",
+        "    Cradle (168.0 x 126.0 mm), Wing Doors (83.0 x 126.0 x 11.4 mm), and Weighted",
+        "    75 Wh Base Shell (168.0 x 126.0 x 26.0 mm) print flat on standard 220-256 mm",
+        "    FDM beds with ZERO slicer scaling, while keeping ALL mechanical interfaces at 1:1:",
         "      * Rear Twist-Lock Dock Pad  : 82.0 mm OD @ (0,0) (scalloped @ 45 deg) / 18.5 mm bore /",
         "                                    4x M4 through-bores @ 83.0 mm PCD (d=4.4 mm)",
+        "      * Rear Compute Blade (12)   : Integrated 72 mm OD 3-lead Twist-Lock bayonet boss",
+        "                                    (45 deg wrist-lock into 02) + 4x M2.5 SBC standoffs",
         "      * Pen-Clicker Bezel Mount   : 2x M3 @ x=+/-16.5 mm (33.0 mm span, OD=7.6 mm,",
         "                                    open z=0..2.2 d=6.0 mm c'bore + z=2.2..22.8 mm d=3.4 mm);",
         "                                    42.8 mm clear ear span (x=+/-21.4) + 18.0 mm open channel",
         "      * Telescoping Mast Yoke     : 20.0 mm X / 17.6 mm Z D-flat (y=-63..-42.5, segs=64,",
         "                                    mid-band x=+/-10.0) + 3.6 mm X pin @ y=-51.0 mm",
+        "      * Weighted Folding Base (13): 40.0 mm flush mast nest channel + twin rear clevis",
+        "                                    ears with coaxial d=5.4 mm M5 bore @ (y=-52.5, z=16.5)",
+        "                                    + 90 deg upright stop + twin 54x112 mm 75 Wh bays",
         "      * Wing Hinge Mounting Cleats: 2x M3 d=2.7 mm self-tapping pilot @ y=+/-16.0 mm",
         "                                    (32.0 mm span, z=7.0..14.5 mm) + barrel relief",
         "      * 180 deg Bezel Magnet Lock : 2x 4.2x2.3 mm N52 pockets @ (+/-79.5, +28.0, z=0..2.3)",
@@ -1773,7 +2298,7 @@ def main() -> None:
         "                                    / flip Rotor 180 deg around X onto z=19.2..38.0,",
         "                                    0.3 mm rear detent magnet gap, 0..180 deg clear sweep)",
         "  Full 1:1 Reference Envelope (13.3\" 16:10 Tri-Screen OLED = 286.5 x 179.0 mm):",
-        "    Center Cradle = 328.0 x 252.0 mm; Wing Doors = 163.0 x 252.0 mm each.",
+        "    Center Cradle & Base = 328.0 x 252.0 mm; Wing Doors = 163.0 x 252.0 mm each.",
         "",
         "TWIST-LOCK & PEN-CLICKER / MAST MATING RECONCILIATION NOTES",
         "--------------------------------------------------------------------------------",
@@ -1781,6 +2306,7 @@ def main() -> None:
         "     70.0 mm, whereas 02_twistlock_receiver_female.stl places its 4x M4 ear",
         "     bosses at r = 41.5 mm (83.0 mm PCD @ 45 deg). 07 centers 02 at (0,0) matching",
         "     the 83.0 mm STL datum (y in [-41, +41]), clearing 03 by 2.0 mm and Mast by 1.5 mm.",
+        "     Part 12 (Rear Compute Blade) embeds the exact 01 male bayonet geometry on its front face.",
         "  2) Pen-Clicker Axis: 03_penclicker_barrel.stl sits upright along +Z_cradle at",
         "     (0.0, 55.0, z_off=10.8 mm, 0.3 mm above backplate z=10.5) inside the 42.8 mm",
         "     saddle cheeks (x=+/-21.4..+/-25.4), mounted onto 07's OD=7.6 mm M3 boss tops",
@@ -1788,19 +2314,20 @@ def main() -> None:
         "     (ISO 7380 button-head d=5.7 mm, h<=1.65 mm or DIN 7984 low-profile SHCS",
         "     d=5.5 mm, h<=2.0 mm seated on flat z=2.2 mm inside d=6.0 mm front counterbore)",
         "     + 2x M3 x 12 mm top screws (through 03's 8.0 mm ears), driving twin 4 mm rods.",
-        "  3) Mast D-Flat: 07 yoke bore is 20.0 mm (X) x 17.6 mm D-flat (Z, segs=64, depth 20.5 mm",
-        "     at y=-63..-42.5, mid-band x=+/-10.0), matching 06 Stage-3 (19.6 x 17.2 mm) + X pin.",
+        "  3) Mast D-Flat & Base Clevis: 07 yoke bore is 20.0 mm (X) x 17.6 mm D-flat (Z, segs=64,",
+        "     depth 20.5 mm at y=-63..-42.5, mid-band x=+/-10.0), matching 06 Stage-3 (19.6 x 17.2 mm).",
+        "     Part 13 rear clevis mates 06 Stage-1 via 1x M5 x 35 mm bolt & folds flat into 40 mm channel.",
         "",
         "RECOMMENDED FDM 3D-PRINT SETTINGS (0.4 mm Nozzle · PrusaSlicer / Bambu / Cura)",
         "--------------------------------------------------------------------------------",
         "  Material        : PETG-CF, PA12 Nylon, or Tough PLA+ (Brass/Steel for V1 rotor)",
-        "  Layer Height    : 0.16 mm (0.20 mm acceptable for Center Cradle & Wing Doors)",
+        "  Layer Height    : 0.16 mm (0.20 mm acceptable for Cradle, Wing Doors, Blade & Base)",
         "  Perimeters/Walls: 4 walls (1.6 mm wall thickness) · 35% Gyroid infill",
         "  Supports        : Tree supports touching buildplate ONLY on 02_twistlock_receiver",
-        "                    (all Part 2 STLs 07-11 are oriented face-down for 0 supports)",
+        "                    (all Part 2 & Part 3 STLs 07-13 are oriented flat on z=0 for 0 supports)",
         "  Clearance Built : 0.20-0.40 mm engineered into mating parts (no scaling needed)",
         "",
-        "OFF-THE-SHELF HARDWARE BOM (PART 1 + PART 2)",
+        "OFF-THE-SHELF HARDWARE BOM (PART 1 + PART 2 + PART 3)",
         "--------------------------------------------------------------------------------",
         "  Part 1 (~$16):",
         "    - 1x Compression spring (10 mm OD x 30 mm free length, 0.8 mm wire) for Pen-Clicker",
@@ -1826,9 +2353,13 @@ def main() -> None:
         "      [Optional upgrade: 4x M3 brass heat-set inserts in 07 cleats]",
         "    - 2x 4 mm diameter stainless/brass latch rods (driven by Pen-Clicker into Door slots)",
         "    - 2x Hinge pivot pins / 7.0 mm ID flex-ribbon pass-through sleeves (<=6 mm FPC)",
-        "    - 1x M5 x 35 mm mast hinge bolt + locknut (couples Stage-1 mast to weighted base)",
+        "    - 1x M5 x 35 mm mast hinge bolt + locknut (couples Stage-1 mast to Part 13 base clevis)",
+        "  Part 3 (~$10):",
+        "    - 4x M2.5 x 6 mm screws (mount SBC/Raspberry Pi/CM5 carrier to Part 12 standoffs)",
+        "    - 10x M3 x 8 mm flat-head screws (4x Part 12 blade cover + 6x Part 13 base cover)",
+        "    - 4x Silicone anti-slip feet (12 mm dia) + optional steel/brass CoG ballast bars for V0",
         "",
-        "VERIFIED PART MANIFEST — PART 1 (01-06) & PART 2 (07-11) · 0 OPEN / 0 DEGENERATE",
+        "VERIFIED PART MANIFEST — PARTS 1 (01-06), 2 (07-11) & 3 (12-13) · 0 OPEN / 0 DEG",
         "--------------------------------------------------------------------------------",
     ]
     guide.append("  [Part 1 · Core Mechanisms]")
@@ -1847,9 +2378,17 @@ def main() -> None:
                 f"  ({p['volume_cm3']:6.2f} cm3, {p['triangles']:4d} tris, open={p['open_edges']}, deg={p['degenerate_tris']})"
             )
     guide.append("")
-    guide.append("Open viewer.html in any browser to inspect all 11 parts interactively in 3D.")
+    guide.append("  [Part 3 · Modular Rear Compute Blade & Weighted Folding Base]")
+    for p in manifest:
+        if p["kit_part"] == 3:
+            guide.append(
+                f"  {p['file']:38s}  {p['dims_mm'][0]:6.1f} x {p['dims_mm'][1]:6.1f} x {p['dims_mm'][2]:5.1f} mm"
+                f"  ({p['volume_cm3']:6.2f} cm3, {p['triangles']:4d} tris, open={p['open_edges']}, deg={p['degenerate_tris']})"
+            )
+    guide.append("")
+    guide.append("Open viewer.html in any browser to inspect all 13 parts and animate the Fold/Telescope Kinematics!")
     (KIT_DIR / "PRINT_GUIDE.txt").write_text("\n".join(guide) + "\n", encoding="utf-8")
-    print("ALL_11_STL_PARTS_AND_VIEWER_COMPLETE")
+    print("ALL_13_STL_PARTS_AND_KINEMATICS_VIEWER_COMPLETE")
 
 
 if __name__ == "__main__":

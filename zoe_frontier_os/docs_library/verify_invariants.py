@@ -6,12 +6,13 @@ Pure /usr/bin/python3 stdlib verifier checking:
 3. Zero bulk git staging flags anywhere in the deliverable.
 4. Zero forbidden binary/archive extensions, copied MonoLisa tokens, or bulk mirror commands.
 5. Autofs-safe, bounded-timeout read-only guard for protected external directories.
-6. Epistemic invariants (executed=False for research gates, sentience_claimed=False, tokens_used=0).
+6. Epistemic invariants (executed=False for research gates, sentience_claimed=False, cure_claim=False, flight_control_authorized=False, tokens_used=0).
 """
 
 from __future__ import annotations
 
 import ast
+from collections.abc import Mapping
 import datetime
 import json
 import os
@@ -82,8 +83,11 @@ _FORBIDDEN_BULK_CMDS: tuple[str, ...] = (
 )
 
 
+_MISSING = object()
+
+
 def _get_field(obj: Any, key: str, default: Any = None) -> Any:
-    if isinstance(obj, dict):
+    if isinstance(obj, Mapping):
         return obj.get(key, default)
     return getattr(obj, key, default)
 
@@ -102,12 +106,18 @@ def validate_epistemic_payload(
         return False
     if expect_offline:
         tokens = _get_field(payload, "tokens_used", None)
-        if isinstance(tokens, bool) or not isinstance(tokens, int) or tokens != 0:
+        if type(tokens) is not int or tokens != 0:
             return False
     if expect_research_gate:
         executed = _get_field(payload, "executed", None)
         if executed is not False:
             return False
+    cure_claim = _get_field(payload, "cure_claim", _MISSING)
+    if cure_claim is not _MISSING and cure_claim is not False:
+        return False
+    flight_auth = _get_field(payload, "flight_control_authorized", _MISSING)
+    if flight_auth is not _MISSING and flight_auth is not False:
+        return False
     return True
 
 
@@ -289,6 +299,8 @@ def verify_invariants(
             "violations": [f"Target path does not exist or is not a directory: {target}"],
             "executed": False,
             "sentience_claimed": False,
+            "cure_claim": False,
+            "flight_control_authorized": False,
             "tokens_used": 0,
         }
 
@@ -453,6 +465,8 @@ def verify_invariants(
         "violations": violations,
         "executed": False,
         "sentience_claimed": False,
+        "cure_claim": False,
+        "flight_control_authorized": False,
         "tokens_used": 0,
     }
 

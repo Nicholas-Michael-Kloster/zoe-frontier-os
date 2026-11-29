@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<link rel="icon" href="data:,"/>
+<title>Zoe Workstation V2 — Interactive V0 Assembly, Magnet Map &amp; BOM Guide</title>
+<style>
+  :root {
+    --bg: #0b1120;
+    --panel: #152036;
+    --panel2: #0f172a;
+    --stage: #0e1626;
+    --border: #2b3d59;
+    --ink: #e2e8f0;
+    --muted: #94a3b8;
+    --gold: #eab34b;
+    --cyan: #38bdf8;
+    --mint: #34d399;
+    --pink: #f35670;
+    --violet: #c084fc;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; background: var(--bg); color: var(--ink);
+    font-family: var(--mono); min-height: 100vh; overflow-x: hidden;
+  }
+  header {
+    background: var(--panel); border-bottom: 2px solid var(--gold);
+    padding: 12px 18px; display: flex; justify-content: space-between;
+    align-items: center; flex-wrap: wrap; gap: 10px;
+  }
+  .hdr-title { font-size: 14px; font-weight: bold; color: var(--gold); letter-spacing: 0.03em; }
+  .hdr-sub { font-size: 11px; color: var(--muted); margin-top: 3px; }
+  .nav-links { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .nav-links a {
+    color: var(--cyan); text-decoration: none; border: 1px solid var(--border);
+    background: var(--panel2); padding: 5px 10px; border-radius: 6px; font-size: 12px;
+  }
+  .nav-links a:hover { border-color: var(--cyan); background: #172a45; }
+  .nav-links a.gold { color: #0b1120; background: var(--gold); border-color: var(--gold); font-weight: bold; }
+  .wrap { max-width: 1260px; margin: 0 auto; padding: 14px; display: flex; flex-direction: column; gap: 16px; }
+  .kpi-strip {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px;
+  }
+  .kpi {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px;
+    min-width: 0;
+  }
+  .kpi .lbl { font-size: 10px; text-transform: uppercase; color: var(--muted); letter-spacing: 0.05em; }
+  .kpi .val { font-size: 18px; font-weight: bold; color: var(--gold); margin-top: 4px; }
+  .kpi .sub { font-size: 11px; color: var(--mint); margin-top: 2px; }
+  section.panel {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 14px;
+    min-width: 0; max-width: 100%;
+  }
+  .sec-head {
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+    border-bottom: 1px solid var(--border); padding-bottom: 10px; margin-bottom: 12px;
+  }
+  .sec-head h2 { margin: 0; font-size: 15px; color: var(--gold); }
+  .badge {
+    display: inline-block; font-size: 10px; padding: 2px 8px; border-radius: 999px;
+    background: var(--panel2); color: var(--cyan); border: 1px solid var(--border);
+  }
+  .badge.mint { color: var(--mint); border-color: #1f5c4a; }
+  .badge.pink { color: var(--pink); border-color: #6b2335; }
+  .grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 14px; align-items: start; }
+  .grid-eq { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+  @media (max-width: 860px) {
+    .grid2, .grid-eq { grid-template-columns: minmax(0, 1fr); }
+  }
+  .card { background: var(--panel2); border: 1px solid var(--border); border-radius: 8px; padding: 12px; min-width: 0; }
+  .card h3 { margin: 0 0 8px; font-size: 13px; color: var(--cyan); }
+  .btn-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  button.btn {
+    background: #1e293b; color: var(--ink); border: 1px solid #334155; border-radius: 6px;
+    padding: 6px 11px; cursor: pointer; font-family: inherit; font-size: 12px; font-weight: bold;
+    max-width: 100%;
+  }
+  button.btn:hover { border-color: var(--cyan); }
+  button.btn.active, button.btn.gold { background: var(--gold); color: #0b1120; border-color: var(--gold); }
+  button.btn.cyan { background: var(--cyan); color: #0b1120; border-color: var(--cyan); }
+  button.btn.mint { background: var(--mint); color: #0b1120; border-color: var(--mint); }
+  button.btn.pink { background: var(--pink); color: #fff; border-color: var(--pink); }
+  .warn-box {
+    background: #23131d; border: 1px solid var(--pink); border-radius: 8px; padding: 10px 12px;
+    font-size: 12px; color: #fecdd3; line-height: 1.5; margin-bottom: 10px;
+  }
+  .warn-box strong { color: var(--pink); }
+  .step-list { display: flex; flex-direction: column; gap: 6px; }
+  .step-btn {
+    width: 100%; text-align: left; background: var(--panel2); color: var(--ink);
+    border: 1px solid var(--border); border-radius: 6px; padding: 9px 10px;
+    cursor: pointer; font-family: inherit; font-size: 12px;
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  }
+  .step-btn:hover { border-color: #64748b; }
+  .step-btn.active { border-color: var(--cyan); background: #172a45; }
+  .step-btn small { color: var(--muted); font-size: 10px; white-space: nowrap; }
+  .progress-track {
+    width: 100%; height: 8px; background: #070d19; border-radius: 999px;
+    border: 1px solid var(--border); overflow: hidden; margin: 8px 0 12px;
+  }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, var(--cyan), var(--mint)); transition: width 0.2s; }
+  .step-detail { background: var(--stage); border: 1px solid var(--border); border-radius: 8px; padding: 14px; font-size: 12px; line-height: 1.6; }
+  .step-detail h3 { margin: 0 0 8px; font-size: 15px; color: var(--gold); }
+  .tag-list { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+  .tag { background: #172238; border: 1px solid var(--border); color: var(--cyan); border-radius: 4px; padding: 2px 7px; font-size: 11px; }
+  .svg-stage {
+    background: var(--stage); border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px; overflow: hidden;
+  }
+  .svg-stage svg { width: 100%; height: auto; display: block; }
+  .ctrl-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-bottom: 12px; }
+  .ctrl-box { background: var(--panel2); border: 1px solid var(--border); border-radius: 6px; padding: 9px; font-size: 11px; }
+  .ctrl-box label { display: block; color: var(--muted); margin-bottom: 5px; }
+  .ctrl-box select, .ctrl-box input {
+    width: 100%; background: var(--stage); color: var(--ink); border: 1px solid var(--border);
+    border-radius: 4px; padding: 5px 7px; font-family: inherit; font-size: 12px;
+  }
+  .table-wrap { width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: 11px; min-width: 620px; }
+  th, td { border-bottom: 1px solid #1e2d45; padding: 7px 8px; text-align: left; vertical-align: top; }
+  th { background: #0d1526; color: var(--gold); font-size: 10px; text-transform: uppercase; letter-spacing: 0.04em; }
+  tr:hover td { background: #132038; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .kit-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin-bottom: 12px; }
+  .kit-card { background: var(--panel2); border: 1px solid var(--border); border-radius: 8px; padding: 10px; font-size: 12px; }
+  .kit-card strong { color: var(--cyan); display: block; margin-bottom: 4px; }
+  .check-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+  .check-item {
+    display: flex; align-items: flex-start; gap: 8px; padding: 6px 8px;
+    border: 1px solid #1e2d45; border-radius: 6px; margin-bottom: 6px; font-size: 12px;
+    background: #0b1322; cursor: pointer;
+  }
+  .check-item input { margin-top: 2px; accent-color: var(--mint); }
+  .check-item.done { border-color: #1f5c4a; color: var(--mint); }
+  footer {
+    padding: 12px 14px; border-top: 1px solid var(--border); font-size: 11px; color: var(--muted);
+    display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+  }
+  footer a { color: var(--cyan); text-decoration: none; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <div class="hdr-title">ZOE WORKSTATION V2 · V0 BENCHTOP ASSEMBLY, MAGNET MAP &amp; BOM GUIDE</div>
+    <div class="hdr-sub">Derived from <code>manifest.json</code> (13 Watertight STLs · 903.26 cm&#179; · 27,552 tris) &amp; <code>PRINT_GUIDE.txt</code> · Zero CDNs</div>
+  </div>
+  <nav class="nav-links" aria-label="CAD Guide Navigation">
+    <a href="../../index.html">&larr; Flagship Hub</a>
+    <a href="viewer.html" class="gold">3D CAD &amp; Kinematics Viewer</a>
+    <a href="PRINT_GUIDE.txt">PRINT_GUIDE.txt</a>
+    <a href="manifest.json">manifest.json</a>
+  </nav>
+</header>
+
+<div class="wrap">
+  <div class="kpi-strip">
+    <div class="kpi"><div class="lbl">Watertight STLs</div><div class="val">13 Parts</div><div class="sub">8 .SCAD · 0 Open / 0 NM</div></div>
+    <div class="kpi"><div class="lbl">Total Solid Volume</div><div class="val">903.26 cm&#179;</div><div class="sub">27,552 Triangles</div></div>
+    <div class="kpi"><div class="lbl">N52 Magnet Map</div><div class="val">14x 4x2 mm</div><div class="sub">4x Bezel + 10x Detents</div></div>
+    <div class="kpi"><div class="lbl">Hardware BOM Est.</div><div class="val">~$44.00</div><div class="sub">$16 + $18 + $10 Kits</div></div>
+  </div>
+
+  <!-- 1. INTERACTIVE STEP-BY-STEP V0 BENCHTOP BUILD SEQUENCE -->
+  <section class="panel" id="buildSequence">
+    <div class="sec-head">
+      <h2>1. Interactive Step-by-Step V0 Benchtop Build Sequence</h2>
+      <div class="btn-row">
+        <span class="badge mint" id="stepCounter">Step 1 of 7</span>
+        <button type="button" class="btn" id="btnPrevStep">&larr; Prev</button>
+        <button type="button" class="btn cyan" id="btnNextStep">Next &rarr;</button>
+      </div>
+    </div>
+    <div class="warn-box">
+      <strong>CRITICAL ROTOR ASSEMBLY ORDER (Parts 08, 09, 10, 11):</strong>
+      Bolt each Hinge Rotor (<code>10</code> / <code>11</code>) to its Wing Door (<code>08</code> Left / <code>09</code> Right) using
+      <code>4x M3 x 6 mm</code> DIN 7984 low-profile SHCS (<code>d=5.5 mm, h&lt;=2.0 mm, Z_c&lt;=16.20 mm</code>) or ISO 7380 button-head
+      (<code>d=5.7 mm, h&lt;=1.65 mm, Z_c&lt;=15.85 mm</code>) <strong>BEFORE</strong> mating the coaxial hinge barrels to Stator cleats on <code>07</code>
+      (or pivot the hinge <code>&gt;= 25 deg</code> to reach and torque the <code>-16.0</code> screw).
+    </div>
+    <div class="progress-track"><div class="progress-fill" id="stepProgressFill" style="width:14.3%;"></div></div>
+    <div class="grid2">
+      <div class="step-list" id="stepList" role="tablist" aria-label="Build Sequence Steps"></div>
+      <div class="step-detail" id="stepDetail"></div>
+    </div>
+  </section>
+
+  <!-- 2. INTERACTIVE FASTENER & 14x N52 MAGNET POLARITY MAP -->
+  <section class="panel" id="magnetMap">
+    <div class="sec-head">
+      <h2>2. Fastener &amp; 14x N52 (4 x 2 mm) Magnet Polarity Map</h2>
+      <div class="btn-row">
+        <button type="button" class="btn active" id="btnViewClosed">Assembled Clamshell 180&#176; Closed</button>
+        <button type="button" class="btn" id="btnViewPrint">Print Layout / Exploded Detents</button>
+        <button type="button" class="btn mint" id="btnFlipRotor">Flip Rotor 180&#176; / Test Attraction</button>
+      </div>
+    </div>
+    <div class="grid2">
+      <div class="svg-stage">
+        <svg id="magnetSvg" viewBox="0 0 640 360" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="14x N52 Magnet Polarity and Coordinate Map"></svg>
+      </div>
+      <div class="card">
+        <h3>Polarity &amp; Coordinate Verification</h3>
+        <div id="polarityStatus" class="step-detail" style="margin-bottom:10px;"></div>
+        <div class="table-wrap">
+          <table style="min-width:420px;">
+            <thead>
+              <tr><th>Group</th><th>Part(s)</th><th>Pocket Coords (mm)</th><th>Gap</th><th>Print Pole</th><th>Mated Pole</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Bezel Lock (2x)</td><td><code>07</code> Cradle</td><td><code>(+/-79.5, +28.0)</code> z=0..2.3</td><td>0.20 mm</td><td>N exposed (-Z)</td><td>Attracts 08/09 S</td></tr>
+              <tr><td>Bezel Lock (1x)</td><td><code>08</code> Left Door</td><td><code>(+37.0, +28.0)</code> z=0..2.3</td><td>0.20 mm</td><td>S exposed (-Z)</td><td>Mates 07 (-79.5,+28.0)</td></tr>
+              <tr><td>Bezel Lock (1x)</td><td><code>09</code> Right Door</td><td><code>(-37.0, +28.0)</code> z=0..2.3</td><td>0.20 mm</td><td>S exposed (-Z)</td><td>Mates 07 (+79.5,+28.0)</td></tr>
+              <tr><td>Hinge Stator (6x)</td><td><code>10</code> &amp; <code>11</code></td><td>Track A <code>R=21.5</code> @ 0&#176;, 25&#176;; Track B <code>R=28.0</code> @ 15&#176;</td><td>0.30 mm</td><td>N-up (+Z_print)</td><td>Faces +Z_asm (18.8 mm)</td></tr>
+              <tr><td>Hinge Rotor (4x)</td><td><code>10</code> &amp; <code>11</code></td><td>Track A <code>R=21.5</code> &amp; Track B <code>R=28.0</code> @ ang_r</td><td>0.30 mm</td><td>N-up (+Z_print)</td><td>Flips 180&#176; X &rarr; S faces Stator</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. INTERACTIVE PRINT COST & HARDWARE BOM CALCULATOR -->
+  <section class="panel" id="bomCalculator">
+    <div class="sec-head">
+      <h2>3. Interactive Print Cost, Filament Mass &amp; Hardware BOM Calculator</h2>
+      <span class="badge">1:2 Shells (07..09, 13) · 1:1 Functional Interfaces (01..06, 10..12)</span>
+    </div>
+    <div class="ctrl-grid">
+      <div class="ctrl-box">
+        <label for="matSelect">Filament Material</label>
+        <select id="matSelect">
+          <option value="1.29" data-name="PETG-CF">PETG-CF (1.29 g/cm&#179;)</option>
+          <option value="1.24" data-name="Tough PLA+">Tough PLA+ (1.24 g/cm&#179;)</option>
+          <option value="1.01" data-name="PA12 Nylon">PA12 Nylon (1.01 g/cm&#179;)</option>
+        </select>
+      </div>
+      <div class="ctrl-box">
+        <label for="spoolPrice">Spool Price ($/kg)</label>
+        <input id="spoolPrice" type="number" min="5" max="200" step="1" value="28"/>
+      </div>
+      <div class="ctrl-box">
+        <label for="fillFactor">Effective Wall + 35% Gyroid Fill Factor</label>
+        <input id="fillFactor" type="number" min="0.30" max="1.00" step="0.05" value="0.55"/>
+      </div>
+      <div class="ctrl-box">
+        <label for="flowRate">Layer Volumetric Flow</label>
+        <select id="flowRate">
+          <option value="7.5">7.5 cm&#179;/hr (0.16 mm Precision)</option>
+          <option value="10.0">10.0 cm&#179;/hr (0.20 mm Shell Draft)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="kit-cards" id="kitSummaryCards"></div>
+
+    <div class="table-wrap" style="margin-bottom:14px;">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th><th>Part &amp; STL File</th><th>Scale Mode</th><th>Dims (mm)</th>
+            <th class="num">Vol (cm&#179;)</th><th class="num">Tris</th><th class="num">Est. Mass</th>
+            <th class="num">Est. Time</th><th class="num">Filament $</th><th>.SCAD Source</th>
+          </tr>
+        </thead>
+        <tbody id="partsTableBody"></tbody>
+        <tfoot id="partsTableFoot"></tfoot>
+      </table>
+    </div>
+
+    <div class="card">
+      <h3>Off-the-Shelf Hardware BOM (~$44 Total Across Parts 1 / 2 / 3)</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Kit</th><th>Qty &amp; Specification</th><th>Mating CAD Parts &amp; Clearances</th><th class="num">Est. Cost</th></tr>
+          </thead>
+          <tbody id="hardwareBomBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. INTERACTIVE V0 -> V1 -> V2 BUILD CHECKLIST -->
+  <section class="panel" id="buildChecklist">
+    <div class="sec-head">
+      <h2>4. V0 &rarr; V1 &rarr; V2 Evolution &amp; Verification Checklist</h2>
+      <div class="btn-row">
+        <span class="badge mint" id="chkSummary">0 / 12 Checked</span>
+        <button type="button" class="btn pink" id="btnResetChecklist">Reset Checklist</button>
+      </div>
+    </div>
+    <div class="check-cols" id="checklistCols"></div>
+  </section>
+
+  <footer>
+    <span>Zoe Workstation V2 · CAD &amp; Assembly Reference · Zero External CDNs · Zero Cloud Tokens</span>
+    <span><a href="../../index.html">Flagship Hub</a> · <a href="viewer.html">3D CAD Viewer</a> · <a href="../../playground.html">7-Tab Playground</a></span>
+  </footer>
+</div>
+
+<script>
+'use strict';
+
+const MANIFEST_PARTS = [
+  { part_id: '01', kit_part: 1, kit_group: 'Part 1 · Core Mechanisms', file: '01_twistlock_puck_male.stl', label: 'Biomimetic Twist-Lock (Male Puck)', scale_mode: '1:1 functional', dims_mm: [73.1, 73.1, 17.0], ref_mm: [73.1, 73.1, 17.0], volume_cm3: 37.58, triangles: 1884, scad_source: '01_biomimetic_twistlock.scad', notes: '72 mm OD bayonet flange + 3 helical lugs; 18 mm coaxial bore.' },
+  { part_id: '02', kit_part: 1, kit_group: 'Part 1 · Core Mechanisms', file: '02_twistlock_receiver_female.stl', label: 'Biomimetic Twist-Lock (Female Dock)', scale_mode: '1:1 functional', dims_mm: [82.0, 82.0, 14.5], ref_mm: [82.0, 82.0, 14.5], volume_cm3: 47.10, triangles: 3004, scad_source: '01_biomimetic_twistlock.scad', notes: '82 mm OD receiver; 4x M4 ear bosses at 83.0 mm STL PCD (r=41.5 mm @ 45 deg). Tree supports touching buildplate.' },
+  { part_id: '03', kit_part: 1, kit_group: 'Part 1 · Core Mechanisms', file: '03_penclicker_barrel.stl', label: 'Pen-Clicker Slotted Barrel', scale_mode: '1:1 functional', dims_mm: [42.0, 24.0, 56.0], ref_mm: [42.0, 24.0, 56.0], volume_cm3: 13.33, triangles: 2520, scad_source: '02_penclicker_thrust_cam.scad', notes: '24 mm OD; 2x M3 ears at x=+/-16.5 mm (33.0 mm span); 8.4 mm bottom latch-rod bore.' },
+  { part_id: '04', kit_part: 1, kit_group: 'Part 1 · Core Mechanisms', file: '04_penclicker_plunger_crown.stl', label: 'Pen-Clicker Plunger Crown', scale_mode: '1:1 functional', dims_mm: [19.8, 19.8, 26.45], ref_mm: [19.8, 19.8, 26.45], volume_cm3: 4.80, triangles: 1168, scad_source: '02_penclicker_thrust_cam.scad', notes: '4-tooth 45 deg sawtooth driver riding deep barrel flutes.' },
+  { part_id: '05', kit_part: 1, kit_group: 'Part 1 · Core Mechanisms', file: '05_penclicker_indexing_rotor.stl', label: 'Pen-Clicker Indexing Rotor Cam', scale_mode: '1:1 functional', dims_mm: [19.7, 19.7, 35.6], ref_mm: [19.7, 19.7, 35.6], volume_cm3: 3.02, triangles: 1104, scad_source: '02_penclicker_thrust_cam.scad', notes: '45 deg/click indexing cam; 7.4 mm stem rides inside return spring.' },
+  { part_id: '06', kit_part: 1, kit_group: 'Part 1 · Core Mechanisms', file: '06_telescoping_mast_and_base.stl', label: '3-Stage Telescoping Mast & Base Nest', scale_mode: '1:1 functional', dims_mm: [140.0, 143.8, 72.0], ref_mm: [140.0, 143.8, 72.0], volume_cm3: 144.42, triangles: 1620, scad_source: '03_telescoping_stand_v0.scad', notes: 'Stage-3 D-flat tube 19.6 mm OD / 17.2 mm flat-to-flat; 40 mm base nest channel.' },
+  { part_id: '07', kit_part: 2, kit_group: 'Part 2 · Tri-Screen Clamshell', file: '07_center_oled_chassis_cradle.stl', label: 'Center OLED Chassis Cradle', scale_mode: '1:2 benchtop envelope / 1:1 interfaces', dims_mm: [168.0, 126.0, 31.1], ref_mm: [328.0, 252.0, 31.1], volume_cm3: 197.93, triangles: 4472, scad_source: '04_center_oled_cradle.scad', notes: '82 mm scalloped Twist-Lock pad @ (0,0), 33 mm Pen-Clicker M3 mount, 20x17.6 mm D-flat yoke, 32 mm M3 cleats, (+/-79.5, +28.0) bezel N52.' },
+  { part_id: '08', kit_part: 2, kit_group: 'Part 2 · Tri-Screen Clamshell', file: '08_armored_wing_door_left.stl', label: 'Armored Wing Door (Left)', scale_mode: '1:2 benchtop envelope / 1:1 interfaces', dims_mm: [83.0, 126.0, 11.4], ref_mm: [163.0, 252.0, 11.4], volume_cm3: 84.76, triangles: 1048, scad_source: '05_armored_wing_doors.scad', notes: 'OPEN +X (+41.5) hinge edge; 32 mm M3 pilot tabs; magnet (+37.0, +28.0) pairs with 07 (-79.5, +28.0).' },
+  { part_id: '09', kit_part: 2, kit_group: 'Part 2 · Tri-Screen Clamshell', file: '09_armored_wing_door_right.stl', label: 'Armored Wing Door (Right)', scale_mode: '1:2 benchtop envelope / 1:1 interfaces', dims_mm: [83.0, 126.0, 11.4], ref_mm: [163.0, 252.0, 11.4], volume_cm3: 84.76, triangles: 1048, scad_source: '05_armored_wing_doors.scad', notes: 'OPEN -X (-41.5) hinge edge; 32 mm M3 pilot tabs; magnet (-37.0, +28.0) pairs with 07 (+79.5, +28.0).' },
+  { part_id: '10', kit_part: 2, kit_group: 'Part 2 · Tri-Screen Clamshell', file: '10_wing_hinge_15_25_detent_left.stl', label: '15/25 deg Magnetic Detent Hinge (Left)', scale_mode: '1:1 functional', dims_mm: [85.57, 64.0, 38.0], ref_mm: [85.57, 64.0, 38.0], volume_cm3: 13.44, triangles: 1956, scad_source: '06_magnetic_detent_wing_hinges.scad', notes: 'Coaxial Z-split (0..18.8 stator / 19.2..38.0 flipped rotor); 7.0 mm ID flex barrel; 5x N52 detents.' },
+  { part_id: '11', kit_part: 2, kit_group: 'Part 2 · Tri-Screen Clamshell', file: '11_wing_hinge_15_25_detent_right.stl', label: '15/25 deg Magnetic Detent Hinge (Right)', scale_mode: '1:1 functional', dims_mm: [85.57, 64.0, 38.0], ref_mm: [85.57, 64.0, 38.0], volume_cm3: 13.44, triangles: 1956, scad_source: '06_magnetic_detent_wing_hinges.scad', notes: 'Mirror twin of Left Hinge; 7.0 mm ID flex barrel; 5x N52 detents (0.30 mm air gap).' },
+  { part_id: '12', kit_part: 3, kit_group: 'Part 3 · Blade & Folding Base', file: '12_rear_compute_blade_enclosure.stl', label: 'Rear Compute Blade Enclosure', scale_mode: '1:1 functional', dims_mm: [116.0, 94.0, 36.0], ref_mm: [116.0, 94.0, 36.0], volume_cm3: 112.64, triangles: 4112, scad_source: '07_rear_compute_blade.scad', notes: 'Integrated 72 mm 3-lead Twist-Lock bayonet boss (45 deg wrist-lock into 02) + 58x49 mm Pi/CM5 M2.5 standoffs.' },
+  { part_id: '13', kit_part: 3, kit_group: 'Part 3 · Blade & Folding Base', file: '13_weighted_folding_base_shell.stl', label: 'Weighted 75 Wh Folding Base Shell', scale_mode: '1:2 benchtop envelope / 1:1 interfaces', dims_mm: [168.0, 126.0, 26.0], ref_mm: [328.0, 252.0, 26.0], volume_cm3: 146.04, triangles: 1660, scad_source: '08_folding_battery_base.scad', notes: '40 mm mast nest channel, M5 clevis @ (y=-52.5, z=16.5), twin 54x112 mm 75 Wh bays, 6x M3 bosses.' }
+];
+
+const HARDWARE_BOM = [
+  { kit: 'Part 1', spec: '1x Compression spring (10x30 mm, 0.8 mm wire)', mate: 'Pen-Clicker return inside 03 barrel over 05 7.4 mm stem', cost: 2.50 },
+  { kit: 'Part 1', spec: '2x M3x30 mm F-F hex standoffs + 2x M3x25 mm + 2x M3x12 mm screws', mate: 'Mount 03 Pen-Clicker to 07 front counterbore (d=6.0 mm, z=2.2 mm; ISO 7380 / DIN 7984)', cost: 4.50 },
+  { kit: 'Part 1', spec: '4x M4x12 mm flat-head screws', mate: 'Mount 02 Female Twist-Lock dock onto 07 83.0 mm PCD pad', cost: 2.50 },
+  { kit: 'Part 1', spec: '2x M3 spring ball plungers', mate: 'Tactile detents on 02 Twist-Lock and 06/07 Mast yoke (y=-51.0 mm)', cost: 6.50 },
+  { kit: 'Part 2', spec: '14x N52 Neodymium disc magnets (4x2 mm)', mate: '4x 180 deg bezel locks on 07 & 08/09 (0.20 mm gap) + 10x 0/15/25 deg detents on 10 & 11 (0.30 mm gap)', cost: 6.00 },
+  { kit: 'Part 2', spec: '4x M3x12 mm SHCS (optional 4x M3 brass heat-set inserts)', mate: 'Stator 10/11 spine -> 07 32 mm d=2.7 mm pilot cleats (stops z=+7.6 mm, 0 -Z protrusion)', cost: 2.50 },
+  { kit: 'Part 2', spec: '4x M3x6 mm DIN 7984 low-profile SHCS or ISO 7380 button-head', mate: 'Rotor 10/11 spine -> 08/09 32 mm pilot tabs BEFORE assembling hinge barrels (stops z=+8.2 mm)', cost: 2.50 },
+  { kit: 'Part 2', spec: '2x 4 mm dia stainless/brass latch rods + 2x 7.0 mm ID flex sleeves', mate: 'Driven by 03-05 through 07 18 mm channel into 08/09 catch slots; <=6 mm FPC ribbon pass-through', cost: 4.50 },
+  { kit: 'Part 2', spec: '1x M5x35 mm mast hinge bolt + locknut', mate: 'Couples 06 Stage-1 mast to 13 base clevis (d=5.4 mm bore @ y=-52.5, z=16.5 mm)', cost: 2.50 },
+  { kit: 'Part 3', spec: '4x M2.5x6 mm screws', mate: 'Mount SBC / Raspberry Pi 5 / CM5 carrier onto 12 (58x49 mm standoff pattern)', cost: 2.00 },
+  { kit: 'Part 3', spec: '10x M3x8 mm flat-head screws', mate: '4x Part 12 rear compute blade lid bosses + 6x Part 13 base cover bosses', cost: 4.00 },
+  { kit: 'Part 3', spec: '4x 12 mm silicone anti-slip feet (+ optional ballast bars)', mate: 'Bottom corners of 13 Weighted Folding Base Shell (twin 54x112 mm bays)', cost: 4.00 }
+];
+
+const BUILD_STEPS = [
+  {
+    title: 'Step 1 · Inspect Prints, Clearances & Post-Process',
+    parts: ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12', '13'],
+    scad: ['01..08 *.scad'],
+    summary: 'Verify all 13 parts printed cleanly with zero slicer scaling. Remove tree supports only from 02_twistlock_receiver_female.stl (07..13 print flat on z=0 with zero supports). Dry-fit the 0.20-0.40 mm built-in clearances on the 03-05 Pen-Clicker cam and 06 D-flat telescoping mast.',
+    checks: ['Confirm 04 Plunger Crown 45 deg teeth slide freely in 03 barrel flutes.', 'Confirm 06 Stage-3 D-flat (19.6 x 17.2 mm) slides smoothly into 07 mast yoke (20.0 x 17.6 mm).']
+  },
+  {
+    title: 'Step 2 · Seat All 14x N52 (4x2 mm) Magnets with Verified Polarity',
+    parts: ['07', '08', '09', '10', '11'],
+    scad: ['04_center_oled_cradle.scad', '05_armored_wing_doors.scad', '06_magnetic_detent_wing_hinges.scad'],
+    summary: 'Use a Sharpie-marked reference magnet before CA/epoxy seating. Seat 07 front bezel pockets (+/-79.5, +28.0) with North exposed, and 08 (+37.0, +28.0) / 09 (-37.0, +28.0) with South exposed (0.20 mm closed air gap). On Hinges 10 & 11, seat all 6 Stator pockets (Track A R=21.5 mm @ 0/25 deg, Track B R=28.0 mm @ 15 deg) AND all 4 Rotor pockets North-up (+Z_print) in print orientation so flipping Rotor 180 deg around X makes South face Stator across the 0.30 mm gap.',
+    checks: ['Dry-test attraction between 07 and 08/09 bezel faces before gluing.', 'Dry-test Rotor flipped 180 deg onto Stator at 0 deg, 15 deg, and 25 deg detents.']
+  },
+  {
+    title: 'Step 3 · Bolt Hinge Rotors (10/11) to Wing Doors (08/09) FIRST',
+    parts: ['08', '09', '10', '11'],
+    scad: ['05_armored_wing_doors.scad', '06_magnetic_detent_wing_hinges.scad'],
+    summary: 'CRITICAL ASSEMBLY ORDER: Fasten the Rotor Follower Leaf of Hinge 10 to Left Door 08 (+X hinge edge) and Hinge 11 to Right Door 09 (-X hinge edge) using 4x M3x6 mm DIN 7984 low-profile SHCS (or ISO 7380 button-head) BEFORE assembling the coaxial hinge barrels onto 07. The screws seat at z=14.2 mm and stop cleanly at z=+8.2 mm inside the 32 mm d=2.7 mm pilot tabs with zero -Z nuts.',
+    checks: ['Verify M3x6 low-profile heads clear Stator r_in=18.8 mm Quadrant Plate across 0..180 deg.', 'If hinge barrels are already mated, pivot hinge >= 25 deg to torque the -16.0 screw.']
+  },
+  {
+    title: 'Step 4 · Mate Hinge Stators (10/11) & Route 7.0 mm Flex Sleeves on 07',
+    parts: ['07', '10', '11'],
+    scad: ['04_center_oled_cradle.scad', '06_magnetic_detent_wing_hinges.scad'],
+    summary: 'Slide the 7.0 mm ID hollow flex-ribbon pass-through sleeves (<= 6 mm FPC) and pivot pins through the coaxial Z-split barrels (0..18.8 mm stator / 19.2..38.0 mm rotor). Bolt Stators 10 & 11 onto 07 32 mm d=2.7 mm pilot cleats (or optional M3 brass heat-set inserts) using 4x M3x12 mm SHCS (stops at z=+7.6 mm, zero -Z protrusion).',
+    checks: ['Sweep both wings continuously from 0 deg open through 15/25 deg detents to 180 deg closed.', 'Confirm 180 deg bezel magnet pairs engage with a crisp snap.']
+  },
+  {
+    title: 'Step 5 · Install Pen-Clicker Latch Mechanism (03-05) & Twin 4 mm Rods',
+    parts: ['03', '04', '05', '07', '08', '09'],
+    scad: ['02_penclicker_thrust_cam.scad', '04_center_oled_cradle.scad'],
+    summary: 'Insert the 10x30 mm (0.8 mm wire) return spring and 05 Indexing Rotor + 04 Plunger Crown inside 03 Slotted Barrel. Mount 03 upright along +Z_cradle at (0, 55.0, z_off=10.8 mm) onto 07 using 2x M3x30 mm F-F hex standoffs, 2x M3x25 mm bottom screws (seated at z=2.2 mm inside d=6.0 mm front counterbore), and 2x M3x12 mm top screws. Thread twin 4 mm latch rods through 07 18 mm channel into 08/09 catch slots.',
+    checks: ['Verify 45 deg/click indexing locks and releases both Wing Doors symmetrically.', 'Confirm 03 clears 02 Twist-Lock pad by 2.0 mm.']
+  },
+  {
+    title: 'Step 6 · Mount Female Twist-Lock Dock (02) & Coupling Mast (06) to Base (13)',
+    parts: ['02', '06', '07', '13'],
+    scad: ['01_biomimetic_twistlock.scad', '03_telescoping_stand_v0.scad', '08_folding_battery_base.scad'],
+    summary: 'Bolt 02 Female Twist-Lock receiver onto 07 centered at (0,0) with 4x M4x12 mm flat-head screws (83.0 mm PCD). Thread 2x M3 spring ball plungers into Twist-Lock and Mast yoke detents. Couple 06 Stage-1 mast base to 13 Weighted Folding Base Shell twin clevis ears at (y=-52.5, z=16.5 mm) using 1x M5x35 mm bolt + locknut, and seat Stage-3 D-flat into 07 mast yoke with 3.6 mm cross-pin.',
+    checks: ['Fold mast 0 deg flat into 13 40 mm nest channel to form flush sub-keyboard slab.', 'Raise mast to 90 deg upright stop and telescope all 3 stages smoothly.']
+  },
+  {
+    title: 'Step 7 · Assemble Rear Compute Blade (12), SBC & Wrist-Lock onto 07',
+    parts: ['01', '02', '12', '13'],
+    scad: ['07_rear_compute_blade.scad', '08_folding_battery_base.scad'],
+    summary: 'Mount your Pi 5 / CM5 carrier onto 12 58x49 mm standoffs with 4x M2.5x6 mm screws, close 12 & 13 covers with 10x M3x8 mm flat-head screws, and attach 4x 12 mm silicone feet (+ optional ballast bars in twin 54x112 mm bays). Align 12 integrated 72 mm 3-lead bayonet boss with 02 Female Dock (or test standalone 01 Male Puck) and twist 45 deg to lock!',
+    checks: ['Verify 18 mm coaxial pass-through bore clears display/power cabling.', 'Verify 45 deg bayonet click engages M3 ball plunger cleanly.']
+  }
+];
+
+const CHECKLIST_PHASES = [
+  {
+    phase: 'V0 · Benchtop 1:2 Proof Coupon',
+    items: [
+      { id: 'v0_stl', text: 'All 13 STL meshes verified watertight (0 open, 0 NM, 0 degen)' },
+      { id: 'v0_mag', text: '14x N52 4x2 mm magnets seated with verified N/S attraction polarity' },
+      { id: 'v0_rot', text: 'Hinge Rotors 10/11 bolted to 08/09 with M3x6 low-profile BEFORE barrel mate' },
+      { id: 'v0_bay', text: 'Rear Compute Blade 12 wrist-locks 45 deg into 02 dock with ball plunger click' }
+    ]
+  },
+  {
+    phase: 'V1 · Full-Scale 1:1 13.3" OLED Prototype',
+    items: [
+      { id: 'v1_env', text: 'Scale shells 07-09 & 13 to 328x252 mm (1:1 13.3" 16:10 OLED envelope)' },
+      { id: 'v1_met', text: 'Machine CNC Brass/Steel Pen-Clicker Indexing Rotor 05 & Latch Rods' },
+      { id: 'v1_fpc', text: 'Route triple eDP/MIPI <=6 mm FPC harnesses through 7.0 mm ID hinge sleeves' },
+      { id: 'v1_cog', text: 'Load twin 54x112 mm ballast bars for zero-tip 90 deg mast stability' }
+    ]
+  },
+  {
+    phase: 'V2 · Production Enclosure & 75 Wh BMS',
+    items: [
+      { id: 'v2_pa12', text: 'SLS PA12 / MJF Nylon production shells + anodized aluminum mast stages' },
+      { id: 'v2_bms', text: 'Integrate 75 Wh Li-ion pack + USB-C PD BMS inside Base 13 bays' },
+      { id: 'v2_sbc', text: 'Thermal ducting verified across Rear Compute Blade 12 6x exhaust louvers' },
+      { id: 'v2_os', text: 'Zoe Frontier OS offline bundle verified (0 CDNs, verify_invariants passed)' }
+    ]
+  }
+];
+
+// ---- 1. STEP SEQUENCE LOGIC ----
+let activeStep = 0;
+function renderSteps() {
+  const list = document.getElementById('stepList');
+  list.textContent = '';
+  BUILD_STEPS.forEach((st, idx) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'step-btn' + (idx === activeStep ? ' active' : '');
+    b.setAttribute('role', 'tab');
+    b.setAttribute('aria-selected', String(idx === activeStep));
+    const spanTitle = document.createElement('span');
+    spanTitle.textContent = st.title;
+    const smallParts = document.createElement('small');
+    smallParts.textContent = 'Parts: ' + st.parts.join(',');
+    b.appendChild(spanTitle);
+    b.appendChild(smallParts);
+    b.addEventListener('click', () => { activeStep = idx; renderSteps(); });
+    list.appendChild(b);
+  });
+
+  const cur = BUILD_STEPS[activeStep];
+  document.getElementById('stepCounter').textContent = `Step ${activeStep + 1} of ${BUILD_STEPS.length}`;
+  document.getElementById('stepProgressFill').style.width = (((activeStep + 1) / BUILD_STEPS.length) * 100).toFixed(1) + '%';
+
+  const det = document.getElementById('stepDetail');
+  det.textContent = '';
+  const h3 = document.createElement('h3');
+  h3.textContent = cur.title;
+  det.appendChild(h3);
+
+  const tags = document.createElement('div');
+  tags.className = 'tag-list';
+  cur.parts.forEach(pid => {
+    const t = document.createElement('span');
+    t.className = 'tag';
+    t.textContent = 'Part ' + pid;
+    tags.appendChild(t);
+  });
+  cur.scad.forEach(sc => {
+    const t = document.createElement('span');
+    t.className = 'tag';
+    t.style.color = '#eab34b';
+    t.textContent = sc;
+    tags.appendChild(t);
+  });
+  det.appendChild(tags);
+
+  const p = document.createElement('p');
+  p.textContent = cur.summary;
+  det.appendChild(p);
+
+  const ul = document.createElement('ul');
+  cur.checks.forEach(c => {
+    const li = document.createElement('li');
+    li.textContent = c;
+    ul.appendChild(li);
+  });
+  det.appendChild(ul);
+
+  const link = document.createElement('a');
+  link.href = 'viewer.html';
+  link.className = 'btn gold';
+  link.style.cssText = 'display:inline-block;text-decoration:none;padding:6px 12px;border-radius:6px;background:#eab34b;color:#0b1120;font-weight:bold;margin-top:6px;';
+  link.textContent = 'Inspect Parts in 3D CAD Viewer';
+  det.appendChild(link);
+}
+document.getElementById('btnPrevStep').addEventListener('click', () => { activeStep = Math.max(0, activeStep - 1); renderSteps(); });
+document.getElementById('btnNextStep').addEventListener('click', () => { activeStep = Math.min(BUILD_STEPS.length - 1, activeStep + 1); renderSteps(); });
+renderSteps();
+
+// ---- 2. MAGNET POLARITY MAP SVG & INTERACTION ----
+let magView = 'closed'; // 'closed' | 'print'
+let rotorFlipped = true; // true = assembled 180 deg flipped around X -> S faces Stator
+
+function elSvg(tag, attrs, text) {
+  const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  Object.entries(attrs || {}).forEach(([k, v]) => el.setAttribute(k, String(v)));
+  if (text !== undefined) el.textContent = text;
+  return el;
+}
+
+function renderMagnetMap() {
+  const svg = document.getElementById('magnetSvg');
+  while (svg.firstChild) svg.removeChild(svg.firstChild);
+
+  const attractHinge = rotorFlipped;
+  const rotorFacePole = rotorFlipped ? 'S' : 'N';
+  const rotorColor = rotorFlipped ? '#38bdf8' : '#f35670';
+
+  svg.appendChild(elSvg('rect', { x: 0, y: 0, width: 640, height: 360, fill: '#0b1220' }));
+
+  if (magView === 'closed') {
+    svg.appendChild(elSvg('text', { x: 16, y: 24, fill: '#eab34b', 'font-size': 13, 'font-weight': 'bold' },
+      'ASSEMBLED CLAMSHELL 180 deg CLOSED + HINGE DETENTS (14x N52 4x2 mm)'));
+    // Center Cradle 07 box
+    svg.appendChild(elSvg('rect', { x: 140, y: 55, width: 360, height: 220, rx: 10, fill: '#152036', stroke: '#38bdf8', 'stroke-width': 2 }));
+    svg.appendChild(elSvg('text', { x: 320, y: 76, 'text-anchor': 'middle', fill: '#e2e8f0', 'font-size': 12 },
+      '07 Center OLED Cradle (168 x 126 mm)'));
+    // Twist-Lock & Pen-Clicker reference
+    svg.appendChild(elSvg('circle', { cx: 320, cy: 175, r: 44, fill: 'none', stroke: '#34d399', 'stroke-dasharray': '4 3', 'stroke-width': 1.5 }));
+    svg.appendChild(elSvg('text', { x: 320, y: 179, 'text-anchor': 'middle', fill: '#34d399', 'font-size': 10 }, '02 Twist-Lock (0,0)'));
+    svg.appendChild(elSvg('rect', { x: 294, y: 86, width: 52, height: 24, rx: 4, fill: '#0f172a', stroke: '#c084fc' }));
+    svg.appendChild(elSvg('text', { x: 320, y: 102, 'text-anchor': 'middle', fill: '#c084fc', 'font-size': 10 }, '03 Clicker'));
+
+    // 4x Bezel Lock Magnets at (+/-79.5, +28.0) and folded 08/09 (+/-37.0, +28.0)
+    const pairs = [
+      { cx: 162, lbl07: '07 (-79.5, +28.0) [N]', lblDoor: '08 (+37.0, +28.0) [S]' },
+      { cx: 478, lbl07: '07 (+79.5, +28.0) [N]', lblDoor: '09 (-37.0, +28.0) [S]' }
+    ];
+    pairs.forEach(p => {
+      svg.appendChild(elSvg('circle', { cx: p.cx, cy: 132, r: 10, fill: '#f35670', stroke: '#fff', 'stroke-width': 1.5 }));
+      svg.appendChild(elSvg('text', { x: p.cx, y: 136, 'text-anchor': 'middle', fill: '#fff', 'font-size': 10, 'font-weight': 'bold' }, 'N'));
+      svg.appendChild(elSvg('circle', { cx: p.cx, cy: 158, r: 9, fill: '#38bdf8', stroke: '#fff', 'stroke-width': 1.5 }));
+      svg.appendChild(elSvg('text', { x: p.cx, y: 162, 'text-anchor': 'middle', fill: '#0b1120', 'font-size': 10, 'font-weight': 'bold' }, 'S'));
+      svg.appendChild(elSvg('text', { x: p.cx, y: 114, 'text-anchor': 'middle', fill: '#fecdd3', 'font-size': 9.5 }, p.lbl07));
+      svg.appendChild(elSvg('text', { x: p.cx, y: 180, 'text-anchor': 'middle', fill: '#bae6fd', 'font-size': 9.5 }, p.lblDoor));
+      svg.appendChild(elSvg('text', { x: p.cx, y: 194, 'text-anchor': 'middle', fill: '#34d399', 'font-size': 9 }, '0.20 mm gap · ATTRACT'));
+    });
+
+    // Left & Right 10/11 Hinge Detent Pods
+    [
+      { x: 54, title: '10 Left Hinge (5x N52)' },
+      { x: 586, title: '11 Right Hinge (5x N52)' }
+    ].forEach(h => {
+      svg.appendChild(elSvg('rect', { x: h.x - 46, y: 204, width: 92, height: 110, rx: 8, fill: '#0f172a', stroke: attractHinge ? '#34d399' : '#f35670', 'stroke-width': 2 }));
+      svg.appendChild(elSvg('text', { x: h.x, y: 222, 'text-anchor': 'middle', fill: '#eab34b', 'font-size': 10, 'font-weight': 'bold' }, h.title));
+      svg.appendChild(elSvg('text', { x: h.x, y: 238, 'text-anchor': 'middle', fill: '#94a3b8', 'font-size': 9 }, 'Track A R=21.5 (0/25 deg)'));
+      svg.appendChild(elSvg('text', { x: h.x, y: 251, 'text-anchor': 'middle', fill: '#94a3b8', 'font-size': 9 }, 'Track B R=28.0 (15 deg)'));
+      svg.appendChild(elSvg('circle', { cx: h.x - 16, cy: 274, r: 9, fill: '#f35670' }));
+      svg.appendChild(elSvg('text', { x: h.x - 16, y: 278, 'text-anchor': 'middle', fill: '#fff', 'font-size': 9, 'font-weight': 'bold' }, 'N'));
+      svg.appendChild(elSvg('circle', { cx: h.x + 16, cy: 274, r: 9, fill: rotorColor }));
+      svg.appendChild(elSvg('text', { x: h.x + 16, y: 278, 'text-anchor': 'middle', fill: '#0b1120', 'font-size': 9, 'font-weight': 'bold' }, rotorFacePole));
+      svg.appendChild(elSvg('text', { x: h.x, y: 300, 'text-anchor': 'middle', fill: attractHinge ? '#34d399' : '#f35670', 'font-size': 9.5, 'font-weight': 'bold' },
+        attractHinge ? '0.30 mm · ATTRACT' : 'SAME POLE · REPEL!'));
+    });
+  } else {
+    svg.appendChild(elSvg('text', { x: 16, y: 24, fill: '#eab34b', 'font-size': 13, 'font-weight': 'bold' },
+      'PRINT LAYOUT / EXPLODED HINGE DETENTS (Z_print -> Flip Rotor 180 deg around X)'));
+    // Stator arc diagram
+    svg.appendChild(elSvg('rect', { x: 24, y: 48, width: 280, height: 275, rx: 8, fill: '#152036', stroke: '#38bdf8' }));
+    svg.appendChild(elSvg('text', { x: 164, y: 70, 'text-anchor': 'middle', fill: '#38bdf8', 'font-size': 12, 'font-weight': 'bold' }, 'Stator Leaf (z=0..18.8 mm) · N-Up'));
+    const cx = 164, cy = 128;
+    svg.appendChild(elSvg('circle', { cx, cy, r: 62, fill: 'none', stroke: '#475569', 'stroke-dasharray': '3 3' }));
+    svg.appendChild(elSvg('circle', { cx, cy, r: 90, fill: 'none', stroke: '#475569', 'stroke-dasharray': '3 3' }));
+    [
+      { r: 62, ang: 100, lbl: '0 deg (R=21.5)' },
+      { r: 90, ang: 115, lbl: '15 deg (R=28.0)' },
+      { r: 62, ang: 125, lbl: '25 deg (R=21.5)' }
+    ].forEach(d => {
+      const rad = d.ang * Math.PI / 180;
+      const mx = cx + d.r * Math.cos(rad), my = cy + d.r * Math.sin(rad);
+      svg.appendChild(elSvg('circle', { cx: mx, cy: my, r: 9, fill: '#f35670', stroke: '#fff' }));
+      svg.appendChild(elSvg('text', { x: mx, y: my + 3, 'text-anchor': 'middle', fill: '#fff', 'font-size': 9, 'font-weight': 'bold' }, 'N'));
+      svg.appendChild(elSvg('text', { x: mx + 12, y: my + 4, fill: '#e2e8f0', 'font-size': 9 }, d.lbl));
+    });
+
+    // Rotor card
+    svg.appendChild(elSvg('rect', { x: 336, y: 48, width: 280, height: 275, rx: 8, fill: '#152036', stroke: attractHinge ? '#34d399' : '#f35670' }));
+    svg.appendChild(elSvg('text', { x: 476, y: 70, 'text-anchor': 'middle', fill: attractHinge ? '#34d399' : '#f35670', 'font-size': 12, 'font-weight': 'bold' },
+      rotorFlipped ? 'Rotor Flipped 180 deg X (z_asm=19.1..38.0)' : 'Rotor Unflipped Print State (N-Up)'));
+    const rx = 476, ry = 128;
+    svg.appendChild(elSvg('circle', { cx: rx, cy: ry, r: 62, fill: 'none', stroke: '#475569', 'stroke-dasharray': '3 3' }));
+    svg.appendChild(elSvg('circle', { cx: rx, cy: ry, r: 90, fill: 'none', stroke: '#475569', 'stroke-dasharray': '3 3' }));
+    [
+      { r: 62, lbl: 'Track A R=21.5 mm' },
+      { r: 90, lbl: 'Track B R=28.0 mm' }
+    ].forEach(d => {
+      const rad = 100 * Math.PI / 180;
+      const mx = rx + d.r * Math.cos(rad), my = ry + d.r * Math.sin(rad);
+      svg.appendChild(elSvg('circle', { cx: mx, cy: my, r: 9, fill: rotorColor, stroke: '#fff' }));
+      svg.appendChild(elSvg('text', { x: mx, y: my + 3, 'text-anchor': 'middle', fill: '#0b1120', 'font-size': 9, 'font-weight': 'bold' }, rotorFacePole));
+      svg.appendChild(elSvg('text', { x: mx + 12, y: my + 4, fill: '#e2e8f0', 'font-size': 9 }, d.lbl));
+    });
+    svg.appendChild(elSvg('text', { x: 476, y: 295, 'text-anchor': 'middle', fill: attractHinge ? '#34d399' : '#f35670', 'font-size': 11, 'font-weight': 'bold' },
+      attractHinge ? 'South faces Stator North across 0.30 mm gap!' : 'Click Flip Rotor 180 deg to simulate assembly mating'));
+  }
+
+  svg.appendChild(elSvg('text', { x: 320, y: 346, 'text-anchor': 'middle', fill: '#94a3b8', 'font-size': 10 },
+    '4x Bezel Locks (0.20 mm gap) + 10x Rear 0/15/25 deg Detents (0.30 mm gap) = 14x N52 4x2 mm'));
+
+  const st = document.getElementById('polarityStatus');
+  st.textContent = rotorFlipped
+    ? 'ATTRACTION VERIFIED: Stator seated North-up (+Z_print) and Rotor seated North-up (+Z_print). Flipping Rotor 180 deg around X turns its exposed face South (-Z_asm at z=19.1 mm), attracting Stator North (z=18.8 mm) across the 0.30 mm gap at 0/15/25 deg! Bezel magnets on 07 (+/-79.5, +28.0, North) attract 08/09 (+/-37.0, +28.0, South) across the 0.20 mm closed air gap.'
+    : 'PRE-FLIP PRINT STATE: Both Stator and Rotor pockets show North-up (+Z_print) on the print bed. Click "Flip Rotor 180 deg / Test Attraction" to simulate mounting Rotor onto z_asm = 38.0 - z_print.';
+}
+
+document.getElementById('btnViewClosed').addEventListener('click', () => {
+  magView = 'closed';
+  document.getElementById('btnViewClosed').classList.add('active');
+  document.getElementById('btnViewPrint').classList.remove('active');
+  renderMagnetMap();
+});
+document.getElementById('btnViewPrint').addEventListener('click', () => {
+  magView = 'print';
+  document.getElementById('btnViewPrint').classList.add('active');
+  document.getElementById('btnViewClosed').classList.remove('active');
+  renderMagnetMap();
+});
+document.getElementById('btnFlipRotor').addEventListener('click', () => {
+  rotorFlipped = !rotorFlipped;
+  renderMagnetMap();
+});
+renderMagnetMap();
+
+// ---- 3. INTERACTIVE PRINT COST & BOM CALCULATOR ----
+const KIT_HW_COST = { 1: 16.0, 2: 18.0, 3: 10.0 };
+const KIT_TITLES = {
+  1: 'Part 1 · Core Mechanisms (01-06)',
+  2: 'Part 2 · Tri-Screen Clamshell (07-11)',
+  3: 'Part 3 · Blade & Folding Base (12-13)'
+};
+
+function recalcBom() {
+  const density = parseFloat(document.getElementById('matSelect').value) || 1.29;
+  const spoolPrice = Math.max(1, parseFloat(document.getElementById('spoolPrice').value) || 28);
+  const fill = Math.max(0.25, Math.min(1.0, parseFloat(document.getElementById('fillFactor').value) || 0.55));
+  const flow = parseFloat(document.getElementById('flowRate').value) || 7.5;
+
+  const tbody = document.getElementById('partsTableBody');
+  tbody.textContent = '';
+
+  const kitStats = { 1: { vol: 0, g: 0, hr: 0, fil: 0, tris: 0 }, 2: { vol: 0, g: 0, hr: 0, fil: 0, tris: 0 }, 3: { vol: 0, g: 0, hr: 0, fil: 0, tris: 0 } };
+  let totVol = 0, totTris = 0, totG = 0, totHr = 0, totFil = 0;
+
+  MANIFEST_PARTS.forEach(p => {
+    const g = p.volume_cm3 * fill * density;
+    const hr = (p.volume_cm3 * fill) / flow;
+    const fil = (g / 1000.0) * spoolPrice;
+    totVol += p.volume_cm3; totTris += p.triangles; totG += g; totHr += hr; totFil += fil;
+    const ks = kitStats[p.kit_part];
+    ks.vol += p.volume_cm3; ks.g += g; ks.hr += hr; ks.fil += fil; ks.tris += p.triangles;
+
+    const tr = document.createElement('tr');
+    const cells = [
+      p.part_id,
+      p.label + ' (' + p.file + ')',
+      p.scale_mode,
+      p.dims_mm.join(' x '),
+      p.volume_cm3.toFixed(2),
+      p.triangles.toLocaleString(),
+      g.toFixed(1) + ' g',
+      hr.toFixed(1) + ' h',
+      '$' + fil.toFixed(2),
+      p.scad_source
+    ];
+    cells.forEach((txt, i) => {
+      const td = document.createElement('td');
+      if (i >= 4 && i <= 8) td.className = 'num';
+      td.textContent = txt;
+      tr.appendChild(td);
+    });
+    tbody.appendChild(tr);
+  });
+
+  const tfoot = document.getElementById('partsTableFoot');
+  tfoot.textContent = '';
+  const ftr = document.createElement('tr');
+  ftr.style.fontWeight = 'bold';
+  ftr.style.color = '#eab34b';
+  [
+    'ALL', '13 Watertight Parts Total', '0 Open / 0 NM', 'V0 Benchtop Kit',
+    totVol.toFixed(2), totTris.toLocaleString(), totG.toFixed(1) + ' g',
+    totHr.toFixed(1) + ' h', '$' + totFil.toFixed(2), '8 .SCAD'
+  ].forEach((txt, i) => {
+    const td = document.createElement('td');
+    if (i >= 4 && i <= 8) td.className = 'num';
+    td.textContent = txt;
+    ftr.appendChild(td);
+  });
+  tfoot.appendChild(ftr);
+
+  const cards = document.getElementById('kitSummaryCards');
+  cards.textContent = '';
+  [1, 2, 3].forEach(k => {
+    const ks = kitStats[k];
+    const hw = KIT_HW_COST[k];
+    const c = document.createElement('div');
+    c.className = 'kit-card';
+    const st = document.createElement('strong');
+    st.textContent = KIT_TITLES[k];
+    const body = document.createElement('div');
+    body.textContent = `${ks.vol.toFixed(2)} cm3 · ${ks.g.toFixed(0)} g · ${ks.hr.toFixed(1)} hrs · Filament $${ks.fil.toFixed(2)} + Hardware ~$${hw.toFixed(0)} = $${(ks.fil + hw).toFixed(2)}`;
+    c.appendChild(st);
+    c.appendChild(body);
+    cards.appendChild(c);
+  });
+  const totCard = document.createElement('div');
+  totCard.className = 'kit-card';
+  totCard.style.borderColor = '#eab34b';
+  const totTitle = document.createElement('strong');
+  totTitle.style.color = '#eab34b';
+  totTitle.textContent = 'Total V0 Benchtop Cost (Parts 1+2+3)';
+  const totBody = document.createElement('div');
+  totBody.textContent = `${totVol.toFixed(2)} cm3 · ${totG.toFixed(0)} g · ${totHr.toFixed(1)} hrs · Filament $${totFil.toFixed(2)} + Hardware ~$44.00 = $${(totFil + 44.0).toFixed(2)}`;
+  totCard.appendChild(totTitle);
+  totCard.appendChild(totBody);
+  cards.appendChild(totCard);
+}
+
+const hwBody = document.getElementById('hardwareBomBody');
+HARDWARE_BOM.forEach(item => {
+  const tr = document.createElement('tr');
+  [item.kit, item.spec, item.mate, '~$' + item.cost.toFixed(2)].forEach((txt, idx) => {
+    const td = document.createElement('td');
+    if (idx === 3) td.className = 'num';
+    td.textContent = txt;
+    tr.appendChild(td);
+  });
+  hwBody.appendChild(tr);
+});
+
+['matSelect', 'spoolPrice', 'fillFactor', 'flowRate'].forEach(id => {
+  document.getElementById(id).addEventListener('input', recalcBom);
+  document.getElementById(id).addEventListener('change', recalcBom);
+});
+recalcBom();
+
+// ---- 4. INTERACTIVE V0 -> V1 -> V2 BUILD CHECKLIST ----
+const STORAGE_KEY = 'zoe_v0_v1_v2_checklist_v1';
+let checkState = {};
+try {
+  const saved = window.localStorage.getItem(STORAGE_KEY);
+  if (saved) checkState = JSON.parse(saved) || {};
+} catch (_err) {
+  checkState = {};
+}
+
+function saveChecklist() {
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(checkState));
+  } catch (_err) {
+    // Sandboxed browser storage fallback
+  }
+}
+
+function renderChecklist() {
+  const cols = document.getElementById('checklistCols');
+  cols.textContent = '';
+  let total = 0, done = 0;
+
+  CHECKLIST_PHASES.forEach(group => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    const h3 = document.createElement('h3');
+    h3.textContent = group.phase;
+    card.appendChild(h3);
+
+    group.items.forEach(item => {
+      total++;
+      const checked = Boolean(checkState[item.id]);
+      if (checked) done++;
+      const lbl = document.createElement('label');
+      lbl.className = 'check-item' + (checked ? ' done' : '');
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.checked = checked;
+      cb.addEventListener('change', () => {
+        checkState[item.id] = cb.checked;
+        saveChecklist();
+        renderChecklist();
+      });
+      const txt = document.createElement('span');
+      txt.textContent = item.text;
+      lbl.appendChild(cb);
+      lbl.appendChild(txt);
+      card.appendChild(lbl);
+    });
+    cols.appendChild(card);
+  });
+
+  document.getElementById('chkSummary').textContent = `${done} / ${total} Checked`;
+}
+
+document.getElementById('btnResetChecklist').addEventListener('click', () => {
+  checkState = {};
+  saveChecklist();
+  renderChecklist();
+});
+renderChecklist();
+</script>
+</body>
+</html>
