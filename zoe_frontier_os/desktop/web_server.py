@@ -8,6 +8,7 @@ import html
 import json
 import math
 import pathlib
+import subprocess
 import threading
 from typing import Any
 from urllib.parse import parse_qs, urlparse
@@ -21,6 +22,22 @@ from .workbench import WorkbenchSession, build_workbench_desktop_html
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8780
 MAX_BODY_BYTES = 1024 * 1024  # 1 MiB
+LOOPBACK_HOSTS: frozenset[str] = frozenset({"127.0.0.1", "localhost", "::1"})
+_CORS_SIMPLE_CONTENT_TYPES: frozenset[str] = frozenset(
+    {"text/plain", "application/x-www-form-urlencoded", "multipart/form-data"}
+)
+
+
+def validate_loopback_host(host: str) -> str:
+    if not isinstance(host, str) or host.strip().lower() not in LOOPBACK_HOSTS:
+        raise ValueError(
+            f"Non-loopback host {host!r} is not allowed; expected one of {sorted(LOOPBACK_HOSTS)}"
+        )
+    return host.strip()
+
+
+def _reject_non_finite_json(token: str) -> Any:
+    raise ValueError(f"Non-finite JSON constant not allowed: {token}")
 WELCOME_MEDIA_DIR = pathlib.Path(__file__).resolve().parent / "media"
 WELCOME_VIDEO_PATH = WELCOME_MEDIA_DIR / "zoe_welcome_720p.mp4"
 WELCOME_POSTER_PATH = WELCOME_MEDIA_DIR / "zoe_welcome_poster.jpg"
@@ -212,7 +229,9 @@ class ZoeFrontierRequestHandler(BaseHTTPRequestHandler):
         if len(body) > MAX_BODY_BYTES:
             return None, HTTPStatus.REQUEST_ENTITY_TOO_LARGE
         try:
-            parsed = json.loads(body.decode("utf-8"))
+            parsed = json.loads(
+                body.decode("utf-8"), parse_constant=_reject_non_finite_json
+            )
         except Exception:
             return None, HTTPStatus.BAD_REQUEST
         return parsed, None
@@ -439,11 +458,18 @@ class ZoeFrontierRequestHandler(BaseHTTPRequestHandler):
                 {"ok": False, "error": str(exc)},
             )
             return
+        except (TimeoutError, subprocess.TimeoutExpired) as exc:
+            self._send_json(
+                HTTPStatus.GATEWAY_TIMEOUT,
+                {"ok": False, "error": str(exc) or "Host operation timed out"},
+            )
+            return
         except (
             ValueError,
             TypeError,
             KeyError,
             IndexError,
+            LookupError,
             OverflowError,
             FileNotFoundError,
             IsADirectoryError,
@@ -462,7 +488,76 @@ class ZoeFrontierRequestHandler(BaseHTTPRequestHandler):
             return
         self._send_json(HTTPStatus.OK, out)
 
+    def _validate_post_request_security(self) -> bool:
+        raw_host = self.headers.get("Host")
+        if raw_host is not None:
+            host_str = raw_host.strip()
+            if not host_str or "@" in host_str or "/" in host_str:
+                self._send_json(
+                    HTTPStatus.FORBIDDEN,
+                    {"ok": False, "error": "Forbidden: invalid Host header"},
+                )
+                return False
+            try:
+                parsed_host = urlparse(f"http://{host_str}")
+                host_name = (parsed_host.hostname or "").lower()
+            except ValueError:
+                host_name = ""
+            if host_name not in LOOPBACK_HOSTS:
+                self._send_json(
+                    HTTPStatus.FORBIDDEN,
+                    {"ok": False, "error": "Forbidden: non-loopback Host header"},
+                )
+                return False
+
+        raw_origin = self.headers.get("Origin")
+        if raw_origin is not None:
+            origin_str = raw_origin.strip()
+            if not origin_str or origin_str.lower() == "null":
+                self._send_json(
+                    HTTPStatus.FORBIDDEN,
+                    {"ok": False, "error": "Forbidden: null or empty Origin header"},
+                )
+                return False
+            try:
+                parsed_origin = urlparse(origin_str)
+                origin_scheme = (parsed_origin.scheme or "").lower()
+                origin_host = (parsed_origin.hostname or "").lower()
+            except ValueError:
+                origin_scheme = ""
+                origin_host = ""
+            if origin_scheme not in ("http", "https") or origin_host not in LOOPBACK_HOSTS:
+                self._send_json(
+                    HTTPStatus.FORBIDDEN,
+                    {"ok": False, "error": "Forbidden: non-loopback Origin header"},
+                )
+                return False
+
+        raw_ct = self.headers.get("Content-Type")
+        ct_media = raw_ct.split(";", 1)[0].strip().lower() if raw_ct is not None else ""
+        if ct_media in _CORS_SIMPLE_CONTENT_TYPES:
+            self._send_json(
+                HTTPStatus.UNSUPPORTED_MEDIA_TYPE,
+                {
+                    "ok": False,
+                    "error": f"Unsupported Content-Type {ct_media!r}; application/json required",
+                },
+            )
+            return False
+        if raw_origin is not None and ct_media != "application/json":
+            self._send_json(
+                HTTPStatus.UNSUPPORTED_MEDIA_TYPE,
+                {
+                    "ok": False,
+                    "error": "Unsupported Content-Type; application/json required when Origin is present",
+                },
+            )
+            return False
+        return True
+
     def do_POST(self) -> None:
+        if not self._validate_post_request_security():
+            return
         parsed = urlparse(self.path)
         path = parsed.path
         host_post_routes = (
@@ -627,11 +722,18 @@ class ZoeFrontierRequestHandler(BaseHTTPRequestHandler):
                     {"ok": False, "error": str(exc)},
                 )
                 return
+            except (TimeoutError, subprocess.TimeoutExpired) as exc:
+                self._send_json(
+                    HTTPStatus.GATEWAY_TIMEOUT,
+                    {"ok": False, "error": str(exc) or "Workbench host operation timed out"},
+                )
+                return
             except (
                 ValueError,
                 TypeError,
                 KeyError,
                 IndexError,
+                LookupError,
                 OverflowError,
                 FileNotFoundError,
                 IsADirectoryError,
@@ -659,10 +761,11 @@ def create_server(
     engine: TeamworkEngine | None = None,
     shell: DesktopShell | None = None,
 ) -> ZoeFrontierHTTPServer:
+    safe_host = validate_loopback_host(host)
     if int(port) == 8774:
         raise ValueError("Port 8774 is reserved for legacy service; use 8780 or 0")
     return ZoeFrontierHTTPServer(
-        (host, int(port)), registry=registry, engine=engine, shell=shell
+        (safe_host, int(port)), registry=registry, engine=engine, shell=shell
     )
 
 

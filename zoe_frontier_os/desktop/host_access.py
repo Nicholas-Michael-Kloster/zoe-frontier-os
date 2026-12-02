@@ -11,6 +11,7 @@ and loopback-only HTTP serving) across:
 
 from __future__ import annotations
 
+import codecs
 import getpass
 import json
 import os
@@ -306,14 +307,21 @@ def host_fs_read(
         raise ValueError("max_bytes must be a positive integer")
     if not isinstance(encoding, str) or not encoding.strip():
         raise ValueError("encoding must be a non-empty string")
+    try:
+        codecs.lookup(encoding)
+    except LookupError as exc:
+        raise ValueError(f"Unknown encoding: {encoding!r}") from exc
     p = resolve_host_path(raw_path)
     if not p.exists():
         raise FileNotFoundError(f"File not found: {p}")
     if p.is_dir():
         raise IsADirectoryError(f"Path is a directory: {p}")
-    data = p.read_bytes()
+    if not p.is_file():
+        raise ValueError(f"Path is not a regular file: {p}")
+    with p.open("rb") as fh:
+        data = fh.read(max_bytes + 1)
     if len(data) > max_bytes:
-        raise ValueError(f"File exceeds max_bytes limit ({len(data)} > {max_bytes})")
+        raise ValueError(f"File exceeds max_bytes limit (>{max_bytes} bytes)")
     content = data.decode(encoding, errors="replace")
     return {
         "ok": True,
@@ -344,6 +352,10 @@ def host_fs_write(
         raise ValueError("mkdirs must be a boolean")
     if not isinstance(encoding, str) or not encoding.strip():
         raise ValueError("encoding must be a non-empty string")
+    try:
+        codecs.lookup(encoding)
+    except LookupError as exc:
+        raise ValueError(f"Unknown encoding: {encoding!r}") from exc
     p = resolve_host_path(raw_path)
     if p.exists() and p.is_dir():
         raise IsADirectoryError(f"Cannot write to directory: {p}")
@@ -465,6 +477,7 @@ def host_shell_exec(
             stdin=subprocess.DEVNULL,
             capture_output=True,
             text=True,
+            errors="replace",
             timeout=timeout_sec,
         )
         return {
@@ -537,6 +550,7 @@ def host_desktop_launch(
             stdin=subprocess.DEVNULL,
             capture_output=True,
             text=True,
+            errors="replace",
             timeout=timeout_sec,
         )
         return {
@@ -896,6 +910,7 @@ def host_browser_run(
             stdin=subprocess.DEVNULL,
             capture_output=True,
             text=True,
+            errors="replace",
             timeout=timeout_sec,
         )
     except subprocess.TimeoutExpired:
@@ -1467,6 +1482,7 @@ def host_skills(
         stdin=subprocess.DEVNULL,
         capture_output=True,
         text=True,
+        errors="replace",
         timeout=timeout_sec,
     )
     return {
@@ -1549,6 +1565,7 @@ def host_agent_run(
             stdin=subprocess.DEVNULL,
             capture_output=True,
             text=True,
+            errors="replace",
             timeout=timeout_sec,
         )
         return {

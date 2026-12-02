@@ -668,26 +668,35 @@ class WorkbenchSession:
         }
 
     def _font_forge(self, params: dict[str, Any]) -> dict[str, Any]:
+        from zoe_frontier_os.core.fontware import FontwareError
+
         font_name = str(params.get("font_name", "FrontierCustom")).strip()[:32] or "FrontierCustom"
         glyph_char = str(params.get("glyph_char", "Z"))[:1] or "Z"
         rows = params.get("glyph_rows")
         if not isinstance(rows, list) or not rows:
             raise ValueError("glyph_rows must be a non-empty list of bitmap strings")
-        clean_rows = [str(r) for r in rows]
+        if not all(isinstance(r, str) for r in rows):
+            raise ValueError("glyph_rows entries must be strings")
+        clean_rows = list(rows)
         cell_h = len(clean_rows)
         cell_w = max(len(r) for r in clean_rows)
+        if cell_w <= 0 or cell_h <= 0:
+            raise ValueError("glyph_rows must produce non-empty rows (cell_w > 0)")
         clean_rows = [r.ljust(cell_w, ".")[:cell_w] for r in clean_rows]
 
-        if font_name not in self.font_manager.list_fonts():
-            base = self.font_manager.get_font("ZoeMono")
-            glyphs = {k: list(v) for k, v in base.glyphs.items()}
-            glyphs[glyph_char] = clean_rows
-            self.font_manager.create_custom_font(font_name, cell_w, cell_h, glyphs)
-        else:
-            self.font_manager.edit_glyph(font_name, glyph_char, clean_rows)
-        self.font_manager.switch_font(font_name)
-        self.shell.active_font = font_name
-        fnt_bytes = self.fontware.encode_fnt(self.font_manager.get_font(font_name))
+        try:
+            if font_name not in self.font_manager.list_fonts():
+                base = self.font_manager.get_font("ZoeMono")
+                glyphs = {k: list(v) for k, v in base.glyphs.items()}
+                glyphs[glyph_char] = clean_rows
+                self.font_manager.create_custom_font(font_name, cell_w, cell_h, glyphs)
+            else:
+                self.font_manager.edit_glyph(font_name, glyph_char, clean_rows)
+            self.font_manager.switch_font(font_name)
+            self.shell.active_font = font_name
+            fnt_bytes = self.fontware.encode_fnt(self.font_manager.get_font(font_name))
+        except FontwareError as exc:
+            raise ValueError(str(exc)) from exc
         out = self._font_preview(
             {
                 "font_name": font_name,
@@ -704,13 +713,13 @@ class WorkbenchSession:
 
         preset_id = str(params.get("preset", "frontier_arpeggio"))
         preset = SID_PRESETS.get(preset_id, SID_PRESETS["frontier_arpeggio"])
-        bpm = max(60.0, min(200.0, float(params.get("bpm", preset["bpm"]))))
+        bpm = max(60.0, min(200.0, _req_finite_float_param(params.get("bpm", preset["bpm"]), "bpm")))
         filter_mode = str(params.get("filter_mode", preset["filter_mode"])).upper()
         if filter_mode not in ("LP", "BP", "HP"):
             filter_mode = "LP"
-        cutoff = max(120.0, min(6000.0, float(params.get("cutoff", preset["cutoff"]))))
-        resonance = max(0.0, min(0.95, float(params.get("resonance", preset["resonance"]))))
-        duration = max(0.8, min(4.0, float(params.get("duration", preset["duration"]))))
+        cutoff = max(120.0, min(6000.0, _req_finite_float_param(params.get("cutoff", preset["cutoff"]), "cutoff")))
+        resonance = max(0.0, min(0.95, _req_finite_float_param(params.get("resonance", preset["resonance"]), "resonance")))
+        duration = max(0.8, min(4.0, _req_finite_float_param(params.get("duration", preset["duration"]), "duration")))
         custom_notes_raw = params.get("custom_notes")
 
         sid = SIDEngine(sample_rate=22050, bpm=bpm)
@@ -885,11 +894,11 @@ class WorkbenchSession:
         if params.get("reset"):
             airborne = bool(params.get("airborne", True))
             self.flight_sim = FlightSim(airborne=airborne)
-        throttle = max(0.0, min(1.0, float(params.get("throttle", 0.72))))
-        elevator = max(-1.0, min(1.0, float(params.get("elevator", 0.0))))
-        aileron = max(-1.0, min(1.0, float(params.get("aileron", 0.0))))
-        rudder = max(-1.0, min(1.0, float(params.get("rudder", 0.0))))
-        flaps = max(0.0, min(1.0, float(params.get("flaps", 0.0))))
+        throttle = max(0.0, min(1.0, _req_finite_float_param(params.get("throttle", 0.72), "throttle")))
+        elevator = max(-1.0, min(1.0, _req_finite_float_param(params.get("elevator", 0.0), "elevator")))
+        aileron = max(-1.0, min(1.0, _req_finite_float_param(params.get("aileron", 0.0), "aileron")))
+        rudder = max(-1.0, min(1.0, _req_finite_float_param(params.get("rudder", 0.0), "rudder")))
+        flaps = max(0.0, min(1.0, _req_finite_float_param(params.get("flaps", 0.0), "flaps")))
         gear = bool(params.get("gear", False))
         steps = max(1, min(50, int(params.get("steps", 8))))
 

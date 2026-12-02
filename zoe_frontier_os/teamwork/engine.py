@@ -289,13 +289,13 @@ class TeamworkEngine:
                     "returncode": -1,
                     "stderr": str(exc),
                     "binary": agy_real_path,
-                    "executed": True,
+                    "executed": False,
                     "sentience_claimed": False,
                 }
             hooks["agent_result"] = agent_res
             hooks["agy_binary"] = agent_res.get("binary")
             hooks["network_calls"] = 1 if agent_res.get("ok") else 0
-            executed = bool(agent_res.get("executed", True))
+            executed = bool(agent_res.get("executed", False))
             tokens_used = int(agent_res.get("tokens_used", 0))
             run_ok = bool(agent_res.get("ok", False))
             gate_verdict = "PASS (live-agy)" if run_ok else "FAIL (live-agy)"
@@ -322,11 +322,11 @@ class TeamworkEngine:
                     "ok": False,
                     "server": server_name,
                     "error": str(exc),
-                    "executed": True,
+                    "executed": False,
                     "sentience_claimed": False,
                 }
             hooks["mcp_result"] = mcp_res
-            executed = bool(mcp_res.get("executed", True))
+            executed = bool(mcp_res.get("executed", False))
             tokens_used = int(mcp_res.get("tokens_used", 0))
             run_ok = bool(mcp_res.get("ok", False))
             gate_verdict = "PASS (live-mcp)" if run_ok else "FAIL (live-mcp)"

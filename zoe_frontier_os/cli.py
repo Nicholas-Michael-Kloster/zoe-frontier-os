@@ -16,6 +16,7 @@ from zoe_frontier_os.desktop.web_server import (
     DEFAULT_PORT,
     search_docs_with_fallback,
     serve,
+    validate_loopback_host,
 )
 from zoe_frontier_os.teamwork.engine import TeamworkEngine, VALID_MODES
 from zoe_frontier_os.teamwork.seats import SeatRegistry
@@ -291,7 +292,8 @@ def main(argv: list[str] | None = None) -> int:
             return 0
 
         if args.command == "serve":
-            serve(host=args.host, port=args.port)
+            safe_host = validate_loopback_host(args.host)
+            serve(host=safe_host, port=args.port)
             return 0
 
         if args.command == "desktop":

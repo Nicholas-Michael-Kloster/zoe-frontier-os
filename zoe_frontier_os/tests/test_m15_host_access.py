@@ -18,6 +18,7 @@ import urllib.error
 import urllib.request
 import uuid
 
+from zoe_frontier_os.cli import main as cli_main
 from zoe_frontier_os.desktop.desktop_shell import DesktopShell
 from zoe_frontier_os.desktop.host_access import (
     HostAccessEngine,
@@ -906,6 +907,225 @@ class TestHostAgentEngineUIAndInvariantsF8(_IsolatedServerMixin, unittest.TestCa
                 dst = _MIRROR_ROOT / rel
                 self.assertTrue(dst.is_file(), msg=f"Missing mirror file: {dst}")
                 self.assertEqual(src.read_bytes(), dst.read_bytes(), msg=f"Mirror mismatch: {rel}")
+
+
+class TestGate2SecurityHardening(_IsolatedServerMixin, unittest.TestCase):
+    def test_non_loopback_host_rejected_by_create_server_and_cli(self) -> None:
+        for bad_host in ("0.0.0.0", "192.168.1.50", "example.com", ""):
+            with self.assertRaises(ValueError, msg=bad_host):
+                create_server(host=bad_host, port=0)
+        rc = cli_main(["serve", "--host", "0.0.0.0", "--port", "0"])
+        self.assertEqual(rc, 2)
+
+    def test_post_csrf_host_origin_and_content_type_guards(self) -> None:
+        tmpdir, srv, thread, base_url = self._start_ephemeral_server()
+        try:
+            def _raw_post(path: str, body: bytes, headers: dict[str, str]) -> tuple[int, dict]:
+                req = urllib.request.Request(
+                    f"{base_url}{path}", data=body, headers=headers, method="POST"
+                )
+                try:
+                    with urllib.request.urlopen(req, timeout=5.0) as resp:
+                        return resp.status, json.loads(resp.read().decode("utf-8"))
+                except urllib.error.HTTPError as err:
+                    try:
+                        return err.code, json.loads(err.read().decode("utf-8"))
+                    finally:
+                        err.close()
+
+            body = json.dumps({"action": "list_servers"}).encode("utf-8")
+
+            # Non-loopback Host header -> 403
+            c, r = _raw_post(
+                "/api/host/mcp",
+                body,
+                {"Host": "evil.example.com:8780", "Content-Type": "application/json"},
+            )
+            self.assertEqual(c, 403, msg=r)
+            self.assertFalse(r["ok"])
+
+            # External or null Origin -> 403
+            for bad_origin in ("https://evil.example.com", "null", "file://"):
+                c, r = _raw_post(
+                    "/api/host/mcp",
+                    body,
+                    {"Origin": bad_origin, "Content-Type": "application/json"},
+                )
+                self.assertEqual(c, 403, msg=f"{bad_origin}: {r}")
+                self.assertFalse(r["ok"])
+
+            # CORS-simple Content-Types -> 415
+            for simple_ct in (
+                "text/plain",
+                "application/x-www-form-urlencoded",
+                "multipart/form-data; boundary=xyz",
+            ):
+                c, r = _raw_post("/api/host/mcp", body, {"Content-Type": simple_ct})
+                self.assertEqual(c, 415, msg=f"{simple_ct}: {r}")
+                self.assertFalse(r["ok"])
+
+            # Loopback Origin with non-JSON Content-Type -> 415
+            c, r = _raw_post(
+                "/api/host/mcp",
+                body,
+                {"Origin": "http://localhost:8780", "Content-Type": "application/octet-stream"},
+            )
+            self.assertEqual(c, 415, msg=r)
+
+            # Loopback Origin + application/json -> 200
+            c, r = _raw_post(
+                "/api/host/mcp",
+                body,
+                {"Origin": "http://127.0.0.1:8780", "Content-Type": "application/json"},
+            )
+            self.assertEqual(c, 200, msg=r)
+            self.assertTrue(r["ok"])
+        finally:
+            self._stop_ephemeral_server(tmpdir, srv, thread)
+
+    def test_fs_read_regular_file_encoding_timeouts_and_utf8_replace(self) -> None:
+        tmpdir, srv, thread, base_url = self._start_ephemeral_server()
+        try:
+            root = pathlib.Path(tmpdir.name)
+            fifo_path = root / "pipe.fifo"
+            os.mkfifo(fifo_path)
+            code_fifo, res_fifo = _http_req(
+                base_url, "POST", "/api/host/fs/read", {"path": str(fifo_path)}
+            )
+            self.assertEqual(code_fifo, 400, msg=res_fifo)
+            self.assertFalse(res_fifo["ok"])
+
+            big_file = root / "bigger.txt"
+            big_file.write_bytes(b"A" * 64)
+            code_lim, res_lim = _http_req(
+                base_url,
+                "POST",
+                "/api/host/fs/read",
+                {"path": str(big_file), "max_bytes": 16},
+            )
+            self.assertEqual(code_lim, 400, msg=res_lim)
+
+            code_enc_r, res_enc_r = _http_req(
+                base_url,
+                "POST",
+                "/api/host/fs/read",
+                {"path": str(big_file), "encoding": "no_such_codec_xyz"},
+            )
+            self.assertEqual(code_enc_r, 400, msg=res_enc_r)
+
+            code_enc_w, res_enc_w = _http_req(
+                base_url,
+                "POST",
+                "/api/host/fs/write",
+                {"path": str(root / "enc.txt"), "content": "hi", "encoding": "no_such_codec_xyz"},
+            )
+            self.assertEqual(code_enc_w, 400, msg=res_enc_w)
+
+            # Non-UTF-8 child stdout handled gracefully via errors="replace"
+            code_utf, res_utf = _http_req(
+                base_url,
+                "POST",
+                "/api/host/shell",
+                {"command": f"{sys.executable} -c 'import sys; sys.stdout.buffer.write(b\"\\xff\\xfeOK\\n\")'"},
+            )
+            self.assertEqual(code_utf, 200, msg=res_utf)
+            self.assertTrue(res_utf["ok"])
+            self.assertIn("OK", res_utf["stdout"])
+
+            # TimeoutError / TimeoutExpired from mcp, desktop notify, skills run -> 504
+            with mock.patch("zoe_frontier_os.desktop.host_access._mcp_stdio_call", side_effect=TimeoutError("mcp timed out")), mock.patch(
+                "zoe_frontier_os.desktop.host_access.load_mcp_servers",
+                return_value={"zoe-stem-layering": {"command": sys.executable, "args": [], "env": {}}},
+            ):
+                c_mcp, r_mcp = _http_req(
+                    base_url,
+                    "POST",
+                    "/api/host/mcp",
+                    {"action": "list_tools", "server": "zoe-stem-layering"},
+                )
+                self.assertEqual(c_mcp, 504, msg=r_mcp)
+                self.assertFalse(r_mcp["ok"])
+
+            with mock.patch("shutil.which", return_value="/usr/bin/notify-send"), mock.patch(
+                "subprocess.run", side_effect=subprocess.TimeoutExpired(cmd=["notify-send"], timeout=1.0)
+            ):
+                c_desk, r_desk = _http_req(
+                    base_url,
+                    "POST",
+                    "/api/host/desktop",
+                    {"action": "notify", "target": "hello"},
+                )
+                self.assertEqual(c_desk, 504, msg=r_desk)
+                self.assertFalse(r_desk["ok"])
+
+            sk_dir = root / "slow-skill"
+            (sk_dir / "scripts").mkdir(parents=True)
+            (sk_dir / "SKILL.md").write_text("---\nname: slow-skill\n---\n", encoding="utf-8")
+            (sk_dir / "scripts" / "slow.py").write_text("print('hi')\n", encoding="utf-8")
+            with mock.patch.dict(os.environ, {"ZOE_SKILLS_DIRS": str(root)}), mock.patch(
+                "subprocess.run", side_effect=subprocess.TimeoutExpired(cmd=["python3"], timeout=1.0)
+            ):
+                c_sk, r_sk = _http_req(
+                    base_url,
+                    "POST",
+                    "/api/host/skills",
+                    {"action": "run", "skill": "slow-skill"},
+                )
+                self.assertEqual(c_sk, 504, msg=r_sk)
+                self.assertFalse(r_sk["ok"])
+        finally:
+            self._stop_ephemeral_server(tmpdir, srv, thread)
+
+    def test_engine_executed_false_on_permission_error_and_nan_fontforge_400(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            root = pathlib.Path(td)
+            engine = TeamworkEngine(state_dir=root / "state")
+            with mock.patch.dict(os.environ, {"ZOE_HOST_ACCESS_DENY": "1"}):
+                agy_res = engine.invoke("Denied agy", mode="agy")
+                self.assertFalse(agy_res.ok)
+                self.assertFalse(agy_res.executed)
+                self.assertFalse(agy_res.hooks["agent_result"]["executed"])
+
+                mcp_res = engine.invoke("Denied mcp", mode="mcp")
+                self.assertFalse(mcp_res.ok)
+                self.assertFalse(mcp_res.executed)
+                self.assertFalse(mcp_res.hooks["mcp_result"]["executed"])
+
+        tmpdir, srv, thread, base_url = self._start_ephemeral_server()
+        try:
+            for bad_raw in (b'{"tool": "sid_synth", "params": {"bpm": NaN}}', b'{"tool": "flight_step", "params": {"throttle": Infinity}}'):
+                req = urllib.request.Request(
+                    f"{base_url}/api/workbench/run",
+                    data=bad_raw,
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                try:
+                    with urllib.request.urlopen(req, timeout=5.0) as resp:
+                        self.fail(f"Expected 400 for {bad_raw!r}, got {resp.status}")
+                except urllib.error.HTTPError as err:
+                    self.assertEqual(err.code, 400)
+                    err.close()
+
+            c_ff, r_ff = _http_req(
+                base_url,
+                "POST",
+                "/api/workbench/run",
+                {"tool": "font_forge", "params": {"font_name": "BadEmptyFont", "glyph_rows": ["", ""]}},
+            )
+            self.assertEqual(c_ff, 400, msg=r_ff)
+            self.assertFalse(r_ff["ok"])
+
+            c_fe, r_fe = _http_req(
+                base_url,
+                "POST",
+                "/api/workbench/run",
+                {"tool": "font_forge", "params": {"font_name": "ZoeMono", "glyph_char": "Z", "glyph_rows": ["#"]}},
+            )
+            self.assertEqual(c_fe, 400, msg=r_fe)
+            self.assertFalse(r_fe["ok"])
+        finally:
+            self._stop_ephemeral_server(tmpdir, srv, thread)
 
 
 if __name__ == "__main__":
