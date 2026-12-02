@@ -1838,7 +1838,7 @@ def build_workbench_desktop_html(registry: SeatRegistry, shell: DesktopShell) ->
 <section id="hostAccessPanel" class="panel" style="display:none;margin:12px 16px 0;border-color:#34d399;">
   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
     <div>
-      <strong>Frontier Zoe — Full Host Computer Access (Loopback 127.0.0.1)</strong>
+      <strong>Frontier Zoe - Full Host Computer Access (Loopback 127.0.0.1)</strong>
       <span id="hostCapBadge" class="pill">Checking capabilities...</span>
     </div>
     <div class="row" style="margin-top:0;">

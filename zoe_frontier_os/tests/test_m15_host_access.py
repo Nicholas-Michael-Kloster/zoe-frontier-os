@@ -35,6 +35,8 @@ from zoe_frontier_os.desktop.host_access import (
     host_skills,
     is_host_access_authorized,
     load_mcp_servers,
+    read_owner_grant,
+    require_host_access,
     resolve_agy_bin,
     resolve_host_path,
 )
@@ -285,6 +287,136 @@ class TestHostFilesystemF4(_IsolatedServerMixin, unittest.TestCase):
             self.assertFalse(broken_link.is_symlink())
         finally:
             shutil.rmtree(probe_dir, ignore_errors=True)
+            self._stop_ephemeral_server(tmpdir, srv, thread)
+
+    def test_owner_grant_fail_closed_and_loopback_defaults(self) -> None:
+        tmpdir, srv, thread, base_url = self._start_ephemeral_server()
+        try:
+            root = pathlib.Path(tmpdir.name)
+            target_file = root / "sample.txt"
+            target_file.write_text("ok", encoding="utf-8")
+
+            clean_env = dict(os.environ)
+            clean_env.pop("ZOE_OWNER_GRANT_PATH", None)
+            clean_env.pop("ZOE_HOST_ACCESS_DENY", None)
+
+            # 1. Explicit ZOE_OWNER_GRANT_PATH missing -> fail closed
+            missing_grant = root / "missing_owner_grant.json"
+            with mock.patch.dict(
+                os.environ,
+                {**clean_env, "ZOE_OWNER_GRANT_PATH": str(missing_grant)},
+                clear=True,
+            ):
+                grant = read_owner_grant()
+                self.assertFalse(grant["present"])
+                self.assertFalse(grant["owner_approved"])
+                self.assertFalse(grant["implicit_loopback_default"])
+                self.assertFalse(is_host_access_authorized())
+                with self.assertRaises(PermissionError):
+                    require_host_access()
+                with self.assertRaises(PermissionError):
+                    host_fs_read(str(target_file))
+                code, res = _http_req(
+                    base_url, "POST", "/api/host/fs/read", {"path": str(target_file)}
+                )
+                self.assertEqual(code, 403, msg=res)
+                self.assertFalse(res["ok"])
+
+            # 2. Explicit ZOE_OWNER_GRANT_PATH corrupt JSON, non-dict JSON, empty dict -> fail closed
+            for fname, payload in (
+                ("corrupt_grant.json", "{bad"),
+                ("nondict_grant.json", "[]"),
+                ("empty_grant.json", "{}"),
+                ("false_grant.json", '{"owner_approved": false}'),
+                ("scope_denied.json", '{"owner_approved": true, "scopes": {"host": false}}'),
+            ):
+                grant_file = root / fname
+                grant_file.write_text(payload, encoding="utf-8")
+                with mock.patch.dict(
+                    os.environ,
+                    {**clean_env, "ZOE_OWNER_GRANT_PATH": str(grant_file)},
+                    clear=True,
+                ):
+                    grant = read_owner_grant()
+                    self.assertTrue(grant["present"], msg=fname)
+                    self.assertFalse(grant["implicit_loopback_default"], msg=fname)
+                    self.assertFalse(is_host_access_authorized(), msg=fname)
+                    with self.assertRaises(PermissionError, msg=fname):
+                        require_host_access()
+                    with self.assertRaises(PermissionError, msg=fname):
+                        host_fs_read(str(target_file))
+                    code, res = _http_req(
+                        base_url, "POST", "/api/host/fs/read", {"path": str(target_file)}
+                    )
+                    self.assertEqual(code, 403, msg=f"{fname}: {res}")
+                    self.assertFalse(res["ok"], msg=fname)
+
+            # 3. Explicit ZOE_OWNER_GRANT_PATH with invalid UTF-8 bytes -> fail closed
+            bad_bytes_grant = root / "bad_utf8_grant.json"
+            bad_bytes_grant.write_bytes(b"\xff\xfe\x00")
+            with mock.patch.dict(
+                os.environ,
+                {**clean_env, "ZOE_OWNER_GRANT_PATH": str(bad_bytes_grant)},
+                clear=True,
+            ):
+                self.assertFalse(is_host_access_authorized())
+                with self.assertRaises(PermissionError):
+                    require_host_access()
+
+            # 4. Explicit ZOE_OWNER_GRANT_PATH with valid owner_approved=True -> authorized
+            valid_grant = root / "valid_grant.json"
+            valid_grant.write_text(
+                json.dumps({"owner_approved": True, "scopes": {"host": True}}),
+                encoding="utf-8",
+            )
+            with mock.patch.dict(
+                os.environ,
+                {**clean_env, "ZOE_OWNER_GRANT_PATH": str(valid_grant)},
+                clear=True,
+            ):
+                self.assertTrue(is_host_access_authorized())
+                grant = read_owner_grant()
+                self.assertTrue(grant["present"])
+                self.assertTrue(grant["owner_approved"])
+                self.assertFalse(grant["implicit_loopback_default"])
+
+            # 5. Unset or whitespace ZOE_OWNER_GRANT_PATH with nonexistent default path -> loopback default
+            fake_home = root / "fake_home"
+            fake_home.mkdir()
+            with mock.patch.dict(os.environ, clean_env, clear=True), mock.patch.object(
+                pathlib.Path, "home", return_value=fake_home
+            ):
+                grant = read_owner_grant()
+                self.assertFalse(grant["present"])
+                self.assertTrue(grant["owner_approved"])
+                self.assertTrue(grant["implicit_loopback_default"])
+                self.assertTrue(is_host_access_authorized())
+
+            with mock.patch.dict(
+                os.environ, {**clean_env, "ZOE_OWNER_GRANT_PATH": "   "}, clear=True
+            ), mock.patch.object(pathlib.Path, "home", return_value=fake_home):
+                self.assertTrue(is_host_access_authorized())
+
+            # 6. Unset ZOE_OWNER_GRANT_PATH with corrupt or empty default ~/.zoe/actuation/owner-grant.json -> fail closed
+            default_grant = fake_home / ".zoe" / "actuation" / "owner-grant.json"
+            default_grant.parent.mkdir(parents=True, exist_ok=True)
+            for payload in ("{corrupt", "[]", "{}"):
+                default_grant.write_text(payload, encoding="utf-8")
+                with mock.patch.dict(os.environ, clean_env, clear=True), mock.patch.object(
+                    pathlib.Path, "home", return_value=fake_home
+                ):
+                    grant = read_owner_grant()
+                    self.assertTrue(grant["present"], msg=payload)
+                    self.assertFalse(grant["owner_approved"], msg=payload)
+                    self.assertFalse(grant["implicit_loopback_default"], msg=payload)
+                    self.assertFalse(is_host_access_authorized(), msg=payload)
+                    with self.assertRaises(PermissionError, msg=payload):
+                        require_host_access()
+                    code, res = _http_req(
+                        base_url, "POST", "/api/host/fs/read", {"path": str(target_file)}
+                    )
+                    self.assertEqual(code, 403, msg=f"{payload}: {res}")
+        finally:
             self._stop_ephemeral_server(tmpdir, srv, thread)
 
 

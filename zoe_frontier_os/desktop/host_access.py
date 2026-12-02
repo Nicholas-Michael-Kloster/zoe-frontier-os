@@ -52,7 +52,7 @@ def _current_user() -> str:
 
 
 def read_owner_grant() -> dict[str, Any]:
-    """Read ~/.zoe/actuation/owner-grant.json if present, with local loopback defaults."""
+    """Read owner-grant.json if present, failing closed on invalid or explicit-missing grants."""
     explicit = os.environ.get("ZOE_OWNER_GRANT_PATH", "").strip()
     grant_path = (
         pathlib.Path(explicit).expanduser()
@@ -62,13 +62,36 @@ def read_owner_grant() -> dict[str, Any]:
     if grant_path.is_file():
         try:
             raw = json.loads(grant_path.read_text(encoding="utf-8"))
-            if isinstance(raw, dict):
-                out = dict(raw)
-                out["present"] = True
-                out["path"] = str(grant_path)
-                return out
         except (OSError, ValueError):
-            pass
+            return {
+                "present": True,
+                "path": str(grant_path),
+                "owner_approved": False,
+                "implicit_loopback_default": False,
+                "error": "invalid_or_unreadable_grant",
+            }
+        if not isinstance(raw, dict):
+            return {
+                "present": True,
+                "path": str(grant_path),
+                "owner_approved": False,
+                "implicit_loopback_default": False,
+                "error": "invalid_grant_type",
+            }
+        out = dict(raw)
+        out["present"] = True
+        out["path"] = str(grant_path)
+        out["implicit_loopback_default"] = False
+        out["owner_approved"] = out.get("owner_approved") is True
+        return out
+    if explicit:
+        return {
+            "present": False,
+            "path": str(grant_path),
+            "owner_approved": False,
+            "implicit_loopback_default": False,
+            "error": "missing_explicit_grant",
+        }
     return {
         "present": False,
         "path": str(grant_path),
@@ -85,12 +108,11 @@ def is_host_access_authorized() -> bool:
     if deny in ("1", "true", "yes", "on"):
         return False
     grant = read_owner_grant()
-    if grant.get("present"):
-        if grant.get("owner_approved") is False:
-            return False
-        scopes = grant.get("scopes")
-        if isinstance(scopes, dict) and scopes.get("host") is False:
-            return False
+    if grant.get("owner_approved") is not True:
+        return False
+    scopes = grant.get("scopes")
+    if isinstance(scopes, dict) and scopes.get("host") is False:
+        return False
     return True
 
 
