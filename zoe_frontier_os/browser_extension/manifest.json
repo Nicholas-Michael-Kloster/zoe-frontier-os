@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Zoe Native Browser Pilot",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Zero-Playwright, loopback-only Brave Browser bridge for Zoe Frontier OS with Kloster A_tau(p) gating and hard Anti-CAPTCHA / Auth abstention.",
   "permissions": [
     "tabs",
@@ -12,7 +12,8 @@
   "host_permissions": [
     "http://127.0.0.1:8781/*",
     "http://*/*",
-    "https://*/*"
+    "https://*/*",
+    "<all_urls>"
   ],
   "background": {
     "service_worker": "background.js"

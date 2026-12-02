@@ -2,8 +2,12 @@
 
 from __future__ import annotations
 
+import ast
 import json
 from pathlib import Path
+import shutil
+import subprocess
+import sys
 import threading
 import time
 from typing import Any, Dict
@@ -241,3 +245,455 @@ def test_live_loopback_relay_security_killswitch_and_extension_roundtrip(tmp_pat
     finally:
         srv.shutdown()
         srv.server_close()
+
+
+def _extension_dir() -> Path:
+    return Path(__file__).resolve().parents[1] / "browser_extension"
+
+
+def _run_node_bg_harness(script_body: str) -> Dict[str, Any]:
+    node_bin = shutil.which("node")
+    if not node_bin:
+        pytest.skip("node binary not available on PATH")
+    bg_path = _extension_dir() / "background.js"
+    harness = f"""
+const fs = require("fs");
+const vm = require("vm");
+const bgSource = fs.readFileSync({json.dumps(str(bg_path))}, "utf8");
+
+function makeElement(spec) {{
+  const attrs = Object.assign({{}}, spec.attrs || {{}});
+  if (spec.role !== undefined) attrs["role"] = spec.role;
+  if (spec.type !== undefined) attrs["type"] = spec.type;
+  if (spec.autocomplete !== undefined) attrs["autocomplete"] = spec.autocomplete;
+  if (spec.ariaLabel !== undefined) attrs["aria-label"] = spec.ariaLabel;
+  if (spec.placeholder !== undefined) attrs["placeholder"] = spec.placeholder;
+  if (spec.name !== undefined) attrs["name"] = spec.name;
+  const el = {{
+    tagName: String(spec.tag || "DIV").toUpperCase(),
+    id: spec.id || "",
+    className: spec.className || "",
+    innerText: spec.innerText || "",
+    value: spec.value || "",
+    src: spec.src || "",
+    title: spec.title || "",
+    clicked: 0,
+    focused: 0,
+    dispatched: [],
+    getAttribute(k) {{
+      return Object.prototype.hasOwnProperty.call(attrs, k) ? attrs[k] : null;
+    }},
+    setAttribute(k, v) {{
+      attrs[k] = String(v);
+    }},
+    getBoundingClientRect() {{
+      return spec.rect || {{ width: 120, height: 28, left: 10, top: 20 }};
+    }},
+    scrollIntoView() {{}},
+    focus() {{
+      el.focused += 1;
+    }},
+    click() {{
+      el.clicked += 1;
+    }},
+    dispatchEvent(ev) {{
+      el.dispatched.push(ev && ev.type ? ev.type : String(ev));
+    }},
+  }};
+  return el;
+}}
+
+function matchesSingleSelector(el, rawSel) {{
+  const sel = rawSel.trim();
+  if (!sel) return false;
+  if (sel.startsWith(".")) {{
+    const cls = sel.slice(1);
+    return String(el.className || "").split(/\\s+/).includes(cls);
+  }}
+  const attrMatch = sel.match(/^([a-z0-9_-]+)?\\[([^\\]]+)\\]$/i);
+  if (attrMatch) {{
+    const tagReq = attrMatch[1];
+    if (tagReq && el.tagName.toLowerCase() !== tagReq.toLowerCase()) return false;
+    const expr = attrMatch[2].trim();
+    const starEq = expr.match(/^([^=*]+)\\*="([^"]*)"$/);
+    if (starEq) {{
+      const val = el.getAttribute(starEq[1].trim());
+      return val !== null && String(val).toLowerCase().includes(starEq[2].toLowerCase());
+    }}
+    const eq = expr.match(/^([^=]+)="([^"]*)"$/);
+    if (eq) {{
+      const attrName = eq[1].trim();
+      const val = attrName === "id" ? el.id : el.getAttribute(attrName);
+      return val !== null && String(val) === eq[2];
+    }}
+    return el.getAttribute(expr) !== null;
+  }}
+  return el.tagName.toLowerCase() === sel.toLowerCase();
+}}
+
+function matchesSelectorList(el, selectorList) {{
+  return String(selectorList)
+    .split(",")
+    .some((part) => matchesSingleSelector(el, part));
+}}
+
+function createEnv(pageSpec) {{
+  const elements = (pageSpec.elements || []).map(makeElement);
+  const body = {{ innerText: pageSpec.bodyText || "" }};
+  const doc = {{
+    title: pageSpec.title || "Test Page",
+    body,
+    activeElement: elements[0] || body,
+    querySelectorAll(sel) {{
+      return elements.filter((el) => matchesSelectorList(el, sel));
+    }},
+    querySelector(sel) {{
+      return elements.find((el) => matchesSelectorList(el, sel)) || null;
+    }},
+  }};
+  const win = {{
+    scrollY: 0,
+    scrollBy() {{}},
+    getComputedStyle(el) {{
+      return el._style || {{ visibility: "visible", display: "block" }};
+    }},
+    HTMLTextAreaElement: function () {{}},
+    HTMLSelectElement: function () {{}},
+    HTMLInputElement: function () {{}},
+  }};
+  const ctx = {{
+    console,
+    Math,
+    Number,
+    String,
+    Boolean,
+    Array,
+    Object,
+    JSON,
+    Promise,
+    Error,
+    RegExp,
+    Event: function (type, opts) {{ this.type = type; this.opts = opts; }},
+    KeyboardEvent: function (type, opts) {{ this.type = type; this.opts = opts; }},
+    CSS: {{ escape: (s) => String(s).replace(/"/g, '\\\\"') }},
+    location: {{ href: pageSpec.url || "https://example.com/app" }},
+    document: doc,
+    window: win,
+    setTimeout: () => 0,
+    fetch: () => new Promise(() => {{}}),
+    chrome: Object.assign({{
+      runtime: {{
+        getURL: (p) => "chrome-extension://testid/" + p,
+        onInstalled: {{ addListener() {{}} }},
+        onStartup: {{ addListener() {{}} }},
+      }},
+      alarms: {{
+        create() {{}},
+        onAlarm: {{ addListener() {{}} }},
+      }},
+      action: {{
+        setBadgeText: async () => {{}},
+        setBadgeBackgroundColor: async () => {{}},
+      }},
+      tabs: {{
+        query: async () => [{{ id: 1, url: pageSpec.url || "https://example.com/app", title: pageSpec.title || "Test Page", active: true, windowId: 1 }}],
+        get: async (id) => ({{ id, url: pageSpec.url || "https://example.com/app", title: pageSpec.title || "Test Page", active: true, windowId: 1 }}),
+        create: async (opts) => ({{ id: 2, url: opts.url, active: Boolean(opts.active), windowId: 1 }}),
+        update: async (id, opts) => ({{ id, url: opts.url || "https://example.com/app", active: Boolean(opts.active), windowId: 1 }}),
+        captureVisibleTab: async () => "data:image/png;base64,iVBORw0KGgo=",
+      }},
+      windows: {{ update: async () => ({{}}) }},
+      scripting: {{
+        executeScript: async ({{ func, args }}) => [{{ result: func(...(args || [])) }}],
+      }},
+    }}, pageSpec.chromeOverrides || {{}}),
+  }};
+  vm.createContext(ctx);
+  vm.runInContext(bgSource, ctx);
+  return {{ ctx, elements }};
+}}
+
+(async () => {{
+  {script_body}
+}})().catch((err) => {{
+  console.error(err && err.stack ? err.stack : String(err));
+  process.exit(1);
+}});
+"""
+    proc = subprocess.run(
+        [node_bin, "-e", harness],
+        capture_output=True,
+        text=True,
+        timeout=15,
+    )
+    assert proc.returncode == 0, f"Node harness failed: rc={proc.returncode}\nstderr={proc.stderr}\nstdout={proc.stdout}"
+    return json.loads(proc.stdout.strip())
+
+
+def test_manifest_v11_permissions_and_scheme_boundaries() -> None:
+    manifest = json.loads((_extension_dir() / "manifest.json").read_text(encoding="utf-8"))
+    assert manifest["manifest_version"] == 3
+    assert manifest["version"] == "1.1.0"
+    host_perms = manifest["host_permissions"]
+    assert "<all_urls>" in host_perms
+    assert "http://127.0.0.1:8781/*" in host_perms
+    assert "http://*/*" in host_perms
+    assert "https://*/*" in host_perms
+
+    # Execution in background.js must still strictly reject non-http(s) URLs.
+    res = _run_node_bg_harness("""
+      const blocked = [];
+      for (const badUrl of ["brave://extensions", "chrome://settings", "file:///etc/passwd", "javascript:alert(1)"]) {
+        const { ctx } = createEnv({ url: badUrl, elements: [{ tag: "button", innerText: "Go" }] });
+        blocked.push(await ctx.executeCommand({ action: "snapshot", params: {} }, { kloster_tau: 0.08 }));
+      }
+      const { ctx: okCtx } = createEnv({ url: "https://example.com/dns", elements: [{ tag: "button", innerText: "Save" }] });
+      const allowed = await okCtx.executeCommand({ action: "snapshot", params: {} }, { kloster_tau: 0.08 });
+      const shot = await okCtx.executeCommand({ action: "screenshot", params: {} }, { kloster_tau: 0.08 });
+      console.log(JSON.stringify({ blocked, allowed, shot }));
+    """)
+    for item in res["blocked"]:
+        assert item["ok"] is False
+        assert item["verdict"] == "REJECT_BLOCKED_URL"
+    assert res["allowed"]["ok"] is True
+    assert res["allowed"]["elements"][0]["text"] == "Save"
+    assert res["shot"]["ok"] is True
+    assert res["shot"]["png_base64"]
+
+
+def test_background_js_kloster_a_tau_strict_zero_match_ambiguity_and_empty_query() -> None:
+    # 1) aTau === 0 across >= 14 competing equal-score candidates (each prob <= 1/14 < 0.08) -> ABSTAIN_NO_MATCH
+    # 2) aTau === 2 across 2 competing candidates (each prob = 0.5 > 0.08) -> ABSTAIN_AMBIGUOUS
+    # 3) Empty/whitespace query -> ABSTAIN_NO_MATCH (never falls back to "".includes("") === true)
+    # 4) Single unambiguous match -> PROCEED and click count == 1
+    res = _run_node_bg_harness("""
+      const manyButtons = Array.from({ length: 15 }, (_, i) => ({
+        tag: "button",
+        innerText: "Option Save",
+        attrs: { "data-zoe-ref": "z" + (i + 1) },
+      }));
+      const envZero = createEnv({ elements: manyButtons });
+      const zeroMatch = envZero.ctx.injectedDomAction("click", { text: "Option Save" }, 0.08);
+      const zeroClicks = envZero.elements.reduce((n, e) => n + e.clicked, 0);
+
+      const envAmbig = createEnv({
+        elements: [
+          { tag: "button", innerText: "Save", attrs: { "data-zoe-ref": "z1" } },
+          { tag: "button", innerText: "Save", attrs: { "data-zoe-ref": "z2" } },
+        ],
+      });
+      const ambig = envAmbig.ctx.injectedDomAction("click", { text: "Save" }, 0.08);
+      const ambigClicks = envAmbig.elements.reduce((n, e) => n + e.clicked, 0);
+
+      const envEmpty = createEnv({
+        elements: [{ tag: "button", innerText: "Delete Everything", attrs: { "data-zoe-ref": "z1" } }],
+      });
+      const emptyStr = envEmpty.ctx.injectedDomAction("click", { text: "" }, 0.08);
+      const spaceStr = envEmpty.ctx.injectedDomAction("click", { label: "   " }, 0.08);
+      const missingStr = envEmpty.ctx.injectedDomAction("click", {}, 0.08);
+      const emptyClicks = envEmpty.elements.reduce((n, e) => n + e.clicked, 0);
+
+      const envClear = createEnv({
+        elements: [
+          { tag: "button", innerText: "Save DNS", attrs: { "data-zoe-ref": "z1" } },
+          { tag: "button", innerText: "Cancel", attrs: { "data-zoe-ref": "z2" } },
+        ],
+      });
+      const clearClick = envClear.ctx.injectedDomAction("click", { text: "Save DNS" }, 0.08);
+      const clearClicks = envClear.elements[0].clicked;
+
+      console.log(JSON.stringify({
+        zeroMatch,
+        zeroClicks,
+        ambig,
+        ambigClicks,
+        emptyStr,
+        spaceStr,
+        missingStr,
+        emptyClicks,
+        clearClick,
+        clearClicks,
+      }));
+    """)
+
+    assert res["zeroMatch"]["ok"] is False
+    assert res["zeroMatch"]["verdict"] == "ABSTAIN_NO_MATCH"
+    assert res["zeroMatch"]["a_tau"] == 0
+    assert len(res["zeroMatch"]["candidates"]) == 5
+    assert res["zeroClicks"] == 0
+
+    assert res["ambig"]["ok"] is False
+    assert res["ambig"]["verdict"] == "ABSTAIN_AMBIGUOUS"
+    assert res["ambig"]["a_tau"] == 2
+    assert res["ambigClicks"] == 0
+
+    for empty_res in (res["emptyStr"], res["spaceStr"], res["missingStr"]):
+        assert empty_res["ok"] is False
+        assert empty_res["verdict"] == "ABSTAIN_NO_MATCH"
+        assert empty_res["a_tau"] == 0
+    assert res["emptyClicks"] == 0
+
+    assert res["clearClick"]["ok"] is True
+    assert res["clearClick"]["verdict"] == "PROCEED"
+    assert res["clearClicks"] == 1
+
+    # Also confirm Python kloster_disambiguate_candidates never proceeds when a_tau == 0
+    fifteen = [{"zoe_ref": f"z{i+1}", "score": 1.0} for i in range(15)]
+    py_zero = kloster_disambiguate_candidates(fifteen, tau=0.08)
+    assert py_zero["verdict"] != "PROCEED"
+    assert py_zero["a_tau"] == 0
+    assert py_zero["selected"] is None
+
+
+def test_background_js_role_option_indexing_and_safety_abstention() -> None:
+    res = _run_node_bg_harness("""
+      const envOpt = createEnv({
+        elements: [
+          { tag: "div", role: "combobox", innerText: "Record Type" },
+          { tag: "div", role: "option", innerText: "TXT" },
+          { tag: "div", role: "option", innerText: "CNAME" },
+        ],
+      });
+      const snap = envOpt.ctx.injectedSnapshot();
+      const clickTxt = envOpt.ctx.injectedDomAction("click", { text: "TXT" }, 0.08);
+      const txtClicks = envOpt.elements[1].clicked;
+      const cnameClicks = envOpt.elements[2].clicked;
+
+      const envAmbigOpt = createEnv({
+        elements: [
+          { tag: "li", role: "option", innerText: "A Record" },
+          { tag: "li", role: "option", innerText: "A Record" },
+        ],
+      });
+      const ambigOpt = envAmbigOpt.ctx.injectedDomAction("click", { text: "A Record" }, 0.08);
+
+      const envAuth = createEnv({
+        bodyText: "Please verify you are human via reCAPTCHA",
+        elements: [
+          { tag: "input", type: "password", name: "pw", ariaLabel: "Password" },
+          { tag: "input", type: "text", autocomplete: "one-time-code", ariaLabel: "One-Time Code" },
+          { tag: "button", className: "g-recaptcha", innerText: "I'm not a robot" },
+        ],
+      });
+      const authSnap = envAuth.ctx.injectedSnapshot();
+      const pwClick = envAuth.ctx.injectedDomAction("click", { text: "Password" }, 0.08);
+      const otpClick = envAuth.ctx.injectedDomAction("click", { text: "One-Time Code" }, 0.08);
+      const capClick = envAuth.ctx.injectedDomAction("click", { text: "I'm not a robot" }, 0.08);
+
+      console.log(JSON.stringify({
+        snap,
+        clickTxt,
+        txtClicks,
+        cnameClicks,
+        ambigOpt,
+        authSnap,
+        pwClick,
+        otpClick,
+        capClick,
+      }));
+    """)
+
+    roles = [el["role"] for el in res["snap"]["elements"]]
+    assert roles == ["combobox", "option", "option"]
+    assert [el["zoe_ref"] for el in res["snap"]["elements"]] == ["z1", "z2", "z3"]
+    assert res["clickTxt"]["ok"] is True
+    assert res["clickTxt"]["verdict"] == "PROCEED"
+    assert res["txtClicks"] == 1
+    assert res["cnameClicks"] == 0
+
+    assert res["ambigOpt"]["ok"] is False
+    assert res["ambigOpt"]["verdict"] == "ABSTAIN_AMBIGUOUS"
+    assert res["ambigOpt"]["a_tau"] == 2
+
+    assert res["authSnap"]["captcha_detected"] is True
+    assert res["authSnap"]["password_field_detected"] is True
+    assert res["authSnap"]["elements"][0]["text"] == "[REDACTED_SECRET_FIELD]"
+    assert res["authSnap"]["elements"][1]["text"] == "[REDACTED_SECRET_FIELD]"
+
+    for blocked in (res["pwClick"], res["otpClick"], res["capClick"]):
+        assert blocked["ok"] is False
+        assert blocked["verdict"] == "ABSTAIN_HUMAN_REQUIRED"
+
+
+def test_browser_pilot_zero_em_dash_and_pure_stdlib_imports() -> None:
+    test_file = Path(__file__).resolve()
+    pilot_file = test_file.parents[1] / "desktop" / "browser_pilot.py"
+    ext_files = sorted(_extension_dir().iterdir())
+    for p in [test_file, pilot_file, *ext_files]:
+        if p.is_file():
+            content = p.read_text(encoding="utf-8")
+            assert "\u2014" not in content, f"Found U+2014 em dash in {p}"
+
+    tree = ast.parse(test_file.read_text(encoding="utf-8"), filename=str(test_file))
+    allowed = set(sys.stdlib_module_names) | {"zoe_frontier_os", "pytest"}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                assert alias.name.split(".")[0] in allowed
+        elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
+            assert node.module.split(".")[0] in allowed
+
+
+def test_totp_hotp_authenticator_and_open_navigate_url_guards() -> None:
+    # 1. Python browser_pilot.py must classify totp, hotp, and authenticator as sensitive auth targets
+    for meta in (
+        {"name": "totp", "input_type": "text"},
+        {"name": "hotp", "input_type": "text"},
+        {"label": "Authenticator Code", "input_type": "text"},
+    ):
+        assert is_sensitive_auth_target(meta) is True, f"Missed auth target: {meta!r}"
+        res_fill = check_action_safety("fill", {**meta, "value": "123456"})
+        assert res_fill["allowed"] is False
+        assert res_fill["verdict"] == "ABSTAIN_HUMAN_REQUIRED"
+        res_click = check_action_safety("click", meta)
+        assert res_click["allowed"] is False
+        assert res_click["verdict"] == "ABSTAIN_HUMAN_REQUIRED"
+
+    # 2. background.js must abstain ABSTAIN_HUMAN_REQUIRED on totp, hotp, authenticator
+    #    and reject open_tab / navigate with non-http(s) or empty URLs (REJECT_BLOCKED_URL)
+    js_res = _run_node_bg_harness("""
+      const envAuth = createEnv({
+        elements: [
+          { tag: "input", type: "text", name: "totp", attrs: { "data-zoe-ref": "z1" } },
+          { tag: "input", type: "text", name: "hotp", attrs: { "data-zoe-ref": "z2" } },
+          { tag: "input", type: "text", ariaLabel: "Authenticator", attrs: { "data-zoe-ref": "z3" } },
+        ],
+      });
+      const totpRes = envAuth.ctx.injectedDomAction("fill", { zoe_ref: "z1", value: "123456" }, 0.08);
+      const hotpRes = envAuth.ctx.injectedDomAction("fill", { zoe_ref: "z2", value: "654321" }, 0.08);
+      const authRes = envAuth.ctx.injectedDomAction("fill", { zoe_ref: "z3", value: "111222" }, 0.08);
+
+      const { ctx: navCtx } = createEnv({ url: "https://example.com/start" });
+      const badUrls = ["javascript:alert(1)", "file:///etc/passwd", "chrome://settings", ""];
+      const blockedOpen = [];
+      const blockedNav = [];
+      for (const bad of badUrls) {
+        blockedOpen.push(await navCtx.executeCommand({ action: "open_tab", params: { url: bad } }, { kloster_tau: 0.08 }));
+        blockedNav.push(await navCtx.executeCommand({ action: "navigate", params: { url: bad } }, { kloster_tau: 0.08 }));
+      }
+      const okOpen = await navCtx.executeCommand({ action: "open_tab", params: { url: "https://example.com/ok" } }, { kloster_tau: 0.08 });
+      const okNav = await navCtx.executeCommand({ action: "navigate", params: { url: "http://127.0.0.1:8780/" } }, { kloster_tau: 0.08 });
+
+      console.log(JSON.stringify({
+        totpRes,
+        hotpRes,
+        authRes,
+        blockedOpen,
+        blockedNav,
+        okOpen,
+        okNav,
+      }));
+    """)
+
+    for auth_block in (js_res["totpRes"], js_res["hotpRes"], js_res["authRes"]):
+        assert auth_block["ok"] is False
+        assert auth_block["verdict"] == "ABSTAIN_HUMAN_REQUIRED"
+
+    for item in js_res["blockedOpen"] + js_res["blockedNav"]:
+        assert item["ok"] is False
+        assert item["verdict"] == "REJECT_BLOCKED_URL"
+
+    assert js_res["okOpen"]["ok"] is True
+    assert js_res["okOpen"]["url"] == "https://example.com/ok"
+    assert js_res["okNav"]["ok"] is True
+    assert js_res["okNav"]["url"] == "http://127.0.0.1:8780/"

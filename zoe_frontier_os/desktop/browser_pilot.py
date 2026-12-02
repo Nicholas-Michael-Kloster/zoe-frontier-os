@@ -77,7 +77,7 @@ _CAPTCHA_PATTERNS: Tuple[re.Pattern[str], ...] = (
 
 _AUTH_FIELD_PATTERNS: Tuple[re.Pattern[str], ...] = (
     re.compile(r"\bpassword\b|\bpasscode\b|\bpassphrase\b", re.IGNORECASE),
-    re.compile(r"\bone[-_\s]?time[-_\s]?code\b|\botp\b|\b2fa\b|\bmfa\b|\bauthenticator\b", re.IGNORECASE),
+    re.compile(r"\bone[-_\s]?time[-_\s]?code\b|\botp\b|\btotp\b|\bhotp\b|\b2fa\b|\bmfa\b|\bauthenticator\b", re.IGNORECASE),
     re.compile(r"\bsecret\s*key\b|\bsecurity\s*code\b|\bverification\s*code\b", re.IGNORECASE),
 )
 

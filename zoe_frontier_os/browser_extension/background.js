@@ -48,7 +48,7 @@ function injectedSnapshot() {
     iframeSrcs.some((s) => captchaRe.test(s)) ||
     captchaRe.test(bodyText.slice(0, 4000));
 
-  const selector = 'a, button, input, textarea, select, [role="button"], [role="link"], [role="textbox"], [role="combobox"], [role="tab"], [role="menuitem"]';
+  const selector = 'a, button, input, textarea, select, [role="button"], [role="link"], [role="textbox"], [role="combobox"], [role="tab"], [role="menuitem"], [role="option"]';
   const nodes = Array.from(document.querySelectorAll(selector));
   const elements = [];
   let idx = 0;
@@ -99,7 +99,7 @@ function injectedSnapshot() {
 // Injected page action: click / fill / select / scroll with client-side anti-CAPTCHA + password wall + Kloster A_tau(p)
 function injectedDomAction(action, params, tau) {
   const captchaRe = /recaptcha|hcaptcha|cf-turnstile|turnstile|altcha|verify you are human|i'm not a robot/i;
-  const authRe = /\b(password|passcode|passphrase|otp|2fa|mfa|one-time-code|verification code)\b/i;
+  const authRe = /\b(password|passcode|passphrase|otp|totp|hotp|2fa|mfa|one[-_\s]?time[-_\s]?code|authenticator|secret\s*key|security\s*code|verification\s*code)\b/i;
 
   function isForbiddenEl(el) {
     if (!el) return true;
@@ -149,7 +149,16 @@ function injectedDomAction(action, params, tau) {
     matches = found.map((el) => ({ el, score: 0.9 }));
   } else {
     const query = String(params.text || params.label || "").trim().toLowerCase();
-    const pool = Array.from(document.querySelectorAll('a, button, input, textarea, select, [role="button"], [role="link"], [role="textbox"], [role="combobox"], [role="tab"], [role="menuitem"]'));
+    if (!query) {
+      return {
+        ok: false,
+        verdict: "ABSTAIN_NO_MATCH",
+        a_tau: 0,
+        error: "Non-empty zoe_ref, selector, text, or label is required.",
+        url: location.href,
+      };
+    }
+    const pool = Array.from(document.querySelectorAll('a, button, input, textarea, select, [role="button"], [role="link"], [role="textbox"], [role="combobox"], [role="tab"], [role="menuitem"], [role="option"]'));
     for (const el of pool) {
       const rect = el.getBoundingClientRect();
       if (rect.width < 2 || rect.height < 2) continue;
@@ -184,12 +193,15 @@ function injectedDomAction(action, params, tau) {
       }))
       .sort((a, b) => b.probability - a.probability);
     const aTau = ranked.filter((r) => r.probability > tau).length;
-    if (aTau > 1) {
+    if (aTau !== 1) {
       return {
         ok: false,
-        verdict: "ABSTAIN_AMBIGUOUS",
+        verdict: aTau === 0 ? "ABSTAIN_NO_MATCH" : "ABSTAIN_AMBIGUOUS",
         a_tau: aTau,
-        error: `Ambiguous target (Kloster A_tau=${aTau}); pass exact zoe_ref from snapshot.`,
+        error:
+          aTau === 0
+            ? `No candidate exceeded Kloster tau=${tau} (A_tau=0); pass exact zoe_ref from snapshot.`
+            : `Ambiguous target (Kloster A_tau=${aTau}); pass exact zoe_ref from snapshot.`,
         candidates: ranked.slice(0, 5).map(({ zoe_ref, text, probability }) => ({ zoe_ref, text, probability })),
         url: location.href,
       };
@@ -255,8 +267,16 @@ async function executeCommand(cmd, cfg) {
       };
     }
     if (action === "open_tab") {
-      const tab = await chrome.tabs.create({ url: String(params.url), active: true });
-      return { ok: true, tab_id: tab.id, url: String(params.url) };
+      const targetUrl = String((params && params.url) ?? cmd.url ?? "").trim();
+      if (!/^https?:\/\//i.test(targetUrl)) {
+        return {
+          ok: false,
+          verdict: "REJECT_BLOCKED_URL",
+          error: "Blocked URL scheme; only http and https are allowed.",
+        };
+      }
+      const tab = await chrome.tabs.create({ url: targetUrl, active: true });
+      return { ok: true, tab_id: tab.id, url: targetUrl };
     }
     if (action === "activate_tab") {
       const tab = await chrome.tabs.update(Number(params.tab_id), { active: true });
@@ -264,10 +284,18 @@ async function executeCommand(cmd, cfg) {
       return { ok: true, tab_id: tab.id, title: tab.title, url: tab.url };
     }
     if (action === "navigate") {
+      const targetUrl = String((params && params.url) ?? cmd.url ?? "").trim();
+      if (!/^https?:\/\//i.test(targetUrl)) {
+        return {
+          ok: false,
+          verdict: "REJECT_BLOCKED_URL",
+          error: "Blocked URL scheme; only http and https are allowed.",
+        };
+      }
       const tab = await getActiveTab();
       if (!tab) return { ok: false, error: "No active Brave tab found" };
-      await chrome.tabs.update(tab.id, { url: String(params.url) });
-      return { ok: true, tab_id: tab.id, url: String(params.url) };
+      await chrome.tabs.update(tab.id, { url: targetUrl });
+      return { ok: true, tab_id: tab.id, url: targetUrl };
     }
     if (action === "screenshot") {
       const tab = await getActiveTab();
