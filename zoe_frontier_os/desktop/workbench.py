@@ -28,6 +28,23 @@ from zoe_frontier_os.core.fontware import FontManager, FontwareEngine
 from zoe_frontier_os.core.vdi import VDIWorkstation
 from zoe_frontier_os.teamwork.seats import SeatRegistry
 from .desktop_shell import DesktopShell
+from .host_access import HostAccessEngine
+
+
+HOST_TOOL_NAMES: tuple[str, ...] = (
+    "host_fs_read",
+    "host_fs_write",
+    "host_fs_list",
+    "host_fs_delete",
+    "host_shell_exec",
+    "host_desktop_launch",
+    "host_browser_run",
+    "host_mcp_list",
+    "host_mcp_call",
+    "host_skill_list",
+    "host_skill_run",
+    "host_agent_run",
+)
 
 
 MAX_SID_RENDER_SEC = 30.0
@@ -217,6 +234,7 @@ class WorkbenchSession:
         self.basic = BasicInterpreter(max_steps=10000, canvas_width=160, canvas_height=100, seed=1984)
         self.forth = ForthVM(max_steps=10000)
         self.sid_composer = MultiTrackSIDComposer.from_preset("honeycomb_overture", sample_rate=22050)
+        self.host_access = HostAccessEngine()
 
     def _seed_default_sprite(self, shape: str) -> None:
         self.drawing.new_sprite(24, 21, mode="multicolor")
@@ -336,6 +354,8 @@ class WorkbenchSession:
             "sid_waveforms": list(VALID_WAVEFORMS),
             "sid_filter_modes": list(VALID_FILTER_MODES),
             "attributions": dict(STUDIO_ATTRIBUTIONS),
+            "host_tools": list(HOST_TOOL_NAMES),
+            "host_capabilities": self.host_access.capabilities(),
             **EPISTEMIC_INVARIANTS,
         }
 
@@ -381,6 +401,106 @@ class WorkbenchSession:
             return self._forth_run(params)
         if t == "sid_multitrack":
             return self._sid_multitrack(params)
+        if t in HOST_TOOL_NAMES:
+            return self._run_host_tool(t, params)
+        raise ValueError(f"Unknown workbench tool: {tool!r}")
+
+    def _run_host_tool(self, tool: str, params: dict[str, Any]) -> dict[str, Any]:
+        if tool == "host_fs_read":
+            if "path" not in params:
+                raise ValueError("host_fs_read requires path")
+            kw: dict[str, Any] = {}
+            if "encoding" in params and params["encoding"] is not None:
+                kw["encoding"] = params["encoding"]
+            if "max_bytes" in params and params["max_bytes"] is not None:
+                kw["max_bytes"] = params["max_bytes"]
+            return self.host_access.fs_read(params["path"], **kw)
+        if tool == "host_fs_write":
+            if "path" not in params or "content" not in params:
+                raise ValueError("host_fs_write requires path and content")
+            kw = {}
+            for k in ("append", "mkdirs", "encoding"):
+                if k in params and params[k] is not None:
+                    kw[k] = params[k]
+            return self.host_access.fs_write(params["path"], params["content"], **kw)
+        if tool == "host_fs_list":
+            return self.host_access.fs_list(params.get("path"))
+        if tool == "host_fs_delete":
+            if "path" not in params:
+                raise ValueError("host_fs_delete requires path")
+            return self.host_access.fs_delete(params["path"])
+        if tool == "host_shell_exec":
+            if "command" not in params:
+                raise ValueError("host_shell_exec requires command")
+            kw = {}
+            if "cwd" in params:
+                kw["cwd"] = params.get("cwd")
+            if "timeout" in params and params["timeout"] is not None:
+                kw["timeout"] = params["timeout"]
+            return self.host_access.shell_exec(params["command"], **kw)
+        if tool == "host_desktop_launch":
+            if "action" not in params:
+                raise ValueError("host_desktop_launch requires action")
+            kw = {}
+            if "args" in params:
+                kw["args"] = params.get("args")
+            if "timeout" in params and params["timeout"] is not None:
+                kw["timeout"] = params["timeout"]
+            return self.host_access.desktop_launch(
+                params["action"], params.get("target", ""), **kw
+            )
+        if tool == "host_browser_run":
+            if "action" not in params:
+                raise ValueError("host_browser_run requires action")
+            kw = {}
+            for k in ("url", "script", "headless", "timeout"):
+                if k in params and params[k] is not None:
+                    kw[k] = params[k]
+            return self.host_access.browser_run(params["action"], **kw)
+        if tool == "host_mcp_list":
+            server = params.get("server")
+            action = params.get("action") or ("list_tools" if server else "list_servers")
+            kw = {}
+            if server is not None:
+                kw["server"] = server
+            if "timeout" in params and params["timeout"] is not None:
+                kw["timeout"] = params["timeout"]
+            return self.host_access.mcp(action, **kw)
+        if tool == "host_mcp_call":
+            if "server" not in params or "tool" not in params:
+                raise ValueError("host_mcp_call requires server and tool")
+            kw = {"server": params["server"], "tool": params["tool"]}
+            if "arguments" in params and params["arguments"] is not None:
+                kw["arguments"] = params["arguments"]
+            if "timeout" in params and params["timeout"] is not None:
+                kw["timeout"] = params["timeout"]
+            return self.host_access.mcp("call_tool", **kw)
+        if tool == "host_skill_list":
+            skill = params.get("skill")
+            action = params.get("action") or ("read" if skill else "list")
+            kw = {}
+            if skill is not None:
+                kw["skill"] = skill
+            if "timeout" in params and params["timeout"] is not None:
+                kw["timeout"] = params["timeout"]
+            return self.host_access.skills(action, **kw)
+        if tool == "host_skill_run":
+            if "skill" not in params:
+                raise ValueError("host_skill_run requires skill")
+            kw = {"skill": params["skill"]}
+            if "args" in params and params["args"] is not None:
+                kw["args"] = params["args"]
+            if "timeout" in params and params["timeout"] is not None:
+                kw["timeout"] = params["timeout"]
+            return self.host_access.skills("run", **kw)
+        if tool == "host_agent_run":
+            if "prompt" not in params:
+                raise ValueError("host_agent_run requires prompt")
+            kw = {}
+            for k in ("cwd", "effort", "model", "timeout"):
+                if k in params and params[k] is not None:
+                    kw[k] = params[k]
+            return self.host_access.agent_run(params["prompt"], **kw)
         raise ValueError(f"Unknown workbench tool: {tool!r}")
 
     def _wordchart_render(self, params: dict[str, Any]) -> dict[str, Any]:
@@ -1700,6 +1820,7 @@ def build_workbench_desktop_html(registry: SeatRegistry, shell: DesktopShell) ->
   <div><strong>{html.escape(OS_NAME)}</strong> <span style="color:var(--muted)">v{html.escape(__version__)} ({html.escape(CONTRACT)})</span></div>
   <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
     <span id="hdrFont">Active Font: {html.escape(str(summary['active_font']))} | Drives: {html.escape(','.join(summary['drives']))}</span>
+    <button type="button" class="mint" id="btnHostAccessToggle" onclick="toggleHostAccess()">Host Computer Access</button>
     <button type="button" class="violet" onclick="toggleWelcome()">Zoe / Zooey Greeting</button>
   </div>
 </header>
@@ -1712,6 +1833,140 @@ def build_workbench_desktop_html(registry: SeatRegistry, shell: DesktopShell) ->
   <video id="welcomeVideo" controls playsinline preload="none" poster="/media/zoe_welcome_poster.jpg" style="width:100%;max-width:720px;border-radius:6px;border:1px solid #475569;display:block;">
     <source src="/media/zoe_welcome.mp4" type="video/mp4"/>
   </video>
+</section>
+
+<section id="hostAccessPanel" class="panel" style="display:none;margin:12px 16px 0;border-color:#34d399;">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+    <div>
+      <strong>Frontier Zoe — Full Host Computer Access (Loopback 127.0.0.1)</strong>
+      <span id="hostCapBadge" class="pill">Checking capabilities...</span>
+    </div>
+    <div class="row" style="margin-top:0;">
+      <button type="button" class="cyan" onclick="bootHostAccess()">Refresh Capabilities</button>
+      <button type="button" class="alt" onclick="toggleHostAccess()">Hide</button>
+    </div>
+  </div>
+  <div class="grid">
+    <div class="panel" style="background:var(--panel2);">
+      <h3>Host Filesystem, Shell &amp; Desktop/Browser</h3>
+      <label>Host Path (outside /tmp, supports ~)</label>
+      <input id="hostFsPath" value="~" placeholder="~"/>
+      <label>File Content (Write / Append)</label>
+      <textarea id="hostFsContent" rows="2" placeholder="Text to write"></textarea>
+      <div class="row">
+        <button type="button" class="cyan" onclick="hostFsAction('read')">Read</button>
+        <button type="button" class="mint" onclick="hostFsAction('write')">Write</button>
+        <button type="button" class="alt" onclick="hostFsAction('list')">List</button>
+        <button type="button" onclick="hostFsAction('delete')">Delete</button>
+      </div>
+      <div class="row2">
+        <div>
+          <label>Host Shell Command</label>
+          <input id="hostShellCmd" value="id -un &amp;&amp; pwd" placeholder="id -un &amp;&amp; pwd"/>
+        </div>
+        <div>
+          <label>Working Directory</label>
+          <input id="hostShellCwd" value="~" placeholder="~"/>
+        </div>
+      </div>
+      <div class="row">
+        <button type="button" class="mint" onclick="hostShellRun()">Run Shell</button>
+      </div>
+      <div class="row2">
+        <div>
+          <label>Desktop Action</label>
+          <select id="hostDesktopAction">
+            <option value="open">open (xdg-open)</option>
+            <option value="notify">notify (notify-send)</option>
+            <option value="launch">launch</option>
+            <option value="terminal">terminal (ptyxis)</option>
+          </select>
+        </div>
+        <div>
+          <label>Desktop Target</label>
+          <input id="hostDesktopTarget" placeholder="URL, file path, or notification"/>
+        </div>
+      </div>
+      <div class="row">
+        <button type="button" class="violet" onclick="hostDesktopRun()">Run Desktop</button>
+      </div>
+      <div class="row2">
+        <div>
+          <label>Browser Action</label>
+          <select id="hostBrowserAction">
+            <option value="chrome_check">chrome_check</option>
+            <option value="open_url">open_url</option>
+            <option value="playwright_script">playwright_script</option>
+          </select>
+        </div>
+        <div>
+          <label>Browser URL</label>
+          <input id="hostBrowserUrl" value="http://127.0.0.1:8780/" placeholder="http://127.0.0.1:8780/"/>
+        </div>
+      </div>
+      <label>Playwright JS Snippet (optional)</label>
+      <textarea id="hostBrowserScript" rows="2" placeholder="Optional Playwright async JS"></textarea>
+      <div class="row">
+        <button type="button" class="cyan" onclick="hostBrowserRun()">Run Browser</button>
+      </div>
+    </div>
+
+    <div class="panel" style="background:var(--panel2);">
+      <h3>MCP Servers, Skills &amp; Live Frontier Zoe (agy.real)</h3>
+      <div class="row2">
+        <div>
+          <label>MCP Server</label>
+          <select id="hostMcpServer"></select>
+        </div>
+        <div>
+          <label>MCP Tool</label>
+          <input id="hostMcpTool" placeholder="e.g. route_cognitive_stem"/>
+        </div>
+      </div>
+      <label>MCP Arguments (JSON)</label>
+      <textarea id="hostMcpArgs" rows="2">{{}}</textarea>
+      <div class="row">
+        <button type="button" class="alt" onclick="hostMcpAction('list_servers')">List Servers</button>
+        <button type="button" class="cyan" onclick="hostMcpAction('list_tools')">List Tools</button>
+        <button type="button" class="mint" onclick="hostMcpAction('call_tool')">Call MCP Tool</button>
+      </div>
+      <div class="row2">
+        <div>
+          <label>Skill</label>
+          <select id="hostSkillSelect"></select>
+        </div>
+        <div>
+          <label>Skill Args (space-separated)</label>
+          <input id="hostSkillArgs" placeholder="e.g. roster --json"/>
+        </div>
+      </div>
+      <div class="row">
+        <button type="button" class="alt" onclick="hostSkillAction('list')">List Skills</button>
+        <button type="button" class="cyan" onclick="hostSkillAction('read')">Read Skill</button>
+        <button type="button" class="mint" onclick="hostSkillAction('run')">Run Skill</button>
+      </div>
+      <label>Live Frontier Zoe Prompt (agy.real)</label>
+      <textarea id="hostAgentPrompt" rows="2" placeholder="Ask Frontier Zoe with full host access..."></textarea>
+      <div class="row2">
+        <div>
+          <label>Effort</label>
+          <select id="hostAgentEffort">
+            <option value="low">low</option>
+            <option value="medium" selected>medium</option>
+            <option value="high">high</option>
+          </select>
+        </div>
+        <div>
+          <label>Agent CWD</label>
+          <input id="hostAgentCwd" value="~" placeholder="~"/>
+        </div>
+      </div>
+      <div class="row">
+        <button type="button" class="violet" onclick="hostAgentRun()">Run Frontier Zoe (agy.real)</button>
+      </div>
+      <pre id="hostOut" style="margin-top:10px;">Ready. Full host access is bound to loopback 127.0.0.1.</pre>
+    </div>
+  </div>
 </section>
 
 <nav class="tabs" id="tabBar">
@@ -2338,6 +2593,156 @@ function toggleWelcome() {{
   const opening = panel.style.display === 'none';
   panel.style.display = opening ? 'block' : 'none';
   if (!opening && vid) {{ vid.pause(); }}
+}}
+
+function toggleHostAccess() {{
+  const panel = document.getElementById('hostAccessPanel');
+  if (!panel) return;
+  const opening = panel.style.display === 'none';
+  panel.style.display = opening ? 'block' : 'none';
+  if (opening) {{ bootHostAccess(); }}
+}}
+
+function setHostOut(data) {{
+  const out = document.getElementById('hostOut');
+  if (out) out.textContent = typeof data === 'string' ? data : JSON.stringify(data, null, 2);
+}}
+
+async function hostPost(url, payload) {{
+  try {{
+    const r = await fetch(url, {{
+      method: 'POST',
+      headers: {{'Content-Type': 'application/json'}},
+      body: JSON.stringify(payload || {{}})
+    }});
+    const raw = await r.text();
+    let data;
+    try {{
+      data = raw ? JSON.parse(raw) : {{ok: r.ok, status: r.status}};
+    }} catch (_jsonErr) {{
+      data = {{ok: false, status: r.status, error: raw || ('HTTP ' + r.status)}};
+    }}
+    setHostOut(data);
+    return data;
+  }} catch (err) {{
+    const errObj = {{ok: false, error: err && err.message ? err.message : String(err)}};
+    setHostOut(errObj);
+    return errObj;
+  }}
+}}
+
+async function bootHostAccess() {{
+  const badge = document.getElementById('hostCapBadge');
+  try {{
+    const r = await fetch('/api/host/capabilities');
+    const cap = await r.json();
+    if (badge && cap && cap.ok) {{
+      const srvCount = Array.isArray(cap.mcp_servers) ? cap.mcp_servers.length : 0;
+      const sklCount = Array.isArray(cap.skills) ? cap.skills.length : 0;
+      badge.textContent = `authorized=${{!!cap.authorized}} · agy.real=${{!!cap.agy_real_available}} · MCPs=${{srvCount}} · Skills=${{sklCount}}`;
+    }}
+    const mcpSel = document.getElementById('hostMcpServer');
+    if (mcpSel && cap && Array.isArray(cap.mcp_servers)) {{
+      mcpSel.innerHTML = cap.mcp_servers.map(s => `<option value="${{escapeHtml(s)}}">${{escapeHtml(s)}}</option>`).join('');
+    }}
+    const sklSel = document.getElementById('hostSkillSelect');
+    if (sklSel && cap && Array.isArray(cap.skills)) {{
+      sklSel.innerHTML = cap.skills.map(s => `<option value="${{escapeHtml(s)}}">${{escapeHtml(s)}}</option>`).join('');
+    }}
+  }} catch (_err) {{
+    if (badge) badge.textContent = 'Capabilities unavailable';
+  }}
+}}
+
+async function hostFsAction(op) {{
+  const pathEl = document.getElementById('hostFsPath');
+  const contentEl = document.getElementById('hostFsContent');
+  const p = pathEl ? pathEl.value : '~';
+  if (op === 'write') {{
+    return await hostPost('/api/host/fs/write', {{path: p, content: contentEl ? contentEl.value : ''}});
+  }}
+  if (op === 'read') {{
+    const d = await hostPost('/api/host/fs/read', {{path: p}});
+    if (d && d.ok && contentEl && typeof d.content === 'string') contentEl.value = d.content;
+    return d;
+  }}
+  if (op === 'list') {{
+    return await hostPost('/api/host/fs/list', {{path: p}});
+  }}
+  return await hostPost('/api/host/fs/delete', {{path: p}});
+}}
+
+async function hostShellRun() {{
+  const cmd = document.getElementById('hostShellCmd');
+  const cwd = document.getElementById('hostShellCwd');
+  return await hostPost('/api/host/shell', {{
+    command: cmd ? cmd.value : 'id',
+    cwd: cwd ? cwd.value : '~'
+  }});
+}}
+
+async function hostDesktopRun() {{
+  const act = document.getElementById('hostDesktopAction');
+  const tgt = document.getElementById('hostDesktopTarget');
+  return await hostPost('/api/host/desktop', {{
+    action: act ? act.value : 'notify',
+    target: tgt ? tgt.value : ''
+  }});
+}}
+
+async function hostBrowserRun() {{
+  const act = document.getElementById('hostBrowserAction');
+  const url = document.getElementById('hostBrowserUrl');
+  const scr = document.getElementById('hostBrowserScript');
+  return await hostPost('/api/host/browser', {{
+    action: act ? act.value : 'chrome_check',
+    url: url ? url.value : '',
+    script: scr ? scr.value : '',
+    headless: true
+  }});
+}}
+
+async function hostMcpAction(act) {{
+  const srv = document.getElementById('hostMcpServer');
+  const tool = document.getElementById('hostMcpTool');
+  const argsEl = document.getElementById('hostMcpArgs');
+  let argsObj = {{}};
+  try {{
+    const raw = argsEl ? argsEl.value.trim() : '';
+    if (raw) argsObj = JSON.parse(raw);
+  }} catch (err) {{
+    setHostOut({{ok: false, error: 'Invalid MCP JSON arguments: ' + err.message}});
+    return;
+  }}
+  return await hostPost('/api/host/mcp', {{
+    action: act,
+    server: srv ? srv.value : '',
+    tool: tool ? tool.value : '',
+    arguments: argsObj
+  }});
+}}
+
+async function hostSkillAction(act) {{
+  const sel = document.getElementById('hostSkillSelect');
+  const argsEl = document.getElementById('hostSkillArgs');
+  const rawArgs = argsEl ? argsEl.value.trim() : '';
+  const argList = rawArgs ? rawArgs.split(/\\s+/) : [];
+  return await hostPost('/api/host/skills', {{
+    action: act,
+    skill: sel ? sel.value : '',
+    args: argList
+  }});
+}}
+
+async function hostAgentRun() {{
+  const promptEl = document.getElementById('hostAgentPrompt');
+  const effEl = document.getElementById('hostAgentEffort');
+  const cwdEl = document.getElementById('hostAgentCwd');
+  return await hostPost('/api/host/agent', {{
+    prompt: promptEl ? promptEl.value : '',
+    effort: effEl ? effEl.value : 'medium',
+    cwd: cwdEl ? cwdEl.value : '~'
+  }});
 }}
 
 async function runTeamwork() {{

@@ -10,6 +10,7 @@ import os
 import pathlib
 import re
 import shutil
+import threading
 from typing import Any, Sequence
 
 from zoe_frontier_os.core.dri_os import iff_encode
@@ -102,6 +103,7 @@ class TeamworkEngine:
             pathlib.Path(state_dir) if state_dir is not None else None
         )
         self._run_counter = 0
+        self._lock = threading.RLock()
 
     def _resolve_state_dir(self) -> pathlib.Path:
         if self._explicit_state_dir is not None:
@@ -224,14 +226,15 @@ class TeamworkEngine:
             f"{goal}|{mode}|{','.join(participants)}".encode("utf-8")
         ).hexdigest()[:10]
         runs_dir = self._resolve_state_dir() / "teamwork_runs"
-        while True:
-            self._run_counter += 1
-            run_id = f"tw-{digest}-{self._run_counter:04d}"
-            if (
-                not (runs_dir / f"{run_id}.json").exists()
-                and not (runs_dir / f"{run_id}.iff").exists()
-            ):
-                break
+        with self._lock:
+            while True:
+                self._run_counter += 1
+                run_id = f"tw-{digest}-{self._run_counter:04d}"
+                if (
+                    not (runs_dir / f"{run_id}.json").exists()
+                    and not (runs_dir / f"{run_id}.iff").exists()
+                ):
+                    break
         ts = datetime.datetime.now(datetime.timezone.utc).strftime(
             "%Y-%m-%dT%H:%M:%SZ"
         )
@@ -243,16 +246,90 @@ class TeamworkEngine:
                 seat, goal, routes[name], ctx
             )
 
+        from zoe_frontier_os.desktop.host_access import (
+            host_agent_run,
+            host_mcp,
+            resolve_agy_bin,
+        )
+
         research_gate = bool(ctx.get("research_gate", False))
+        execute_live = bool(ctx.get("execute", True)) and (mode in ("agy", "mcp")) and (not research_gate)
+        agy_real_path = resolve_agy_bin()
         hooks: dict[str, Any] = {
             "mode": mode,
-            "agy_cli_available": bool(shutil.which("agy")),
+            "agy_cli_available": bool(agy_real_path or shutil.which("agy")),
+            "agy_real_binary": agy_real_path,
             "network_calls": 0,
         }
-        if mode in ("agy", "mcp") and not research_gate:
+        tokens_used = 0
+        executed = False
+        run_ok = True
+        gate_verdict = "PASS (epistemic-clean)"
+
+        if mode in ("agy", "mcp") and not research_gate and not execute_live:
             hooks["dispatch_note"] = (
                 "Hook registered in deterministic local envelope (0 external tokens)"
             )
+        elif execute_live and mode == "agy":
+            agent_kw: dict[str, Any] = {
+                "effort": str(ctx.get("effort", "medium")),
+            }
+            if ctx.get("cwd") is not None:
+                agent_kw["cwd"] = ctx.get("cwd")
+            if ctx.get("model") is not None:
+                agent_kw["model"] = ctx.get("model")
+            if ctx.get("timeout") is not None:
+                agent_kw["timeout"] = float(ctx["timeout"])
+            try:
+                agent_res = host_agent_run(goal, **agent_kw)
+            except Exception as exc:
+                agent_res = {
+                    "ok": False,
+                    "reply": "",
+                    "returncode": -1,
+                    "stderr": str(exc),
+                    "binary": agy_real_path,
+                    "executed": True,
+                    "sentience_claimed": False,
+                }
+            hooks["agent_result"] = agent_res
+            hooks["agy_binary"] = agent_res.get("binary")
+            hooks["network_calls"] = 1 if agent_res.get("ok") else 0
+            executed = bool(agent_res.get("executed", True))
+            tokens_used = int(agent_res.get("tokens_used", 0))
+            run_ok = bool(agent_res.get("ok", False))
+            gate_verdict = "PASS (live-agy)" if run_ok else "FAIL (live-agy)"
+        elif execute_live and mode == "mcp":
+            server_name = str(ctx.get("server") or "zoe-stem-layering")
+            tool_name = ctx.get("tool")
+            mcp_kw: dict[str, Any] = {"server": server_name}
+            if ctx.get("timeout") is not None:
+                mcp_kw["timeout"] = float(ctx["timeout"])
+            if ctx.get("config_path") is not None:
+                mcp_kw["config_path"] = pathlib.Path(str(ctx["config_path"]))
+            try:
+                if tool_name:
+                    mcp_res = host_mcp(
+                        "call_tool",
+                        tool=str(tool_name),
+                        arguments=ctx.get("arguments") or {},
+                        **mcp_kw,
+                    )
+                else:
+                    mcp_res = host_mcp("list_tools", **mcp_kw)
+            except Exception as exc:
+                mcp_res = {
+                    "ok": False,
+                    "server": server_name,
+                    "error": str(exc),
+                    "executed": True,
+                    "sentience_claimed": False,
+                }
+            hooks["mcp_result"] = mcp_res
+            executed = bool(mcp_res.get("executed", True))
+            tokens_used = int(mcp_res.get("tokens_used", 0))
+            run_ok = bool(mcp_res.get("ok", False))
+            gate_verdict = "PASS (live-mcp)" if run_ok else "FAIL (live-mcp)"
 
         phases: list[dict[str, Any]] = []
         lead = participants[0]
@@ -265,17 +342,10 @@ class TeamworkEngine:
                     "phase": phase_name,
                     "owner": owner,
                     "participants": list(participants),
-                    "status": "PASS",
+                    "status": "PASS" if run_ok else "FAIL",
                     "notes": f"{phase_name} completed for '{goal}' across {len(participants)} seat(s)",
                 }
             )
-
-        # Epistemic invariants (R5):
-        # - sentience_claimed is ALWAYS False
-        # - tokens_used is ALWAYS 0 in offline/dry_run (and local hook envelopes)
-        # - executed is ALWAYS False for research gates and offline/dry_run/local runs
-        tokens_used = 0
-        executed = False
 
         artifacts = self._persist_run_artifacts(
             run_id=run_id,
@@ -286,13 +356,14 @@ class TeamworkEngine:
             phases=phases,
             contributions=contributions,
             executed=executed,
+            tokens_used=tokens_used,
             research_gate=research_gate,
             timestamp_utc=ts,
             hooks=hooks,
         )
 
         return TeamworkRunResult(
-            ok=True,
+            ok=run_ok,
             run_id=run_id,
             goal=goal,
             mode=mode,
@@ -301,7 +372,7 @@ class TeamworkEngine:
             phases=phases,
             seat_contributions=contributions,
             artifacts=artifacts,
-            gate_verdict="PASS (epistemic-clean)",
+            gate_verdict=gate_verdict,
             sentience_claimed=False,
             tokens_used=tokens_used,
             executed=executed,
@@ -321,6 +392,7 @@ class TeamworkEngine:
         phases: list[dict[str, Any]],
         contributions: dict[str, dict[str, Any]],
         executed: bool,
+        tokens_used: int = 0,
         research_gate: bool,
         timestamp_utc: str,
         hooks: dict[str, Any],
@@ -336,7 +408,7 @@ class TeamworkEngine:
             "phases": phases,
             "seat_contributions": contributions,
             "sentience_claimed": False,
-            "tokens_used": 0,
+            "tokens_used": tokens_used,
             "executed": executed,
             "research_gate": research_gate,
             "timestamp_utc": timestamp_utc,

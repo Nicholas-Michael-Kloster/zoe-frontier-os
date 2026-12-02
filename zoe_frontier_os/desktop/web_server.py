@@ -337,18 +337,152 @@ class ZoeFrontierRequestHandler(BaseHTTPRequestHandler):
                 cat = self.server.workbench.catalog()
             self._send_json(HTTPStatus.OK, cat)
             return
+        if path == "/api/host/capabilities":
+            self._send_json(
+                HTTPStatus.OK,
+                self.server.workbench.host_access.capabilities(),
+            )
+            return
         self._send_json(
             HTTPStatus.NOT_FOUND, {"ok": False, "error": f"Unknown route: {path}"}
         )
 
+    def _handle_host_post(self, path: str, payload: dict[str, Any]) -> None:
+        ha = self.server.workbench.host_access
+        try:
+            if path == "/api/host/fs/read":
+                if "path" not in payload:
+                    raise ValueError("Missing required field: path")
+                kw: dict[str, Any] = {}
+                if "encoding" in payload and payload["encoding"] is not None:
+                    kw["encoding"] = payload["encoding"]
+                if "max_bytes" in payload and payload["max_bytes"] is not None:
+                    kw["max_bytes"] = payload["max_bytes"]
+                out = ha.fs_read(payload["path"], **kw)
+            elif path == "/api/host/fs/write":
+                if "path" not in payload or "content" not in payload:
+                    raise ValueError("Missing required fields: path, content")
+                kw = {}
+                if "append" in payload and payload["append"] is not None:
+                    kw["append"] = payload["append"]
+                if "mkdirs" in payload and payload["mkdirs"] is not None:
+                    kw["mkdirs"] = payload["mkdirs"]
+                if "encoding" in payload and payload["encoding"] is not None:
+                    kw["encoding"] = payload["encoding"]
+                out = ha.fs_write(payload["path"], payload["content"], **kw)
+            elif path == "/api/host/fs/list":
+                out = ha.fs_list(payload.get("path"))
+            elif path == "/api/host/fs/delete":
+                if "path" not in payload:
+                    raise ValueError("Missing required field: path")
+                out = ha.fs_delete(payload["path"])
+            elif path == "/api/host/shell":
+                if "command" not in payload:
+                    raise ValueError("Missing required field: command")
+                kw = {}
+                if "cwd" in payload:
+                    kw["cwd"] = payload.get("cwd")
+                if "timeout" in payload and payload["timeout"] is not None:
+                    kw["timeout"] = payload["timeout"]
+                out = ha.shell_exec(payload["command"], **kw)
+            elif path == "/api/host/desktop":
+                if "action" not in payload:
+                    raise ValueError("Missing required field: action")
+                kw = {}
+                if "args" in payload:
+                    kw["args"] = payload.get("args")
+                if "timeout" in payload and payload["timeout"] is not None:
+                    kw["timeout"] = payload["timeout"]
+                target = payload.get("target", "")
+                out = ha.desktop_launch(payload["action"], target, **kw)
+            elif path == "/api/host/browser":
+                if "action" not in payload:
+                    raise ValueError("Missing required field: action")
+                kw = {}
+                for k in ("url", "script", "headless", "timeout"):
+                    if k in payload and payload[k] is not None:
+                        kw[k] = payload[k]
+                out = ha.browser_run(payload["action"], **kw)
+            elif path == "/api/host/mcp":
+                if "action" not in payload:
+                    raise ValueError("Missing required field: action")
+                kw = {}
+                for k in ("server", "tool", "arguments", "timeout"):
+                    if k in payload and payload[k] is not None:
+                        kw[k] = payload[k]
+                out = ha.mcp(payload["action"], **kw)
+            elif path == "/api/host/skills":
+                if "action" not in payload:
+                    raise ValueError("Missing required field: action")
+                kw = {}
+                for k in ("skill", "args", "timeout"):
+                    if k in payload and payload[k] is not None:
+                        kw[k] = payload[k]
+                out = ha.skills(payload["action"], **kw)
+            elif path == "/api/host/agent":
+                if "prompt" not in payload:
+                    raise ValueError("Missing required field: prompt")
+                kw = {}
+                for k in ("cwd", "effort", "model", "timeout"):
+                    if k in payload and payload[k] is not None:
+                        kw[k] = payload[k]
+                out = ha.agent_run(payload["prompt"], **kw)
+            else:
+                self._send_json(
+                    HTTPStatus.NOT_FOUND,
+                    {"ok": False, "error": f"Unknown route: {path}"},
+                )
+                return
+        except PermissionError as exc:
+            self._send_json(
+                HTTPStatus.FORBIDDEN,
+                {"ok": False, "error": str(exc)},
+            )
+            return
+        except (
+            ValueError,
+            TypeError,
+            KeyError,
+            IndexError,
+            OverflowError,
+            FileNotFoundError,
+            IsADirectoryError,
+            NotADirectoryError,
+        ) as exc:
+            self._send_json(
+                HTTPStatus.BAD_REQUEST,
+                {"ok": False, "error": str(exc)},
+            )
+            return
+        except Exception as exc:
+            self._send_json(
+                HTTPStatus.INTERNAL_SERVER_ERROR,
+                {"ok": False, "error": f"Internal error: {exc}"},
+            )
+            return
+        self._send_json(HTTPStatus.OK, out)
+
     def do_POST(self) -> None:
         parsed = urlparse(self.path)
         path = parsed.path
+        host_post_routes = (
+            "/api/host/fs/read",
+            "/api/host/fs/write",
+            "/api/host/fs/list",
+            "/api/host/fs/delete",
+            "/api/host/shell",
+            "/api/host/desktop",
+            "/api/host/browser",
+            "/api/host/mcp",
+            "/api/host/skills",
+            "/api/host/agent",
+        )
         if path not in (
             "/api/teamwork/invoke",
             "/api/seats/petal",
             "/api/desktop/action",
             "/api/workbench/run",
+            *host_post_routes,
         ):
             self._send_json(
                 HTTPStatus.NOT_FOUND,
@@ -379,17 +513,27 @@ class ZoeFrontierRequestHandler(BaseHTTPRequestHandler):
             )
             return
 
+        if path in host_post_routes:
+            self._handle_host_post(path, payload)
+            return
+
         if path == "/api/teamwork/invoke":
             prompt = payload.get("prompt") or payload.get("command") or ""
             seats = payload.get("seats")
             mode = payload.get("mode", "offline")
             context = payload.get("context")
             try:
-                with self.server.lock:
+                if mode in ("agy", "mcp"):
                     res = self.server.engine.invoke(
                         prompt, seats=seats, mode=mode, context=context
                     )
                     out_payload = res.to_dict()
+                else:
+                    with self.server.lock:
+                        res = self.server.engine.invoke(
+                            prompt, seats=seats, mode=mode, context=context
+                        )
+                        out_payload = res.to_dict()
             except (ValueError, TypeError, KeyError, OverflowError) as exc:
                 self._send_json(
                     HTTPStatus.BAD_REQUEST,
@@ -472,9 +616,27 @@ class ZoeFrontierRequestHandler(BaseHTTPRequestHandler):
                 )
                 return
             try:
-                with self.server.lock:
+                if tool.startswith("host_"):
                     result = self.server.workbench.run_tool(tool, params)
-            except (ValueError, TypeError, KeyError, IndexError, OverflowError) as exc:
+                else:
+                    with self.server.lock:
+                        result = self.server.workbench.run_tool(tool, params)
+            except PermissionError as exc:
+                self._send_json(
+                    HTTPStatus.FORBIDDEN,
+                    {"ok": False, "error": str(exc)},
+                )
+                return
+            except (
+                ValueError,
+                TypeError,
+                KeyError,
+                IndexError,
+                OverflowError,
+                FileNotFoundError,
+                IsADirectoryError,
+                NotADirectoryError,
+            ) as exc:
                 self._send_json(
                     HTTPStatus.BAD_REQUEST,
                     {"ok": False, "error": str(exc)},

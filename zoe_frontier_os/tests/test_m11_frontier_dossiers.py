@@ -180,7 +180,7 @@ class TestOpenAICgptToolkitM11(_IsolatedEnvMixin, unittest.TestCase):
 
         gate = openai_cgpt.EdgeRedactionGate()
         sample = (
-            "token=sk-TESTSECRET1234567890ABCD "
+            "token=sk-TESTSECRET12345 "
             "auth=Bearer TEST_BEARER_TOKEN_987654 "
             "ssn=123-45-6789 email=alice.doe@gmail.com "
             "path=/home/alice/private/key.pem"
@@ -188,7 +188,7 @@ class TestOpenAICgptToolkitM11(_IsolatedEnvMixin, unittest.TestCase):
         res = gate.scrub(sample)
         serialized = _recursive_text(res)
         for secret in (
-            "sk-TESTSECRET1234567890ABCD",
+            "sk-TESTSECRET12345",
             "TEST_BEARER_TOKEN_987654",
             "123-45-6789",
             "alice.doe@gmail.com",
