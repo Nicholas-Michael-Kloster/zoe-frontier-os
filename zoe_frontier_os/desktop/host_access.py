@@ -732,14 +732,37 @@ def host_browser_run(
     script: str | None = None,
     headless: bool = True,
     timeout: float = 60.0,
+    pilot_action: str | None = None,
+    pilot_params: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Run browser checks, open URLs in Chrome, or execute Playwright scripts."""
+    """Run browser checks, Native Zoe Browser Pilot actions, open URLs, or execute Playwright scripts."""
     require_host_access()
     act = _req_nonempty_str(action, "action").strip().lower()
-    if act not in ("playwright_script", "open_url", "chrome_check"):
+    if act not in ("playwright_script", "open_url", "chrome_check", "pilot_status", "pilot_command"):
         raise ValueError(
-            f"Unknown browser action {action!r}; expected playwright_script, open_url, or chrome_check"
+            f"Unknown browser action {action!r}; expected playwright_script, open_url, chrome_check, pilot_status, or pilot_command"
         )
+    if act == "pilot_status":
+        from .browser_pilot import pilot_client_request
+
+        res = pilot_client_request("/api/pilot/status", timeout=min(10.0, float(timeout)))
+        res.setdefault("action", act)
+        res.setdefault("sentience_claimed", False)
+        return res
+    if act == "pilot_command":
+        from .browser_pilot import pilot_client_request
+
+        p_act = _req_nonempty_str(pilot_action, "pilot_action").strip().lower()
+        p_params = dict(pilot_params or {})
+        res = pilot_client_request(
+            "/api/pilot/command",
+            method="POST",
+            payload={"action": p_act, "params": p_params, "timeout": float(timeout)},
+            timeout=float(timeout) + 2.0,
+        )
+        res.setdefault("action", act)
+        res.setdefault("sentience_claimed", False)
+        return res
     if url is not None and not isinstance(url, str):
         raise ValueError("url must be a string")
     if script is not None and not isinstance(script, str):

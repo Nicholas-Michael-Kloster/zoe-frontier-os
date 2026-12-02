@@ -418,7 +418,7 @@ class ZoeFrontierRequestHandler(BaseHTTPRequestHandler):
                 if "action" not in payload:
                     raise ValueError("Missing required field: action")
                 kw = {}
-                for k in ("url", "script", "headless", "timeout"):
+                for k in ("url", "script", "headless", "timeout", "pilot_action", "pilot_params"):
                     if k in payload and payload[k] is not None:
                         kw[k] = payload[k]
                 out = ha.browser_run(payload["action"], **kw)

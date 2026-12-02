@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Zoe Native Browser Pilot</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 14px;
+      width: 280px;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #1b0710;
+      color: #f8e9ef;
+    }
+    h1 {
+      font-size: 14px;
+      margin: 0 0 8px 0;
+      color: #ff8fb1;
+      letter-spacing: 0.4px;
+    }
+    .status {
+      padding: 8px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      margin-bottom: 10px;
+      background: #300816;
+      border: 1px solid #9b1136;
+    }
+    .status.paused {
+      background: #062b33;
+      border-color: #198599;
+      color: #c8f5fc;
+    }
+    button {
+      width: 100%;
+      padding: 8px 10px;
+      border: none;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+      background: #9b1136;
+      color: #fff;
+    }
+    button.resume {
+      background: #0f7688;
+    }
+    .meta {
+      margin-top: 10px;
+      font-size: 11px;
+      color: #cba6b5;
+      line-height: 1.45;
+    }
+  </style>
+</head>
+<body>
+  <h1>Zoe Native Browser Pilot</h1>
+  <div id="statusBox" class="status">Checking loopback relay...</div>
+  <button id="toggleBtn" type="button">Pause Zoe (Emergency Stop)</button>
+  <div class="meta">
+    Loopback only (127.0.0.1:8781)<br />
+    Zero Playwright · Zero Cloud Tokens<br />
+    Hard Anti-CAPTCHA &amp; Password Abstention<br />
+    Kloster A_tau(p) Disambiguation Active
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>
