@@ -3,12 +3,26 @@
 from __future__ import annotations
 
 import argparse
+import dataclasses
 import inspect
 import json
 import sys
 from typing import Any
 
 from zoe_frontier_os import CONTRACT, EPISTEMIC_INVARIANTS, OS_NAME, __version__
+from zoe_frontier_os.core.crypto_engine import (
+    benchmark_algorithms,
+    detect_cpu_crypto_profile,
+)
+from zoe_frontier_os.core.workstation import (
+    VALID_BENCH_PHASES,
+    build_phase_b_recommendations,
+    capture_workstation_profile,
+    compact_to_zoez2,
+    unpack_zoez2_file,
+    verify_zoez2_file,
+    write_workstation_artifact,
+)
 from zoe_frontier_os.desktop.desktop_shell import DesktopShell
 from zoe_frontier_os.desktop.tk_desktop import TkGemDesktop
 from zoe_frontier_os.desktop.web_server import (
@@ -169,6 +183,106 @@ def build_parser() -> argparse.ArgumentParser:
         **_parser_kwargs(),
     )
     p_status.add_argument("--json", action="store_true")
+
+    # crypto
+    p_crypto = sub.add_parser(
+        "crypto",
+        help="Hardware crypto profile, OpenSSL SIMD bench, and ZOEZ2 pack/unpack",
+        **_parser_kwargs(),
+    )
+    crypto_sub = p_crypto.add_subparsers(dest="crypto_action")
+
+    p_cprof = crypto_sub.add_parser(
+        "profile", help="Inspect host CPU crypto ISA flags", **_parser_kwargs()
+    )
+    p_cprof.add_argument("--json", action="store_true")
+
+    p_cbench = crypto_sub.add_parser(
+        "bench",
+        help="Benchmark SHA-256 / SHA-384 / SHA-512 throughput",
+        **_parser_kwargs(),
+    )
+    p_cbench.add_argument(
+        "--megabytes",
+        type=int,
+        default=4,
+        help="Buffer size in MiB (1..64, default: 4)",
+    )
+    p_cbench.add_argument("--json", action="store_true")
+
+    p_cpack = crypto_sub.add_parser(
+        "pack",
+        help="Non-destructively compact a file (<= 64 MiB) into .zoez2",
+        **_parser_kwargs(),
+    )
+    p_cpack.add_argument("src", help="Source regular file path (<= 64 MiB)")
+    p_cpack.add_argument("--dst", default=None, help="Optional output .zoez2 path")
+    p_cpack.add_argument(
+        "--algorithm",
+        default="sha384",
+        choices=("sha384", "sha512"),
+        help="Digest algorithm (default: sha384)",
+    )
+    p_cpack.add_argument("--json", action="store_true")
+
+    p_cunpack = crypto_sub.add_parser(
+        "unpack",
+        help="Verify and unpack a .zoez2 archive non-destructively",
+        **_parser_kwargs(),
+    )
+    p_cunpack.add_argument("src", help="Source .zoez2 archive path")
+    p_cunpack.add_argument("--dst", default=None, help="Optional output file path")
+    p_cunpack.add_argument(
+        "--verify-only",
+        action="store_true",
+        help="Verify archive integrity without writing unpacked output",
+    )
+    p_cunpack.add_argument("--json", action="store_true")
+
+    # workstation
+    p_ws = sub.add_parser(
+        "workstation",
+        help="Read-only workstation profiling, tuning proposals, and benchmarks",
+        **_parser_kwargs(),
+    )
+    ws_sub = p_ws.add_subparsers(dest="workstation_action")
+
+    p_ws_prof = ws_sub.add_parser(
+        "profile",
+        help="Capture read-only workstation profile (zoe-workstation-bench/v1)",
+        **_parser_kwargs(),
+    )
+    p_ws_prof.add_argument(
+        "--phase",
+        default="before",
+        choices=list(VALID_BENCH_PHASES),
+    )
+    p_ws_prof.add_argument(
+        "--recommendations",
+        action="store_true",
+        help="Include declarative Phase B recommendations",
+    )
+    p_ws_prof.add_argument("--out", default=None, help="Optional JSON output file path")
+    p_ws_prof.add_argument("--json", action="store_true")
+
+    p_ws_bench = ws_sub.add_parser(
+        "bench",
+        help="Run workstation profile + live crypto/ZOEZ2 benchmark",
+        **_parser_kwargs(),
+    )
+    p_ws_bench.add_argument(
+        "--phase",
+        default="before",
+        choices=list(VALID_BENCH_PHASES),
+    )
+    p_ws_bench.add_argument(
+        "--megabytes",
+        type=int,
+        default=4,
+        help="Crypto benchmark buffer in MiB (1..64, default: 4)",
+    )
+    p_ws_bench.add_argument("--out", default=None, help="Optional JSON output file path")
+    p_ws_bench.add_argument("--json", action="store_true")
 
     return parser
 
@@ -334,6 +448,129 @@ def main(argv: list[str] | None = None) -> int:
                 print(json.dumps(payload, sort_keys=True))
             else:
                 print(f"{OS_NAME} v{__version__} | seats={payload['seats']}")
+            return 0
+
+        if args.command == "crypto":
+            if args.crypto_action == "profile":
+                prof = detect_cpu_crypto_profile()
+                out = {
+                    "ok": True,
+                    "arch": prof.arch,
+                    "model": prof.model,
+                    "crypto_flags": list(prof.crypto_flags),
+                    "dispatch_hint": prof.dispatch_hint,
+                    **EPISTEMIC_INVARIANTS,
+                }
+                if args.json:
+                    print(json.dumps(out, sort_keys=True, allow_nan=False))
+                else:
+                    print(
+                        f"{prof.arch} | {prof.model} | flags={','.join(prof.crypto_flags)} | {prof.dispatch_hint}"
+                    )
+                return 0
+            if args.crypto_action == "bench":
+                mb = args.megabytes
+                if not (1 <= mb <= 64):
+                    raise ValueError(f"megabytes must be in 1..64, got {mb}")
+                prof = detect_cpu_crypto_profile()
+                entries = [dataclasses.asdict(e) for e in benchmark_algorithms(megabytes=mb)]
+                out = {
+                    "ok": True,
+                    "megabytes": mb,
+                    "host_profile": {
+                        "arch": prof.arch,
+                        "model": prof.model,
+                        "crypto_flags": list(prof.crypto_flags),
+                        "dispatch_hint": prof.dispatch_hint,
+                    },
+                    "crypto_bench": entries,
+                    **EPISTEMIC_INVARIANTS,
+                }
+                if args.json:
+                    print(json.dumps(out, sort_keys=True, allow_nan=False))
+                else:
+                    for e in entries:
+                        print(
+                            f"{e['algorithm']:6s} {e['megabytes']} MiB -> {e['mb_per_sec']:.1f} MB/s "
+                            f"({e['elapsed_ms']:.2f} ms) prefix={e['digest_prefix']}"
+                        )
+                return 0
+            if args.crypto_action == "pack":
+                res = compact_to_zoez2(
+                    args.src, dst_path=args.dst, algorithm=args.algorithm
+                )
+                if args.json:
+                    print(json.dumps(res, sort_keys=True, allow_nan=False))
+                else:
+                    print(
+                        f"Packed {res['src_path']} -> {res['dst_path']} "
+                        f"({res['original_bytes']} -> {res['compressed_bytes']} bytes, "
+                        f"ratio={res['ratio']}, alg={res['algorithm']})"
+                    )
+                return 0
+            if args.crypto_action == "unpack":
+                if args.verify_only:
+                    res = verify_zoez2_file(args.src)
+                else:
+                    res = unpack_zoez2_file(args.src, dst_path=args.dst)
+                if args.json:
+                    print(json.dumps(res, sort_keys=True, allow_nan=False))
+                else:
+                    target = res.get("dst_path", res["zoez2_path"])
+                    print(
+                        f"Verified {res['zoez2_path']} ({res['algorithm']}, "
+                        f"{res['restored_bytes']} bytes) -> {target}"
+                    )
+                return 0
+            try:
+                parser.parse_args(["crypto", "--help"])
+            except SystemExit as exc:
+                return int(exc.code) if isinstance(exc.code, int) else 0
+            return 0
+
+        if args.command == "workstation":
+            if args.workstation_action == "profile":
+                prof = capture_workstation_profile(phase=args.phase, run_bench=False)
+                if args.out:
+                    write_workstation_artifact(prof, args.out)
+                out = dict(prof)
+                if args.recommendations:
+                    out["phase_b_recommendations"] = build_phase_b_recommendations(prof)
+                if args.json:
+                    print(json.dumps(out, sort_keys=True, allow_nan=False))
+                else:
+                    mem = prof["memory"]
+                    print(
+                        f"[{prof['phase']}] {prof['host']['hostname']} ({prof['host']['kernel']}) | "
+                        f"RAM avail={mem['available_mib']}/{mem['total_mib']} MiB | "
+                        f"Swap={mem['swap_used_mib']}/{mem['swap_total_mib']} MiB | "
+                        f"mounts={len(prof['storage'])}"
+                    )
+                return 0
+            if args.workstation_action == "bench":
+                mb = args.megabytes
+                if not (1 <= mb <= 64):
+                    raise ValueError(f"megabytes must be in 1..64, got {mb}")
+                prof = capture_workstation_profile(
+                    phase=args.phase, run_bench=True, bench_megabytes=mb
+                )
+                if args.out:
+                    write_workstation_artifact(prof, args.out)
+                if args.json:
+                    print(json.dumps(prof, sort_keys=True, allow_nan=False))
+                else:
+                    zb = prof["zoez2_bench"]
+                    print(
+                        f"[{prof['phase']}] ZOEZ2 {zb['sample_bytes']}->{zb['compressed_bytes']} B "
+                        f"(ratio={zb['ratio']}, sha384={zb['sha384_verified']})"
+                    )
+                    for e in prof["crypto_bench"]:
+                        print(f"  {e['algorithm']:6s}: {e['mb_per_sec']:.1f} MB/s")
+                return 0
+            try:
+                parser.parse_args(["workstation", "--help"])
+            except SystemExit as exc:
+                return int(exc.code) if isinstance(exc.code, int) else 0
             return 0
 
     except (ValueError, KeyError, TypeError) as exc:

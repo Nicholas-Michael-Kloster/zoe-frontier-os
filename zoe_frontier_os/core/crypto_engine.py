@@ -174,10 +174,24 @@ def decompress_zoez2(envelope: bytes) -> Tuple[bytes, str]:
     expected_digest = envelope[10:header_len]
     body = envelope[header_len:]
 
+    decomp = zlib.decompressobj(-15)
     try:
-        restored = zlib.decompress(body, -15)
+        raw = decomp.decompress(body, max_length=expected_len + 1)
+        if len(raw) > expected_len or decomp.unconsumed_tail:
+            raise ValueError(
+                f"ZOEZ2 decompressed payload exceeds declared length {expected_len}"
+            )
+        tail = decomp.flush()
     except zlib.error as err:
         raise ValueError("ZOEZ2 bitstream corrupted (bit-flip detected)") from err
+
+    if tail:
+        raise ValueError("ZOEZ2 bitstream has unexpected trailing flush data")
+    if not decomp.eof:
+        raise ValueError("ZOEZ2 bitstream truncated (missing end-of-block)")
+    if decomp.unused_data:
+        raise ValueError("ZOEZ2 bitstream contains unauthenticated trailing bytes")
+    restored = raw
 
     if len(restored) != expected_len:
         raise ValueError(f"ZOEZ2 length mismatch: expected {expected_len}, got {len(restored)}")

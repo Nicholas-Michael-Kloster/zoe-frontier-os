@@ -18,6 +18,7 @@ Connects the browser GEM Desktop directly to the real from-scratch engines:
 from __future__ import annotations
 
 import base64
+import dataclasses
 import html
 import json
 import math
@@ -401,6 +402,10 @@ class WorkbenchSession:
             return self._forth_run(params)
         if t == "sid_multitrack":
             return self._sid_multitrack(params)
+        if t == "workstation_profile":
+            return self._workstation_profile(params)
+        if t == "crypto_bench":
+            return self._crypto_bench(params)
         if t in HOST_TOOL_NAMES:
             return self._run_host_tool(t, params)
         raise ValueError(f"Unknown workbench tool: {tool!r}")
@@ -502,6 +507,53 @@ class WorkbenchSession:
                     kw[k] = params[k]
             return self.host_access.agent_run(params["prompt"], **kw)
         raise ValueError(f"Unknown workbench tool: {tool!r}")
+
+    def _workstation_profile(self, params: dict[str, Any]) -> dict[str, Any]:
+        from zoe_frontier_os.core.workstation import (
+            build_phase_b_recommendations,
+            capture_workstation_profile,
+        )
+
+        phase = params.get("phase", "before")
+        if not isinstance(phase, str):
+            raise ValueError("phase must be a string")
+        run_bench = _req_bool_param(params.get("run_bench", False), "run_bench")
+        bench_mb = _req_int_param(params.get("bench_megabytes", 4), "bench_megabytes")
+        profile = capture_workstation_profile(
+            phase=phase, run_bench=run_bench, bench_megabytes=bench_mb
+        )
+        recs = build_phase_b_recommendations(profile)
+        return {
+            "ok": True,
+            **profile,
+            "phase_b_recommendations": recs,
+            **EPISTEMIC_INVARIANTS,
+        }
+
+    def _crypto_bench(self, params: dict[str, Any]) -> dict[str, Any]:
+        from zoe_frontier_os.core.crypto_engine import (
+            benchmark_algorithms,
+            detect_cpu_crypto_profile,
+        )
+
+        mb = _req_int_param(params.get("megabytes", 4), "megabytes")
+        if not (1 <= mb <= 64):
+            raise ValueError(f"megabytes must be between 1 and 64, got {mb}")
+        prof = detect_cpu_crypto_profile()
+        entries = [dataclasses.asdict(b) for b in benchmark_algorithms(megabytes=mb)]
+        return {
+            "ok": True,
+            "contract": "zoe-crypto-bench/v1",
+            "megabytes": mb,
+            "host_profile": {
+                "arch": prof.arch,
+                "model": prof.model,
+                "crypto_flags": list(prof.crypto_flags),
+                "dispatch_hint": prof.dispatch_hint,
+            },
+            "crypto_bench": entries,
+            **EPISTEMIC_INVARIANTS,
+        }
 
     def _wordchart_render(self, params: dict[str, Any]) -> dict[str, Any]:
         from zoe_frontier_os.presentation.wordchart import WORDCHART_TEMPLATES, WordChartDoc
@@ -2030,6 +2082,24 @@ def build_workbench_desktop_html(registry: SeatRegistry, shell: DesktopShell) ->
       </div>
     </section>
   </div>
+
+  <section class="panel" id="workstationDiagnosticsPanel" style="margin-top:14px;">
+    <h2>Workstation Telemetry, ZOEZ2 &amp; Crypto Silicon (Read-Only)</h2>
+    <div class="row">
+      <button type="button" class="cyan" onclick="loadWorkstationProfile()">Inspect Workstation Profile</button>
+      <label style="display:inline-flex;align-items:center;gap:6px;margin:0;">Bench MiB:
+        <input id="cryptoBenchMb" type="number" min="1" max="64" value="4" style="width:74px;"/>
+      </label>
+      <button type="button" class="mint" onclick="runCryptoBench()">Run SHA-256 / 384 / 512 Bench</button>
+      <button type="button" class="violet" onclick="loadPhaseBRecommendations()">Phase B Recommendations</button>
+    </div>
+    <div id="wsDiagPills" class="row" style="margin-top:8px;">
+      <span class="pill">Contract: zoe-workstation-bench/v1</span>
+      <span class="pill">ZOEZ2 Frame Limit: 64 MiB</span>
+      <span class="pill">advisory_only=true · executed=false</span>
+    </div>
+    <pre id="wsDiagOut" style="margin-top:8px;">Ready. Click Inspect Workstation Profile or Run SHA-256 / 384 / 512 Bench.</pre>
+  </section>
 </div>
 
 <!-- ==================== TAB 2: GEM PRESENTATION TEAM ==================== -->
@@ -2787,6 +2857,48 @@ async function deskAction(action, extra) {{
   document.getElementById('twOut').textContent = JSON.stringify(out, null, 2);
   const st = await (await fetch('/api/desktop/state')).json();
   document.getElementById('deskSummary').textContent = `Open Docs: ${{st.open_docs}} | Undo Depth: ${{st.undo_depth}} | Snapshots: ${{st.snapshots}} | BFS Docs: ${{st.bfs_indexed}}`;
+}}
+
+async function loadWorkstationProfile() {{
+  const r = await fetch('/api/workstation/profile');
+  const d = await r.json();
+  const outEl = document.getElementById('wsDiagOut');
+  const pills = document.getElementById('wsDiagPills');
+  if (pills && d && d.memory) {{
+    pills.innerHTML =
+      `<span class="pill">${{escapeHtml((d.host && d.host.hostname) || 'host')}} · ${{escapeHtml((d.host && d.host.cpu_governor) || 'unknown')}}</span>` +
+      `<span class="pill">RAM Avail: ${{d.memory.available_mib}} / ${{d.memory.total_mib}} MiB</span>` +
+      `<span class="pill">Swap: ${{d.memory.swap_used_mib}} / ${{d.memory.swap_total_mib}} MiB</span>` +
+      `<span class="pill">zram: ${{(d.memory.zram_devices || []).length}}</span>`;
+  }}
+  if (outEl) outEl.textContent = JSON.stringify(d, null, 2);
+  return d;
+}}
+
+async function runCryptoBench() {{
+  const mbRaw = parseInt(document.getElementById('cryptoBenchMb').value || '4', 10);
+  const r = await fetch('/api/crypto/bench', {{
+    method: 'POST',
+    headers: {{'Content-Type': 'application/json'}},
+    body: JSON.stringify({{megabytes: mbRaw}})
+  }});
+  const d = await r.json();
+  const outEl = document.getElementById('wsDiagOut');
+  const pills = document.getElementById('wsDiagPills');
+  if (pills && d && Array.isArray(d.crypto_bench)) {{
+    pills.innerHTML = d.crypto_bench.map(b =>
+      `<span class="pill">${{escapeHtml(b.algorithm)}}: ${{b.mb_per_sec}} MB/s</span>`
+    ).join('');
+  }}
+  if (outEl) outEl.textContent = JSON.stringify(d, null, 2);
+  return d;
+}}
+
+async function loadPhaseBRecommendations() {{
+  const d = await wb('workstation_profile', {{phase: 'before', run_bench: false}});
+  const outEl = document.getElementById('wsDiagOut');
+  if (outEl) outEl.textContent = JSON.stringify(d.phase_b_recommendations || d, null, 2);
+  return d;
 }}
 
 async function renderWordChart() {{

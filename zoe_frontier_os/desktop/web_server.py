@@ -2,18 +2,25 @@
 
 from __future__ import annotations
 
+import dataclasses
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import html
 import json
 import math
 import pathlib
+import re
 import subprocess
 import threading
 from typing import Any
 from urllib.parse import parse_qs, urlparse
 
 from zoe_frontier_os import CONTRACT, EPISTEMIC_INVARIANTS, OS_NAME, __version__
+from zoe_frontier_os.core.crypto_engine import (
+    benchmark_algorithms,
+    detect_cpu_crypto_profile,
+)
+from zoe_frontier_os.core.workstation import capture_workstation_profile
 from zoe_frontier_os.teamwork.engine import TeamworkEngine
 from zoe_frontier_os.teamwork.seats import SeatRegistry
 from .desktop_shell import DesktopShell
@@ -38,6 +45,42 @@ def validate_loopback_host(host: str) -> str:
 
 def _reject_non_finite_json(token: str) -> Any:
     raise ValueError(f"Non-finite JSON constant not allowed: {token}")
+
+
+def _parse_crypto_bench_megabytes(raw: Any, *, allow_str: bool = False) -> int:
+    if isinstance(raw, bool):
+        raise ValueError("megabytes must be an integer between 1 and 64")
+    if isinstance(raw, int):
+        val = int(raw)
+    elif allow_str and isinstance(raw, str):
+        s = raw.strip()
+        if not re.fullmatch(r"[+-]?[0-9]+", s):
+            raise ValueError(f"Invalid megabytes integer: {raw!r}")
+        val = int(s, 10)
+    else:
+        raise ValueError("megabytes must be an integer between 1 and 64")
+    if not (1 <= val <= 64):
+        raise ValueError(f"megabytes must be between 1 and 64, got {val}")
+    return val
+
+
+def _run_crypto_bench_payload(megabytes: int) -> dict[str, Any]:
+    prof = detect_cpu_crypto_profile()
+    entries = [dataclasses.asdict(b) for b in benchmark_algorithms(megabytes=megabytes)]
+    return {
+        "ok": True,
+        "contract": "zoe-crypto-bench/v1",
+        "megabytes": megabytes,
+        "loopback_only": True,
+        "host_profile": {
+            "arch": prof.arch,
+            "model": prof.model,
+            "crypto_flags": list(prof.crypto_flags),
+            "dispatch_hint": prof.dispatch_hint,
+        },
+        "crypto_bench": entries,
+        **EPISTEMIC_INVARIANTS,
+    }
 WELCOME_MEDIA_DIR = pathlib.Path(__file__).resolve().parent / "media"
 WELCOME_VIDEO_PATH = WELCOME_MEDIA_DIR / "zoe_welcome_720p.mp4"
 WELCOME_POSTER_PATH = WELCOME_MEDIA_DIR / "zoe_welcome_poster.jpg"
@@ -362,6 +405,34 @@ class ZoeFrontierRequestHandler(BaseHTTPRequestHandler):
                 self.server.workbench.host_access.capabilities(),
             )
             return
+        if path == "/api/workstation/profile":
+            if not self._validate_loopback_headers():
+                return
+            profile = capture_workstation_profile(phase="before", run_bench=False)
+            profile["loopback_only"] = True
+            self._send_json(HTTPStatus.OK, profile)
+            return
+        if path == "/api/crypto/bench":
+            if not self._validate_loopback_headers():
+                return
+            qs = parse_qs(parsed.query, keep_blank_values=True)
+            try:
+                if "megabytes" in qs:
+                    vals = qs["megabytes"]
+                    if len(vals) != 1:
+                        raise ValueError("megabytes must appear at most once")
+                    mb = _parse_crypto_bench_megabytes(vals[0], allow_str=True)
+                else:
+                    mb = 4
+                out_bench = _run_crypto_bench_payload(mb)
+            except (ValueError, TypeError, OverflowError) as exc:
+                self._send_json(
+                    HTTPStatus.BAD_REQUEST,
+                    {"ok": False, "error": str(exc)},
+                )
+                return
+            self._send_json(HTTPStatus.OK, out_bench)
+            return
         self._send_json(
             HTTPStatus.NOT_FOUND, {"ok": False, "error": f"Unknown route: {path}"}
         )
@@ -488,7 +559,22 @@ class ZoeFrontierRequestHandler(BaseHTTPRequestHandler):
             return
         self._send_json(HTTPStatus.OK, out)
 
-    def _validate_post_request_security(self) -> bool:
+    def _validate_loopback_headers(self) -> bool:
+        srv_host = str(self.server.server_address[0]).strip().lower()
+        if srv_host not in LOOPBACK_HOSTS:
+            self._send_json(
+                HTTPStatus.FORBIDDEN,
+                {"ok": False, "error": "Forbidden: server is not bound to loopback"},
+            )
+            return False
+        client_ip = str(self.client_address[0]).strip().lower() if self.client_address else ""
+        if client_ip and client_ip not in ("127.0.0.1", "::1", "::ffff:127.0.0.1", "localhost"):
+            self._send_json(
+                HTTPStatus.FORBIDDEN,
+                {"ok": False, "error": "Forbidden: non-loopback client address"},
+            )
+            return False
+
         raw_host = self.headers.get("Host")
         if raw_host is not None:
             host_str = raw_host.strip()
@@ -532,7 +618,13 @@ class ZoeFrontierRequestHandler(BaseHTTPRequestHandler):
                     {"ok": False, "error": "Forbidden: non-loopback Origin header"},
                 )
                 return False
+        return True
 
+    def _validate_post_request_security(self) -> bool:
+        if not self._validate_loopback_headers():
+            return False
+
+        raw_origin = self.headers.get("Origin")
         raw_ct = self.headers.get("Content-Type")
         ct_media = raw_ct.split(";", 1)[0].strip().lower() if raw_ct is not None else ""
         if ct_media in _CORS_SIMPLE_CONTENT_TYPES:
@@ -577,6 +669,7 @@ class ZoeFrontierRequestHandler(BaseHTTPRequestHandler):
             "/api/seats/petal",
             "/api/desktop/action",
             "/api/workbench/run",
+            "/api/crypto/bench",
             *host_post_routes,
         ):
             self._send_json(
@@ -610,6 +703,22 @@ class ZoeFrontierRequestHandler(BaseHTTPRequestHandler):
 
         if path in host_post_routes:
             self._handle_host_post(path, payload)
+            return
+
+        if path == "/api/crypto/bench":
+            try:
+                if "megabytes" in payload:
+                    mb = _parse_crypto_bench_megabytes(payload["megabytes"], allow_str=False)
+                else:
+                    mb = 4
+                out_bench = _run_crypto_bench_payload(mb)
+            except (ValueError, TypeError, OverflowError) as exc:
+                self._send_json(
+                    HTTPStatus.BAD_REQUEST,
+                    {"ok": False, "error": str(exc)},
+                )
+                return
+            self._send_json(HTTPStatus.OK, out_bench)
             return
 
         if path == "/api/teamwork/invoke":
