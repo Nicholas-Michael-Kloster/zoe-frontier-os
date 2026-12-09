@@ -48,6 +48,9 @@ function injectedSnapshot() {
     iframeSrcs.some((s) => captchaRe.test(s)) ||
     captchaRe.test(bodyText.slice(0, 4000));
 
+  for (const old of document.querySelectorAll("[data-zoe-ref]")) {
+    old.removeAttribute("data-zoe-ref");
+  }
   const selector = 'a, button, input, textarea, select, [role="button"], [role="link"], [role="textbox"], [role="combobox"], [role="tab"], [role="menuitem"], [role="option"]';
   const nodes = Array.from(document.querySelectorAll(selector));
   const elements = [];
@@ -81,8 +84,15 @@ function injectedSnapshot() {
       x: Math.round(rect.left + rect.width / 2),
       y: Math.round(rect.top + rect.height / 2),
     });
-    if (elements.length >= 160) break;
+    if (elements.length >= 320) break;
   }
+
+  const dialogs = Array.from(document.querySelectorAll('[role="dialog"], [aria-modal="true"]')).filter((d) => {
+    const r = d.getBoundingClientRect ? d.getBoundingClientRect() : { width: 0, height: 0 };
+    return r.width > 40 && r.height > 40;
+  });
+  const dialogText = dialogs.map((d) => (d.innerText || "").replace(/\s+/g, " ").trim()).filter(Boolean).join(" ").slice(0, 12000);
+  const previewText = dialogText ? `[DIALOG] ${dialogText}\n[PAGE] ${bodyText.slice(0, 4000)}` : bodyText.slice(0, 12000);
 
   return {
     ok: true,
@@ -91,7 +101,8 @@ function injectedSnapshot() {
     captcha_detected: captchaDetected,
     password_field_detected: hasPassword,
     iframe_srcs: iframeSrcs.slice(0, 20),
-    text_preview: bodyText.slice(0, 2000),
+    dialog_text: dialogText,
+    text_preview: previewText,
     elements,
   };
 }
@@ -134,8 +145,13 @@ function injectedDomAction(action, params, tau) {
     if (isForbiddenEl(active)) {
       return { ok: false, verdict: "ABSTAIN_HUMAN_REQUIRED", error: "Active element is a protected auth/CAPTCHA control." };
     }
-    active.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
-    active.dispatchEvent(new KeyboardEvent("keyup", { key, bubbles: true }));
+    const keyCodes = { Enter: 13, Escape: 27, " ": 32, ArrowUp: 38, ArrowDown: 40, Tab: 9 };
+    const domCodes = { Enter: "Enter", Escape: "Escape", " ": "Space", ArrowUp: "ArrowUp", ArrowDown: "ArrowDown", Tab: "Tab" };
+    const codeNum = keyCodes[key] || 0;
+    const kInit = { key, code: domCodes[key] || key, keyCode: codeNum, which: codeNum, bubbles: true, cancelable: true };
+    active.dispatchEvent(new KeyboardEvent("keydown", kInit));
+    active.dispatchEvent(new KeyboardEvent("keypress", kInit));
+    active.dispatchEvent(new KeyboardEvent("keyup", kInit));
     return { ok: true, url: location.href, key };
   }
 
@@ -221,7 +237,26 @@ function injectedDomAction(action, params, tau) {
 
   target.scrollIntoView({ block: "center", inline: "center" });
   if (action === "click") {
+    const rect = target.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    const hoverInit = { bubbles: true, cancelable: true, view: window, clientX: cx, clientY: cy };
+    const evInit = { bubbles: true, cancelable: true, view: window, button: 0, buttons: 1, which: 1, detail: 1, clientX: cx, clientY: cy };
+    if (typeof PointerEvent === "function") {
+      target.dispatchEvent(new PointerEvent("pointerover", { ...hoverInit, pointerType: "mouse", isPrimary: true }));
+      target.dispatchEvent(new PointerEvent("pointerenter", { ...hoverInit, bubbles: false, pointerType: "mouse", isPrimary: true }));
+    }
+    target.dispatchEvent(new MouseEvent("mouseover", hoverInit));
+    target.dispatchEvent(new MouseEvent("mouseenter", { ...hoverInit, bubbles: false }));
     target.focus();
+    if (typeof PointerEvent === "function") {
+      target.dispatchEvent(new PointerEvent("pointerdown", { ...evInit, pointerType: "mouse", isPrimary: true }));
+    }
+    target.dispatchEvent(new MouseEvent("mousedown", evInit));
+    if (typeof PointerEvent === "function") {
+      target.dispatchEvent(new PointerEvent("pointerup", { ...evInit, buttons: 0, pointerType: "mouse", isPrimary: true }));
+    }
+    target.dispatchEvent(new MouseEvent("mouseup", { ...evInit, buttons: 0 }));
     target.click();
     return {
       ok: true,
@@ -353,7 +388,15 @@ async function pollLoop() {
         const data = await resp.json();
         await setBadge(data.paused ? "paused" : "live");
         if (data.command && data.command.command_id) {
-          const result = await executeCommand(data.command, cfg);
+          const result = await Promise.race([
+            executeCommand(data.command, cfg),
+            new Promise((resolve) =>
+              setTimeout(
+                () => resolve({ ok: false, error: `Command ${data.command.action || "unknown"} timed out in Brave worker` }),
+                14000
+              )
+            ),
+          ]);
           await fetch(`${cfg.relay_url}/api/pilot/result`, {
             method: "POST",
             headers: {
