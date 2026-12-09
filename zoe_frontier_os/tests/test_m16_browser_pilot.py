@@ -375,6 +375,8 @@ function createEnv(pageSpec) {{
     RegExp,
     Event: function (type, opts) {{ this.type = type; this.opts = opts; }},
     KeyboardEvent: function (type, opts) {{ this.type = type; this.opts = opts; }},
+    MouseEvent: function (type, opts) {{ this.type = type; this.opts = opts; }},
+    PointerEvent: function (type, opts) {{ this.type = type; this.opts = opts; }},
     CSS: {{ escape: (s) => String(s).replace(/"/g, '\\\\"') }},
     location: {{ href: pageSpec.url || "https://example.com/app" }},
     document: doc,
