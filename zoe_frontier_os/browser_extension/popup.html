@@ -33,6 +33,7 @@
     }
     button {
       width: 100%;
+      min-height: 38px;
       padding: 8px 10px;
       border: none;
       border-radius: 6px;
@@ -43,6 +44,15 @@
     }
     button.resume {
       background: #0f7688;
+    }
+    button.xray-btn {
+      margin-top: 8px;
+      background: #142838;
+      border: 1px solid #38bdf8;
+      color: #e0f2fe;
+    }
+    button.xray-btn:hover {
+      background: #1c3a52;
     }
     .meta {
       margin-top: 10px;
@@ -56,6 +66,7 @@
   <h1>Zoe Native Browser Pilot</h1>
   <div id="statusBox" class="status">Checking loopback relay...</div>
   <button id="toggleBtn" type="button">Pause Zoe (Emergency Stop)</button>
+  <button id="openXrayBtn" class="xray-btn" type="button">Open Live Brain X-Ray (:8080/xray)</button>
   <div class="meta">
     Loopback only (127.0.0.1:8781)<br />
     Zero Playwright · Zero Cloud Tokens<br />

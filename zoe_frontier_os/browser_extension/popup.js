@@ -47,4 +47,16 @@ document.getElementById("toggleBtn").addEventListener("click", async (ev) => {
   await refresh();
 });
 
+const openXrayBtn = document.getElementById("openXrayBtn");
+if (openXrayBtn) {
+  openXrayBtn.addEventListener("click", () => {
+    const url = "http://127.0.0.1:8080/xray";
+    if (typeof chrome !== "undefined" && chrome.tabs && chrome.tabs.create) {
+      chrome.tabs.create({ url });
+    } else {
+      window.open(url, "_blank", "noopener");
+    }
+  });
+}
+
 refresh();
