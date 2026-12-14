@@ -1,8 +1,5 @@
 <p align="center">
-  <img src="https://img.shields.io/badge/python-3.10%2B%20pure%20stdlib-53A4C2?style=flat-square&labelColor=0E1012" alt="Python 3.10+ pure stdlib">
-  <img src="https://img.shields.io/badge/tests-278%20passed-E9E3D3?style=flat-square&labelColor=0E1012" alt="278 tests passed">
-  <img src="https://img.shields.io/badge/hardware%20CAD-13%20watertight%20STLs-53A4C2?style=flat-square&labelColor=0E1012" alt="13 watertight STL parts">
-  <img src="https://img.shields.io/badge/license-MIT-2E6E86?style=flat-square&labelColor=0E1012" alt="MIT License">
+  <img src="https://komarev.com/ghpvc/?username=Ablation-Tool&color=grey" alt="Profile views">
 </p>
 
 # Zoe Frontier OS (`v0.1.0`)
