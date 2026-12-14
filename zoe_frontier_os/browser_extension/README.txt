@@ -17,4 +17,6 @@ CONSTITUTIONAL & SAFETY GUARDRAILS
 - Hard Anti-CAPTCHA & Password/OTP Abstention: Zoe never clicks, solves, waits out,
   or bypasses CAPTCHAs or fills password/2FA fields; she abstains for human action.
 - Kloster A_tau(p) Disambiguation (tau = 0.08): abstains when >1 target element matches.
+- v1.2.0 Trusted Clicks: uses chrome.debugger Input.dispatchMouseEvent for role="menuitem"
+  or trusted=true actions and filters opacity:0 ghost elements from DOM snapshots.
 - One-click Emergency-Stop / Pause toggle in the Brave toolbar popup (Ruby=Live, Teal=Paused).

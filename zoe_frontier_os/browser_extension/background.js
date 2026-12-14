@@ -59,7 +59,7 @@ function injectedSnapshot() {
     const rect = el.getBoundingClientRect();
     if (rect.width < 2 || rect.height < 2) continue;
     const style = window.getComputedStyle(el);
-    if (style.visibility === "hidden" || style.display === "none") continue;
+    if (style.visibility === "hidden" || style.display === "none" || parseFloat(style.opacity || "1") < 0.05) continue;
     const tag = el.tagName.toLowerCase();
     const inputType = (el.getAttribute("type") || "").toLowerCase();
     const ac = (el.getAttribute("autocomplete") || "").toLowerCase();
@@ -238,8 +238,21 @@ function injectedDomAction(action, params, tau) {
   target.scrollIntoView({ block: "center", inline: "center" });
   if (action === "click") {
     const rect = target.getBoundingClientRect();
-    const cx = rect.left + rect.width / 2;
-    const cy = rect.top + rect.height / 2;
+    const cx = Math.round(rect.left + rect.width / 2);
+    const cy = Math.round(rect.top + rect.height / 2);
+    const roleStr = (target.getAttribute("role") || "").toLowerCase();
+    const wantTrusted = params.trusted === true || (params.trusted !== false && roleStr === "menuitem");
+    if (wantTrusted && rect.width >= 2 && rect.height >= 2) {
+      return {
+        ok: true,
+        verdict: "PROCEED",
+        needs_trusted_click: true,
+        x: cx,
+        y: cy,
+        url: location.href,
+        clicked_text: (target.innerText || target.getAttribute("aria-label") || "").trim().slice(0, 80),
+      };
+    }
     const hoverInit = { bubbles: true, cancelable: true, view: window, clientX: cx, clientY: cy };
     const evInit = { bubbles: true, cancelable: true, view: window, button: 0, buttons: 1, which: 1, detail: 1, clientX: cx, clientY: cy };
     if (typeof PointerEvent === "function") {
@@ -261,6 +274,8 @@ function injectedDomAction(action, params, tau) {
     return {
       ok: true,
       verdict: "PROCEED",
+      x: cx,
+      y: cy,
       url: location.href,
       clicked_text: (target.innerText || target.getAttribute("aria-label") || "").trim().slice(0, 80),
     };
@@ -289,6 +304,53 @@ function injectedDomAction(action, params, tau) {
   }
 
   return { ok: false, error: `Unsupported injected action: ${action}` };
+}
+
+async function trustedClickViaDebugger(tabId, x, y) {
+  const target = { tabId };
+  let attached = false;
+  try {
+    await chrome.debugger.attach(target, "1.3");
+    attached = true;
+  } catch (err) {
+    const msg = String(err && err.message ? err.message : err);
+    if (!msg.includes("Already attached")) {
+      throw err;
+    }
+  }
+  try {
+    await chrome.debugger.sendCommand(target, "Input.dispatchMouseEvent", {
+      type: "mouseMoved",
+      x,
+      y,
+      button: "none",
+      buttons: 0,
+    });
+    await new Promise((r) => setTimeout(r, 45));
+    await chrome.debugger.sendCommand(target, "Input.dispatchMouseEvent", {
+      type: "mousePressed",
+      x,
+      y,
+      button: "left",
+      buttons: 1,
+      clickCount: 1,
+    });
+    await new Promise((r) => setTimeout(r, 45));
+    await chrome.debugger.sendCommand(target, "Input.dispatchMouseEvent", {
+      type: "mouseReleased",
+      x,
+      y,
+      button: "left",
+      buttons: 0,
+      clickCount: 1,
+    });
+  } finally {
+    if (attached) {
+      try {
+        await chrome.debugger.detach(target);
+      } catch (_detachErr) {}
+    }
+  }
 }
 
 async function executeCommand(cmd, cfg) {
@@ -358,6 +420,16 @@ async function executeCommand(cmd, cfg) {
       func: injectedDomAction,
       args: [action, params, Number(cfg.kloster_tau || 0.08)],
     });
+    if (result && result.ok && result.needs_trusted_click && typeof result.x === "number" && typeof result.y === "number") {
+      try {
+        await trustedClickViaDebugger(tab.id, result.x, result.y);
+        result.trusted_click = true;
+      } catch (dbgErr) {
+        result.ok = false;
+        result.trusted_click = false;
+        result.error = `chrome.debugger trusted click failed: ${dbgErr && dbgErr.message ? dbgErr.message : dbgErr}`;
+      }
+    }
     return result || { ok: false, error: "DOM action returned empty" };
   } catch (err) {
     return { ok: false, error: String(err && err.message ? err.message : err) };

@@ -273,6 +273,7 @@ function makeElement(spec) {{
     tagName: String(spec.tag || "DIV").toUpperCase(),
     id: spec.id || "",
     className: spec.className || "",
+    _style: spec.style || null,
     innerText: spec.innerText || "",
     value: spec.value || "",
     src: spec.src || "",
@@ -285,6 +286,9 @@ function makeElement(spec) {{
     }},
     setAttribute(k, v) {{
       attrs[k] = String(v);
+    }},
+    removeAttribute(k) {{
+      delete attrs[k];
     }},
     getBoundingClientRect() {{
       return spec.rect || {{ width: 120, height: 28, left: 10, top: 20 }};
@@ -381,7 +385,7 @@ function createEnv(pageSpec) {{
     location: {{ href: pageSpec.url || "https://example.com/app" }},
     document: doc,
     window: win,
-    setTimeout: () => 0,
+    setTimeout: (fn, ms) => {{ if (typeof fn === "function" && Number(ms || 0) <= 100) fn(); return 0; }},
     fetch: () => new Promise(() => {{}}),
     chrome: Object.assign({{
       runtime: {{
@@ -432,33 +436,59 @@ function createEnv(pageSpec) {{
     return json.loads(proc.stdout.strip())
 
 
-def test_manifest_v11_permissions_and_scheme_boundaries() -> None:
+def test_manifest_v12_permissions_and_scheme_boundaries() -> None:
     manifest = json.loads((_extension_dir() / "manifest.json").read_text(encoding="utf-8"))
     assert manifest["manifest_version"] == 3
-    assert manifest["version"] == "1.1.0"
+    assert manifest["version"] == "1.2.0"
+    assert "debugger" in manifest["permissions"]
     host_perms = manifest["host_permissions"]
     assert "<all_urls>" in host_perms
     assert "http://127.0.0.1:8781/*" in host_perms
     assert "http://*/*" in host_perms
     assert "https://*/*" in host_perms
 
-    # Execution in background.js must still strictly reject non-http(s) URLs.
+    # Execution in background.js must still strictly reject non-http(s) URLs,
+    # filter opacity:0 hidden controls, and dispatch trusted CDP clicks on menuitems.
     res = _run_node_bg_harness("""
       const blocked = [];
       for (const badUrl of ["brave://extensions", "chrome://settings", "file:///etc/passwd", "javascript:alert(1)"]) {
         const { ctx } = createEnv({ url: badUrl, elements: [{ tag: "button", innerText: "Go" }] });
         blocked.push(await ctx.executeCommand({ action: "snapshot", params: {} }, { kloster_tau: 0.08 }));
       }
-      const { ctx: okCtx } = createEnv({ url: "https://example.com/dns", elements: [{ tag: "button", innerText: "Save" }] });
+      const cdpEvents = [];
+      const { ctx: okCtx } = createEnv({
+        url: "https://example.com/dns",
+        elements: [
+          { tag: "button", innerText: "Save" },
+          { tag: "button", innerText: "Hidden Ghost", style: { visibility: "visible", display: "block", opacity: "0" } },
+          { tag: "div", innerText: "Delete", attrs: { role: "menuitem", "data-zoe-ref": "z9" } },
+        ],
+        chromeOverrides: {
+          debugger: {
+            attach: async (target, ver) => { cdpEvents.push(["attach", target.tabId, ver]); },
+            sendCommand: async (target, method, params) => { cdpEvents.push([method, params.type, params.x, params.y]); },
+            detach: async (target) => { cdpEvents.push(["detach", target.tabId]); },
+          },
+        },
+      });
       const allowed = await okCtx.executeCommand({ action: "snapshot", params: {} }, { kloster_tau: 0.08 });
+      const trustedClick = await okCtx.executeCommand({ action: "click", params: { text: "Delete" } }, { kloster_tau: 0.08 });
       const shot = await okCtx.executeCommand({ action: "screenshot", params: {} }, { kloster_tau: 0.08 });
-      console.log(JSON.stringify({ blocked, allowed, shot }));
+      console.log(JSON.stringify({ blocked, allowed, trustedClick, cdpEvents, shot }));
     """)
     for item in res["blocked"]:
         assert item["ok"] is False
         assert item["verdict"] == "REJECT_BLOCKED_URL"
-    assert res["allowed"]["ok"] is True
-    assert res["allowed"]["elements"][0]["text"] == "Save"
+    assert [el["text"] for el in res["allowed"]["elements"]] == ["Save", "Delete"]
+    assert res["trustedClick"]["ok"] is True
+    assert res["trustedClick"]["trusted_click"] is True
+    assert [ev[0] for ev in res["cdpEvents"]] == [
+        "attach",
+        "Input.dispatchMouseEvent",
+        "Input.dispatchMouseEvent",
+        "Input.dispatchMouseEvent",
+        "detach",
+    ]
     assert res["shot"]["ok"] is True
     assert res["shot"]["png_base64"]
 
