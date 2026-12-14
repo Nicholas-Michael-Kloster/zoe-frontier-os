@@ -1,4 +1,4 @@
-"""GEM Graph (F14) — Dual Data/Display windows, 8 gallery chart types, .GRF/.GEM & PETSc residual plotting."""
+"""GEM Graph (F14) - Dual Data/Display windows, 8 gallery chart types, .GRF/.GEM & PETSc residual plotting."""
 
 from __future__ import annotations
 

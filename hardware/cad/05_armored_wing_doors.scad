@@ -1,5 +1,5 @@
 // ============================================================================
-// ZOE FOLDING WORKSTATION V2 — PART 2B: ARMORED LEFT & RIGHT WING DOORS
+// ZOE FOLDING WORKSTATION V2 - PART 2B: ARMORED LEFT & RIGHT WING DOORS
 // Parametric OpenSCAD Source (All dimensions in millimeters)
 // Author: Nicholas Michael Kloster · Creative Intelligence Frontier
 //

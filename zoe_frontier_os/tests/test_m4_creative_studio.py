@@ -1,4 +1,4 @@
-"""Unit & integration tests for Milestone M4 — Creative Studio & PC-Era Revivals (F17–F20)."""
+"""Unit & integration tests for Milestone M4 - Creative Studio & PC-Era Revivals (F17–F20)."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""GEM Application Environment Services (AES) — all 12 AES libraries,
+"""GEM Application Environment Services (AES) - all 12 AES libraries,
 OBJECT/TEDINFO/ICONBLK/BITBLK/PARMBLK structures, GEM 3.1 RC_*/OB_* helpers,
 and exact 4-strip rectangle list clipping (WF_FIRSTXYWH / WF_NEXTXYWH).
 

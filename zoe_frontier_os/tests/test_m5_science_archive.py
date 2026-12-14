@@ -1,4 +1,4 @@
-"""Unit & integration tests for Milestone M5 — PETSc Scientific Suite (F21) & Open-Archive Lineage (F22)."""
+"""Unit & integration tests for Milestone M5 - PETSc Scientific Suite (F21) & Open-Archive Lineage (F22)."""
 
 from __future__ import annotations
 

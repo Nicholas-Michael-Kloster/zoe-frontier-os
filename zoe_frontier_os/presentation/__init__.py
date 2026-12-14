@@ -1,4 +1,4 @@
-"""GEM Presentation Team Suite (Milestone M3 — Features F12–F16)."""
+"""GEM Presentation Team Suite (Milestone M3 - Features F12–F16)."""
 
 from __future__ import annotations
 

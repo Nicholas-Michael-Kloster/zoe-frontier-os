@@ -175,7 +175,7 @@ def _clamp_i16(v: int) -> int:
 # ---------------------------------------------------------------------------
 
 DEFAULT_ASSIGN_SYS = """\
-; Zoe Creative Intelligence Frontier OS — Default GDOS ASSIGN.SYS
+; Zoe Creative Intelligence Frontier OS - Default GDOS ASSIGN.SYS
 01p SCREEN.SYS
   ZOEMONO.FNT
   ZOESYS.FNT

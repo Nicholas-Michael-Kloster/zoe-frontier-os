@@ -1,5 +1,5 @@
 // ============================================================================
-// ZOE FOLDING WORKSTATION V2 — PART 3A: MODULAR REAR COMPUTE BLADE ENCLOSURE
+// ZOE FOLDING WORKSTATION V2 - PART 3A: MODULAR REAR COMPUTE BLADE ENCLOSURE
 // Parametric OpenSCAD Source (All dimensions in millimeters)
 // Author: Nicholas Michael Kloster · Creative Intelligence Frontier
 //

@@ -1,4 +1,4 @@
-"""Unit & adversarial tests for Milestone M1 — Metacognition Core, Theorem 15 & Invariants."""
+"""Unit & adversarial tests for Milestone M1 - Metacognition Core, Theorem 15 & Invariants."""
 
 from __future__ import annotations
 

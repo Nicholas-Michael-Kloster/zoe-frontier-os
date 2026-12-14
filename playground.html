@@ -4,28 +4,58 @@
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
 <link rel="icon" href="data:,"/>
-<title>Zoe Frontier OS — 7-Tab Creative Studio Playground &amp; Artline Shorthand</title>
+<title>Zoe Frontier OS - 7-Tab Creative Studio Playground &amp; Artline Shorthand</title>
 <style>
   :root {
-    --bg: #0b1120;
-    --panel: #152036;
-    --panel2: #0f172a;
-    --stage: #0a101d;
-    --border: #2b3d59;
-    --ink: #e2e8f0;
-    --muted: #94a3b8;
-    --cyan: #38bdf8;
-    --mint: #34d399;
-    --gold: #eab34b;
-    --pink: #f35670;
-    --violet: #c084fc;
+    --bg: #070709;
+    --chrome: #0E1012;
+    --panel: #141418;
+    --panel2: #1A1A20;
+    --stage: #0E1012;
+    --border: rgba(233, 227, 211, 0.10);
+    --border-strong: rgba(135, 188, 202, 0.28);
+    --ink: #F5F5F7;
+    --text-sec: #C4C4CE;
+    --muted: #A1A6AE;
+    --mineral: #2E6E86;
+    --mineral-mid: #4E9CB9;
+    --mineral-light: #87BCCA;
+    --bone: #E9E3D3;
+    --caustic-grad: linear-gradient(100deg, #2E6E86 0%, #87BCCA 52%, #E9E3D3 100%);
+    --active-bg: rgba(46, 110, 134, 0.20);
+    --active-border: rgba(135, 188, 202, 0.55);
+    --cyan: #87BCCA;
+    --mint: #87BCCA;
+    --gold: #E9E3D3;
+    --pink: #4E9CB9;
+    --violet: #4E9CB9;
     --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+  html[data-theme="bone"] {
+    --bg: #E9E3D3;
+    --chrome: #F3EFE4;
+    --panel: #F3EFE4;
+    --panel2: #FAF7F0;
+    --stage: #FAF7F0;
+    --border: rgba(14, 16, 18, 0.12);
+    --border-strong: rgba(46, 110, 134, 0.36);
+    --ink: #0E1012;
+    --text-sec: #2A2E33;
+    --muted: #4A4E54;
+    --caustic-grad: linear-gradient(100deg, #0E1012 0%, #2E6E86 65%, #4E9CB9 100%);
+    --active-bg: rgba(46, 110, 134, 0.14);
+    --active-border: #2E6E86;
+    --cyan: #2E6E86;
+    --mint: #2E6E86;
+    --gold: #0E1012;
+    --pink: #2E6E86;
+    --violet: #2E6E86;
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); font-family: var(--mono); min-height: 100vh; overflow-x: hidden; }
   header {
-    background: var(--panel);
-    border-bottom: 2px solid var(--gold);
+    background: var(--chrome);
+    border-bottom: 1px solid var(--border);
     padding: 12px 16px;
     display: flex;
     justify-content: space-between;
@@ -33,27 +63,33 @@
     flex-wrap: wrap;
     gap: 10px;
   }
-  .brand { font-weight: bold; font-size: 14px; letter-spacing: 0.04em; color: var(--gold); text-decoration: none; max-width: 100%; overflow-wrap: anywhere; }
+  html[data-embed="1"] header, html[data-embed="1"] footer { display: none; }
+  .brand { font-weight: bold; font-size: 14px; letter-spacing: 0.04em; color: var(--ink); text-decoration: none; max-width: 100%; overflow-wrap: anywhere; display: inline-flex; align-items: center; gap: 8px; }
+  .brand-squircle {
+    width: 28px; height: 28px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center;
+    background: var(--panel2); border: 1px solid var(--border-strong); color: var(--mineral-light); font-size: 12px; flex-shrink: 0;
+  }
+  html[data-theme="bone"] .brand-squircle { color: var(--mineral); }
   .nav-links { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-size: 12px; }
-  .nav-links a { color: var(--cyan); text-decoration: none; border: 1px solid var(--border); padding: 5px 10px; border-radius: 6px; }
-  .nav-links a:hover { border-color: var(--cyan); background: #172a45; }
+  .nav-links a { color: var(--cyan); text-decoration: none; border: 1px solid var(--border); padding: 5px 10px; border-radius: 999px; background: var(--panel2); }
+  .nav-links a:hover { border-color: var(--active-border); background: var(--active-bg); }
   .wrap { max-width: 1240px; margin: 0 auto; padding: 14px; }
   .intro {
     display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
-    margin-bottom: 12px; padding: 12px 14px; background: var(--panel2); border: 1px solid var(--border); border-radius: 10px;
+    margin-bottom: 12px; padding: 12px 14px; background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
   }
-  .intro h1 { margin: 0; font-size: 17px; color: var(--ink); }
+  .intro h1 { margin: 0; font-size: 16px; color: var(--ink); }
   .intro p { margin: 4px 0 0; font-size: 12px; color: var(--muted); }
   .badges { display: flex; gap: 6px; flex-wrap: wrap; }
-  .pill { font-size: 11px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border); background: #172238; color: var(--mint); max-width: 100%; overflow-wrap: anywhere; }
+  .pill { font-size: 11px; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--border); background: var(--panel2); color: var(--cyan); max-width: 100%; overflow-wrap: anywhere; }
   .tabs { display: flex; gap: 7px; flex-wrap: wrap; margin-bottom: 10px; }
   .tab-btn {
-    background: var(--panel); color: var(--ink); border: 1px solid var(--border);
-    border-radius: 8px; padding: 8px 12px; cursor: pointer; font-family: inherit; font-size: 12px; font-weight: bold;
-    max-width: 100%;
+    background: var(--panel); color: var(--text-sec); border: 1px solid var(--border);
+    border-radius: 999px; padding: 8px 13px; cursor: pointer; font-family: inherit; font-size: 12px; font-weight: bold;
+    max-width: 100%; min-height: 38px;
   }
-  .tab-btn:hover { border-color: var(--cyan); }
-  .tab-btn.active { background: #172a45; border-color: var(--gold); color: var(--gold); }
+  .tab-btn:hover { border-color: var(--border-strong); color: var(--ink); }
+  .tab-btn.active { background: var(--active-bg); border-color: var(--active-border); color: var(--ink); }
 
   /* Artline GEM Shorthand Bar */
   .shorthand-bar {
@@ -61,28 +97,28 @@
     padding: 10px 12px; margin-bottom: 14px; display: flex; flex-direction: column; gap: 8px;
   }
   .shorthand-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 11px; }
-  .shorthand-title { color: var(--gold); font-weight: bold; letter-spacing: 0.04em; text-transform: uppercase; }
+  .shorthand-title { color: var(--cyan); font-weight: bold; letter-spacing: 0.04em; text-transform: uppercase; }
   .shorthand-btns { display: flex; flex-wrap: wrap; gap: 6px; }
   .shorthand-btn {
     display: inline-flex; align-items: center; gap: 5px;
-    background: #132038; color: var(--ink); border: 1px solid var(--border);
-    border-radius: 6px; padding: 5px 8px; cursor: pointer; font-family: inherit; font-size: 11px; font-weight: bold;
+    background: var(--panel); color: var(--ink); border: 1px solid var(--border);
+    border-radius: 8px; padding: 5px 8px; cursor: pointer; font-family: inherit; font-size: 11px; font-weight: bold;
   }
-  .shorthand-btn:hover { border-color: var(--cyan); background: #1a2d4d; color: var(--cyan); }
+  .shorthand-btn:hover { border-color: var(--active-border); background: var(--active-bg); color: var(--ink); }
   .shorthand-btn svg { width: 15px; height: 15px; flex-shrink: 0; stroke: currentColor; fill: none; stroke-width: 1.8; }
   .shorthand-foot { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 11px; }
-  #shorthandReadout { color: var(--mint); overflow-wrap: anywhere; }
+  #shorthandReadout { color: var(--cyan); overflow-wrap: anywhere; }
   #shorthandStream {
-    background: var(--stage); color: var(--cyan); border: 1px solid var(--border);
-    border-radius: 4px; padding: 3px 7px; font-size: 11px; max-width: 100%; overflow-wrap: anywhere;
+    background: var(--stage); color: var(--ink); border: 1px solid var(--border);
+    border-radius: 6px; padding: 3px 7px; font-size: 11px; max-width: 100%; overflow-wrap: anywhere;
   }
 
-  .pane { display: none; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 14px; min-width: 0; max-width: 100%; }
+  .pane { display: none; background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 14px; min-width: 0; max-width: 100%; }
   .pane.active { display: block; }
   .grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 520px); gap: 14px; align-items: start; }
   .grid2-eq { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: start; }
-  .card { background: var(--panel2); border: 1px solid var(--border); border-radius: 8px; padding: 12px; min-width: 0; max-width: 100%; }
-  .card h2 { margin: 0 0 8px; font-size: 14px; color: var(--cyan); }
+  .card { background: var(--panel2); border: 1px solid var(--border); border-radius: 10px; padding: 12px; min-width: 0; max-width: 100%; }
+  .card h2 { margin: 0 0 8px; font-size: 14px; color: var(--ink); }
   .card p.hint { margin: 0 0 10px; font-size: 12px; color: var(--muted); line-height: 1.5; }
   .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; font-size: 12px; min-width: 0; }
   label { color: var(--muted); font-size: 12px; display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap; max-width: 100%; }
@@ -91,57 +127,69 @@
   }
   select, input[type=text] {
     background: var(--stage); color: var(--ink); border: 1px solid var(--border);
-    border-radius: 5px; padding: 5px 8px;
+    border-radius: 8px; padding: 6px 10px;
   }
+  select {
+    appearance: none; -webkit-appearance: none;
+    background-color: var(--panel2); color: var(--ink);
+    padding-right: 28px;
+    background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+    background-position: calc(100% - 14px) 50%, calc(100% - 9px) 50%;
+    background-size: 5px 5px, 5px 5px;
+    background-repeat: no-repeat;
+  }
+  select option, select optgroup { background-color: var(--panel2); color: var(--ink); }
   input[type=text] { width: 100%; }
   button.btn {
-    background: #1d3557; color: var(--ink); border: 1px solid #355070;
-    border-radius: 6px; padding: 6px 10px; cursor: pointer; font-weight: bold;
+    background: var(--panel); color: var(--ink); border: 1px solid var(--border-strong);
+    border-radius: 999px; padding: 6px 12px; cursor: pointer; font-weight: bold;
   }
-  button.btn:hover { border-color: var(--cyan); }
-  button.btn.primary { background: var(--cyan); color: #08101c; border-color: var(--cyan); }
-  button.btn.gold { background: var(--gold); color: #08101c; border-color: var(--gold); }
-  button.btn.mint { background: var(--mint); color: #08101c; border-color: var(--mint); }
-  button.btn.pink { background: var(--pink); color: #fff; border-color: var(--pink); }
-  button.btn.active-tool { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); color: var(--gold); }
+  button.btn:hover { border-color: var(--active-border); background: var(--active-bg); }
+  button.btn.primary { background: var(--caustic-grad); color: #070709; border-color: var(--active-border); }
+  html[data-theme="bone"] button.btn.primary { color: #FAF7F0; }
+  button.btn.gold { background: var(--active-bg); color: var(--ink); border-color: var(--active-border); }
+  button.btn.mint { background: var(--active-bg); color: var(--cyan); border-color: var(--active-border); }
+  button.btn.pink { background: var(--panel2); color: var(--text-sec); border-color: var(--border-strong); }
+  button.btn.active-tool { border-color: var(--active-border); box-shadow: 0 0 0 1px var(--active-border); color: var(--ink); background: var(--active-bg); }
   .canvas-box {
-    background: var(--stage); border: 1px solid var(--border); border-radius: 8px;
+    background: var(--stage); border: 1px solid var(--border); border-radius: 10px;
     padding: 8px; display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; max-width: 100%;
   }
-  canvas { display: block; max-width: 100%; height: auto; border-radius: 6px; background: #070c17; border: 1px solid #1e2d45; }
+  canvas { display: block; max-width: 100%; height: auto; border-radius: 6px; background: #070709; border: 1px solid var(--border); }
   .swatches { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 5px; margin-bottom: 10px; }
   .swatch {
     height: 24px; border-radius: 4px; border: 2px solid transparent; cursor: pointer; min-width: 0;
   }
-  .swatch.active { border-color: #ffffff; transform: scale(1.06); }
+  .swatch.active { border-color: var(--ink); transform: scale(1.06); }
   textarea.code {
     width: 100%; min-height: 190px; resize: vertical;
-    background: #070d19; color: #7dd3fc; border: 1px solid var(--border); border-radius: 6px;
+    background: var(--stage); color: var(--ink); border: 1px solid var(--border); border-radius: 8px;
     padding: 10px; font-family: inherit; font-size: 12px; line-height: 1.5;
   }
   pre.term {
     margin: 0; min-height: 140px; max-height: 240px; overflow: auto;
-    background: #040911; color: #34d399; border: 1px solid var(--border); border-radius: 6px;
+    background: #070709; color: #87BCCA; border: 1px solid var(--border); border-radius: 8px;
     padding: 10px; font-size: 12px; line-height: 1.45; white-space: pre-wrap; max-width: 100%;
   }
+  html[data-theme="bone"] pre.term { background: #FAF7F0; color: #0E1012; }
   .piano { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 8px; }
   .key-btn {
-    flex: 1; min-width: 40px; padding: 14px 4px 8px; background: #1e293b; color: var(--ink);
-    border: 1px solid #475569; border-radius: 5px; cursor: pointer; font-family: inherit; font-size: 11px;
+    flex: 1; min-width: 40px; padding: 14px 4px 8px; background: var(--panel); color: var(--ink);
+    border: 1px solid var(--border-strong); border-radius: 6px; cursor: pointer; font-family: inherit; font-size: 11px;
   }
-  .key-btn:active, .key-btn.lit { background: var(--gold); color: #08101c; border-color: var(--gold); }
+  .key-btn:active, .key-btn.lit { background: var(--active-bg); color: var(--ink); border-color: var(--active-border); }
   .status-line { font-size: 11px; color: var(--muted); width: 100%; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
   .reg-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-bottom: 10px; }
   .reg-btn {
-    display: flex; align-items: center; gap: 6px; padding: 5px 8px; border-radius: 6px;
+    display: flex; align-items: center; gap: 6px; padding: 5px 8px; border-radius: 8px;
     background: var(--stage); border: 1px solid var(--border); color: var(--ink);
     cursor: pointer; font-family: inherit; font-size: 11px; min-width: 0;
   }
-  .reg-btn.active { border-color: var(--gold); background: #172a45; }
-  .reg-chip { width: 14px; height: 14px; border-radius: 3px; border: 1px solid #64748b; flex-shrink: 0; }
+  .reg-btn.active { border-color: var(--active-border); background: var(--active-bg); }
+  .reg-chip { width: 14px; height: 14px; border-radius: 3px; border: 1px solid var(--border-strong); flex-shrink: 0; }
   .epistemic-banner {
-    background: #172238; border: 1px solid var(--mint); color: var(--mint);
-    border-radius: 6px; padding: 6px 10px; font-size: 11px; margin-bottom: 10px; overflow-wrap: anywhere;
+    background: var(--active-bg); border: 1px solid var(--border-strong); color: var(--cyan);
+    border-radius: 8px; padding: 6px 10px; font-size: 11px; margin-bottom: 10px; overflow-wrap: anywhere;
   }
   footer {
     margin-top: 18px; padding: 12px 14px; font-size: 11px; color: var(--muted);
@@ -153,13 +201,13 @@
 </style>
 </head>
 <body>
-<header>
-  <a class="brand" href="index.html">ZOE FRONTIER OS · LIVE CREATIVE STUDIO PLAYGROUND</a>
+<header class="nuclide-embed-hide">
+  <a class="brand" href="index.html"><span class="brand-squircle" aria-hidden="true">F</span><span>ZOE FRONTIER OS · LIVE CREATIVE STUDIO PLAYGROUND</span></a>
   <nav class="nav-links" aria-label="Playground Navigation">
     <a href="index.html">&larr; Flagship Hub</a>
     <a href="hardware/cad/viewer.html">3D CAD Viewer</a>
     <a href="hardware/cad/assembly_guide.html">V0 Assembly &amp; BOM</a>
-    <a href="https://github.com/Nicholas-Michael-Kloster/zoe-frontier-os">GitHub Repo</a>
+    <a href="hardware/cad/PRINT_GUIDE.txt">Print Guide</a>
   </nav>
 </header>
 
@@ -167,7 +215,7 @@
   <div class="intro">
     <div>
       <h1>Zero-Install Retro-Futuristic Creative Studio (7 Engines + Artline Shorthand)</h1>
-      <p>Play with all seven Frontier OS creative &amp; simulation engines + the Artline GEM Shorthand symbol bar directly in your browser — pure HTML5 Canvas &amp; WebAudio, zero CDNs, zero eval, zero cloud tokens.</p>
+      <p>Play with all seven Frontier OS creative &amp; simulation engines + the Artline GEM Shorthand symbol bar directly in your browser - pure HTML5 Canvas &amp; WebAudio, zero CDNs, zero eval, zero cloud tokens.</p>
     </div>
     <div class="badges">
       <span class="pill">0 External CDNs</span>
@@ -334,7 +382,7 @@
     <div class="grid2">
       <div class="card">
         <h2>3-Voice MOS 6581 SID Chiptune Synthesizer</h2>
-        <p class="hint">Honoring Bob Yannes (MOS 6581 SID, 1982), Rob Hubbard &amp; Martin Galway. Synthesized live via WebAudio API with resonant low-pass filter — plays ONLY when you click Play.</p>
+        <p class="hint">Honoring Bob Yannes (MOS 6581 SID, 1982), Rob Hubbard &amp; Martin Galway. Synthesized live via WebAudio API with resonant low-pass filter - plays ONLY when you click Play.</p>
         <div class="row">
           <label>Song:
             <select id="sidSong">
@@ -565,6 +613,36 @@ Kloster A_tau(p) Epistemic Verification</textarea></label>
 
 <script>
 'use strict';
+
+(function () {
+  function isLoopbackOrigin(origin) {
+    if (!origin || origin === 'null') return false;
+    try {
+      const u = new URL(origin);
+      if (u.protocol !== 'http:' && u.protocol !== 'https:') return false;
+      const h = (u.hostname || '').toLowerCase();
+      return h === '127.0.0.1' || h === 'localhost' || h === '[::1]' || h === '::1';
+    } catch (_e) {
+      return false;
+    }
+  }
+  const root = (typeof document !== 'undefined' && document.documentElement) ? document.documentElement : null;
+  if (root && typeof window !== 'undefined' && window.location && typeof URLSearchParams === 'function') {
+    const sp = new URLSearchParams(window.location.search || '');
+    if (sp.get('embed') === '1' && typeof root.setAttribute === 'function') root.setAttribute('data-embed', '1');
+    const qTheme = sp.get('theme');
+    if (qTheme === 'bone' && typeof root.setAttribute === 'function') root.setAttribute('data-theme', 'bone');
+    else if (qTheme === 'obsidian' && typeof root.removeAttribute === 'function') root.removeAttribute('data-theme');
+  }
+  if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+    window.addEventListener('message', function (ev) {
+      if (!ev || !isLoopbackOrigin(ev.origin)) return;
+      if (!ev.data || ev.data.type !== 'zoe-theme-sync' || !root) return;
+      if (ev.data.theme === 'bone' && typeof root.setAttribute === 'function') root.setAttribute('data-theme', 'bone');
+      else if (ev.data.theme === 'obsidian' && typeof root.removeAttribute === 'function') root.removeAttribute('data-theme');
+    });
+  }
+})();
 
 let activeTabId = 'kaleido';
 let flLoopTimer = null;
@@ -952,7 +1030,7 @@ runLogoProgram(LOGO_PRESETS.honeycomb);
 const RETRO_PRESETS = {
   basic_wave: {
     lang: 'basic',
-    code: `10 REM ZOE FRONTIER 1980s BASIC SINE WAVE\n20 CLS\n30 PRINT "ZOE FRONTIER BASIC 1984 — PLOTTING DUAL HARMONICS"\n40 FOR X = 0 TO 159\n50 LET Y1 = INT(50 + 34 * SIN(X / 12))\n60 LET Y2 = INT(50 + 22 * COS(X / 7))\n70 PLOT X, Y1, 1\n80 PLOT X, Y2, 2\n90 NEXT X\n100 PRINT "DONE: 320 PIXELS PLOTTED."`,
+    code: `10 REM ZOE FRONTIER 1980s BASIC SINE WAVE\n20 CLS\n30 PRINT "ZOE FRONTIER BASIC 1984 - PLOTTING DUAL HARMONICS"\n40 FOR X = 0 TO 159\n50 LET Y1 = INT(50 + 34 * SIN(X / 12))\n60 LET Y2 = INT(50 + 22 * COS(X / 7))\n70 PLOT X, Y1, 1\n80 PLOT X, Y2, 2\n90 NEXT X\n100 PRINT "DONE: 320 PIXELS PLOTTED."`,
   },
   basic_atau: {
     lang: 'basic',

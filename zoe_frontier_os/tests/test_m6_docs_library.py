@@ -1,4 +1,4 @@
-"""Unit & integration tests for Milestone M6 — Embedded Docs Library (F23) & Invariant Guard (F24)."""
+"""Unit & integration tests for Milestone M6 - Embedded Docs Library (F23) & Invariant Guard (F24)."""
 
 from __future__ import annotations
 

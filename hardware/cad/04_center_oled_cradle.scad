@@ -1,5 +1,5 @@
 // ============================================================================
-// ZOE FOLDING WORKSTATION V2 — PART 2A: STATIC CENTER OLED CHASSIS CRADLE
+// ZOE FOLDING WORKSTATION V2 - PART 2A: STATIC CENTER OLED CHASSIS CRADLE
 // Parametric OpenSCAD Source (All dimensions in millimeters)
 // Author: Nicholas Michael Kloster · Creative Intelligence Frontier
 //

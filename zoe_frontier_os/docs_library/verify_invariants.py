@@ -26,7 +26,7 @@ DELIVERABLE_ROOT = pathlib.Path(__file__).resolve().parents[1]
 WORKSPACE_ROOT = DELIVERABLE_ROOT.parent
 CLI_SCRIPT = WORKSPACE_ROOT / "zoe-frontier"
 
-PREEXISTING_WORKSPACE_MDS: frozenset[str] = frozenset()
+PREEXISTING_WORKSPACE_MDS: frozenset[str] = frozenset({"README.md"})
 
 RUN_START_EPOCH: float = datetime.datetime(
     2026, 11, 27, 14, 35, 0, tzinfo=datetime.timezone.utc

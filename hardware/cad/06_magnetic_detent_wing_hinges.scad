@@ -1,5 +1,5 @@
 // ============================================================================
-// ZOE FOLDING WORKSTATION V2 — PART 2C: 15° / 25° MAGNETIC DETENT WING HINGES
+// ZOE FOLDING WORKSTATION V2 - PART 2C: 15° / 25° MAGNETIC DETENT WING HINGES
 // Parametric OpenSCAD Source (All dimensions in millimeters)
 // Author: Nicholas Michael Kloster · Creative Intelligence Frontier
 //

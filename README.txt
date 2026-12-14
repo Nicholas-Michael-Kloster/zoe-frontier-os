@@ -20,7 +20,7 @@ learnable, teachable operating system and physical hardware prototype kit:
 
   2. 9-SISTER HEXAGONAL HONEYCOMB & /teamwork/teamwork
      - Flat-topped hexagonal grid centered on zoe (0,0) with outer ring gemma,
-       tosi, mono, tetra, eliza, sage, flora, lumen — plus unlimited dynamic
+       tosi, mono, tetra, eliza, sage, flora, lumen - plus unlimited dynamic
        extra petals, hex BFS routing, Roundtable capsules, and offline teamwork.
 
   3. ORIGINAL TYPEFACE (ZoeMono), FONT SWITCHER & INTERACTIVE FONT MAKER
@@ -59,7 +59,7 @@ learnable, teachable operating system and physical hardware prototype kit:
      - 26 embedded reference manuals & 53 interactive tutorial steps openable
        directly as GEM WordCharts, Publisher pages, or HyperCard stacks.
 
-  7. HARDWARE PROTOTYPE KIT (hardware/ — ZERO EXPERIENCE NEEDED TO PRINT)
+  7. HARDWARE PROTOTYPE KIT (hardware/ - ZERO EXPERIENCE NEEDED TO PRINT)
      - hardware/presentations/Zoe_Folding_Workstation_Prototype.pptx (12 slides)
      - hardware/presentations/Zoe_Workstation_V2_Biomimetic_PenClicker.pptx (10 slides)
      - hardware/cad/viewer.html (Interactive 3D STL & Fold/Telescope Kinematics Viewer!)
@@ -67,21 +67,21 @@ learnable, teachable operating system and physical hardware prototype kit:
      - hardware/cad/manifest.json (Verified watertight geometry & mating metadata)
      - hardware/cad/PRINT_GUIDE.txt (Scale architecture, BOM, FDM settings)
      - hardware/cad/stl/ (13 Watertight Binary .STL Parts · 0 open edges):
-       Part 1 — Core Mechanisms (1:1 functional scale):
+       Part 1 - Core Mechanisms (1:1 functional scale):
          01_twistlock_puck_male.stl          (73.1 x 73.1 x 17.0 mm · 3-lead bayonet)
          02_twistlock_receiver_female.stl    (82.0 x 82.0 x 14.5 mm · chassis dock)
          03_penclicker_barrel.stl            (42.0 x 24.0 x 56.0 mm · slotted barrel)
          04_penclicker_plunger_crown.stl     (19.8 x 19.8 x 26.45 mm · 45-deg cam)
          05_penclicker_indexing_rotor.stl    (19.7 x 19.7 x 35.6 mm · Parker rotor)
          06_telescoping_mast_and_base.stl    (140.0 x 143.8 x 72.0 mm · stand coupon)
-       Part 2 — Tri-Screen Clamshell Enclosure (1:2 benchtop envelope w/ 1:1
+       Part 2 - Tri-Screen Clamshell Enclosure (1:2 benchtop envelope w/ 1:1
        mating interfaces; hinges 1:1 functional scale):
          07_center_oled_chassis_cradle.stl   (168.0 x 126.0 x 31.1 mm · 328x252 1:1 ref)
          08_armored_wing_door_left.stl       (83.0 x 126.0 x 11.4 mm · 163x252 1:1 ref)
          09_armored_wing_door_right.stl      (83.0 x 126.0 x 11.4 mm · 163x252 1:1 ref)
          10_wing_hinge_15_25_detent_left.stl (85.57 x 64.0 x 38.0 mm · 7mm flex barrel)
          11_wing_hinge_15_25_detent_right.stl(85.57 x 64.0 x 38.0 mm · 0/15/25/180 detents)
-       Part 3 — Modular Rear Compute Blade & Weighted Folding Base:
+       Part 3 - Modular Rear Compute Blade & Weighted Folding Base:
          12_rear_compute_blade_enclosure.stl (116.0 x 94.0 x 36.0 mm · 1:1 Twist-Lock SBC)
          13_weighted_folding_base_shell.stl  (168.0 x 126.0 x 26.0 mm · 75Wh bays + M5 clevis)
      - hardware/cad/*.scad (8 Parametric OpenSCAD Sources):
@@ -91,7 +91,7 @@ learnable, teachable operating system and physical hardware prototype kit:
          07_rear_compute_blade.scad, 08_folding_battery_base.scad
      - How to get these physically made: send the 13 .stl files + PRINT_GUIDE.txt
        to any local library maker space, friend with a 3D printer, or online shop
-       (PCBWay / JLCPCB / Craftcloud) — every part is pre-sized in mm & watertight.
+       (PCBWay / JLCPCB / Craftcloud) - every part is pre-sized in mm & watertight.
 
 QUICKSTART (NO PIP DEPENDENCIES REQUIRED)
 --------------------------------------------------------------------------------
@@ -122,19 +122,19 @@ ATTRIBUTIONS & INSPIRATIONS
 --------------------------------------------------------------------------------
   All Zoe Frontier OS software is original pure-Python stdlib implementation
   honoring the pioneers whose ideas inspired these systems:
-  - Dan Silva & Electronic Arts — Deluxe Paint (1985, Commodore Amiga):
+  - Dan Silva & Electronic Arts - Deluxe Paint (1985, Commodore Amiga):
     real-time radial symmetry brush & color-register cycling.
-  - Seymour Papert, Wally Feurzeig & Cynthia Solomon — Logo (1967, BBN):
+  - Seymour Papert, Wally Feurzeig & Cynthia Solomon - Logo (1967, BBN):
     constructionist turtle geometry & teachable procedural microworlds.
-  - John G. Kemeny & Thomas E. Kurtz — Dartmouth BASIC (1964):
+  - John G. Kemeny & Thomas E. Kurtz - Dartmouth BASIC (1964):
     accessible interactive line-numbered programming.
-  - Charles H. Moore — Forth (1970):
+  - Charles H. Moore - Forth (1970):
     concatenative threaded stack machines (FIG-Forth / Forth-83).
-  - Bob Yannes — MOS Technology 6581 SID (1982, Commodore 64), plus pioneering
+  - Bob Yannes - MOS Technology 6581 SID (1982, Commodore 64), plus pioneering
     C64 tracker composers Rob Hubbard & Martin Galway.
-  - Digital Research — GEM (VDI, GDOS, AES, RCS, WordChart, Draw, Graph, Pub).
-  - subLOGIC — Flight Simulator II 6-DOF instrumentation.
-  - Argonne National Laboratory — PETSc composable algebraic/PDE solvers.
+  - Digital Research - GEM (VDI, GDOS, AES, RCS, WordChart, Draw, Graph, Pub).
+  - subLOGIC - Flight Simulator II 6-DOF instrumentation.
+  - Argonne National Laboratory - PETSc composable algebraic/PDE solvers.
 
 COMPANION PROJECTS
 --------------------------------------------------------------------------------

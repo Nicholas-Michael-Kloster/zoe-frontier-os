@@ -1,4 +1,4 @@
-"""Unit & integration tests for Milestone M4 — V0 Assembly/BOM Guide, 7-Tab Playground, Artline Shorthand & Parity."""
+"""Unit & integration tests for Milestone M4 - V0 Assembly/BOM Guide, 7-Tab Playground, Artline Shorthand & Parity."""
 
 from __future__ import annotations
 

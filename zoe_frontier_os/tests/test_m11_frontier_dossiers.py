@@ -1,4 +1,4 @@
-"""Unit & adversarial tests for Milestone M2 — Fieldglass R2 Frontier Tech & Creator Dossiers."""
+"""Unit & adversarial tests for Milestone M2 - Fieldglass R2 Frontier Tech & Creator Dossiers."""
 
 from __future__ import annotations
 

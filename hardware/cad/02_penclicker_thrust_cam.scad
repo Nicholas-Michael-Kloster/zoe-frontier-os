@@ -1,5 +1,5 @@
 // ============================================================================
-// ZOE FOLDING WORKSTATION V2 — ASSEMBLY B: SCALED PEN-CLICKER THRUST-CAM
+// ZOE FOLDING WORKSTATION V2 - ASSEMBLY B: SCALED PEN-CLICKER THRUST-CAM
 // Parametric OpenSCAD Source (Heavy-Duty 24 mm Workbench Scale · Print-Ready)
 // Author: Nicholas Michael Kloster · Creative Intelligence Frontier
 //

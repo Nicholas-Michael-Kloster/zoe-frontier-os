@@ -1,4 +1,4 @@
-"""GEM Draw Plus (+ Artline / GEM Paint Hybrid) — Feature F13."""
+"""GEM Draw Plus (+ Artline / GEM Paint Hybrid) - Feature F13."""
 
 from __future__ import annotations
 

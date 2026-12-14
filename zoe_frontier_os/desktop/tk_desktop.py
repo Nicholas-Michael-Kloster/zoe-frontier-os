@@ -64,7 +64,7 @@ class TkGemDesktop:
         self.host = TkHostAdapter(
             width=self.width,
             height=self.height,
-            title="Zoe Creative Intelligence Frontier OS — GEM Desktop",
+            title="Zoe Creative Intelligence Frontier OS - GEM Desktop",
             headless=headless,
         )
         self.window_handles: list[int] = []
@@ -124,7 +124,7 @@ class TkGemDesktop:
         self.ws.vsf_color(10)
         self.ws.vr_recfl(wx, wy, wx + ww, wy + 24)
         self.ws.vst_color(0)
-        self.ws.v_gtext(wx + 12, wy + 17, "/teamwork/teamwork — 9-Sister Honeycomb Mesh")
+        self.ws.v_gtext(wx + 12, wy + 17, "/teamwork/teamwork - 9-Sister Honeycomb Mesh")
 
         # Draw each registered seat/petal as a flat-topped hex node
         cx0 = wx + ww * 0.48

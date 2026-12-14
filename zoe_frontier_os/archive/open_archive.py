@@ -488,18 +488,18 @@ def _build_default_catalog_tree() -> tuple[dict[str, list[ArchiveEntry]], dict[s
                     )
                 ]
         dirs[bpath] = child_entries
-        docs[f"{bpath}/README"] = f"{branch} — {summary}\nOffline conceptual catalog (network_calls=0).\n"
+        docs[f"{bpath}/README"] = f"{branch} - {summary}\nOffline conceptual catalog (network_calls=0).\n"
         docs[f"{bpath}/HEADER.html"] = render_header_html(f"/pub/{branch}", summary, docs[f"{bpath}/README"])
 
     # Populate /pub/historical/dri/ with CP/M, GSX, GEM, Concurrent DOS, FlexOS, DR-DOS
     dri_items = [
-        ("cpm-2.2", "CP/M 2.2 (1979) — BDOS/BIOS layered microcomputer OS"),
-        ("gsx-80", "GSX-80/86 (1982) — Device-independent Graphics System Extension"),
-        ("gem-1.0", "GEM 1.0 (1985) — VDI + AES graphical desktop environment"),
-        ("gem-3.1", "GEM 3.1 (1989) — Beziers, Fontware & Presentation Team"),
-        ("concurrent-dos", "Concurrent DOS (1984) — Preemptive multi-user VCONSOLE"),
-        ("flexos-286", "FlexOS 286 (1986) — Real-time OS with DEFINE, RWED & pipes"),
-        ("dr-dos-6.0", "DR-DOS 6.0 (1991) — TaskMAX multitasking & memory management"),
+        ("cpm-2.2", "CP/M 2.2 (1979) - BDOS/BIOS layered microcomputer OS"),
+        ("gsx-80", "GSX-80/86 (1982) - Device-independent Graphics System Extension"),
+        ("gem-1.0", "GEM 1.0 (1985) - VDI + AES graphical desktop environment"),
+        ("gem-3.1", "GEM 3.1 (1989) - Beziers, Fontware & Presentation Team"),
+        ("concurrent-dos", "Concurrent DOS (1984) - Preemptive multi-user VCONSOLE"),
+        ("flexos-286", "FlexOS 286 (1986) - Real-time OS with DEFINE, RWED & pipes"),
+        ("dr-dos-6.0", "DR-DOS 6.0 (1991) - TaskMAX multitasking & memory management"),
     ]
     dirs["/pub/historical/dri"] = [
         ArchiveEntry(
@@ -571,7 +571,7 @@ def _build_default_catalog_tree() -> tuple[dict[str, list[ArchiveEntry]], dict[s
     ls_lr_text = generate_ls_lr({k: v for k, v in dirs.items() if k in ("/pub", "/pub/FreeBSD", "/pub/historical/dri")})
     readme_root = (
         "Zoe Open-Archive Conceptual Mirror (/pub/)\n"
-        "Inspired by https://ftpmirror.your.org/pub/ — strictly offline metadata (network_calls=0).\n"
+        "Inspired by https://ftpmirror.your.org/pub/ - strictly offline metadata (network_calls=0).\n"
     )
     docs["/pub/README"] = readme_root
     docs["/pub/HEADER.html"] = render_header_html("Index of /pub/", "Offline Conceptual Archive", readme_root)

@@ -1,4 +1,4 @@
-"""Comprehensive unit & integration tests for Milestone M2 — Creative Studio Expansion (F7–F11)."""
+"""Comprehensive unit & integration tests for Milestone M2 - Creative Studio Expansion (F7–F11)."""
 
 from __future__ import annotations
 

@@ -1,5 +1,5 @@
 // ============================================================================
-// ZOE FOLDING WORKSTATION V2 — ASSEMBLY C: 3-STAGE TELESCOPING MAST & BASE NEST
+// ZOE FOLDING WORKSTATION V2 - ASSEMBLY C: 3-STAGE TELESCOPING MAST & BASE NEST
 // Parametric OpenSCAD Source (V0 Benchtop Mechanical Proof Coupon)
 // Author: Nicholas Michael Kloster · Creative Intelligence Frontier
 //

@@ -47,7 +47,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="zoe-frontier",
         description=(
-            f"{OS_NAME} v{__version__} ({CONTRACT}) — "
+            f"{OS_NAME} v{__version__} ({CONTRACT}) - "
             "9-Sister Hexagonal /teamwork/teamwork & GEM Frontier Desktop"
         ),
         **_parser_kwargs(),

@@ -2,7 +2,7 @@
 """Generate Watertight Binary .STL Meshes, Verify Manifold Integrity, Render 3D CAD
 Blueprints, and Build an Interactive Browser 3D STL Viewer for the Zoe Workstation V2 Kit.
 
-Zero external CAD binaries required — pure numpy + struct analytical solid geometry!
+Zero external CAD binaries required - pure numpy + struct analytical solid geometry!
 Every part is built from strictly closed, outward-normal manifold primitives and verified
 for zero open boundary edges, zero non-manifold edges, zero degenerate triangles, and
 positive signed volume at both sub-solid and final binary-STL float32 precision.
@@ -690,7 +690,7 @@ def build_06_telescoping_stand_coupon() -> SolidMesh:
 
 
 # ==============================================================================
-# PART 2 BUILDERS (07..11) — FULL TRI-SCREEN CLAMSHELL ENCLOSURE
+# PART 2 BUILDERS (07..11) - FULL TRI-SCREEN CLAMSHELL ENCLOSURE
 # ==============================================================================
 def build_07_center_oled_cradle() -> SolidMesh:
     """1:2 Benchtop Center OLED Cradle (168.0 x 126.0 mm) with 1:1 Part 1 Mating Interfaces."""
@@ -1165,7 +1165,7 @@ def build_11_wing_hinge_right() -> SolidMesh:
 
 
 # ==============================================================================
-# PART 3 BUILDERS (12..13) — REAR COMPUTE BLADE & WEIGHTED FOLDING BASE SHELL
+# PART 3 BUILDERS (12..13) - REAR COMPUTE BLADE & WEIGHTED FOLDING BASE SHELL
 # ==============================================================================
 def build_12_rear_compute_blade() -> SolidMesh:
     """1:1 Modular Rear Compute Blade Enclosure (116.0 x 94.0 x 36.0 mm) w/ Integrated Twist-Lock."""
@@ -1535,7 +1535,7 @@ def write_interactive_viewer(manifest: list[dict], viewer_meshes: dict[str, dict
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
 <link rel="icon" href="data:,"/>
-<title>Zoe Workstation V2 — Interactive 3D CAD &amp; Kinematics Viewer</title>
+<title>Zoe Workstation V2 - Interactive 3D CAD &amp; Kinematics Viewer</title>
 <style>
   * {{ box-sizing:border-box; }}
   body {{ margin:0; min-height:100vh; display:flex; flex-direction:column; background:#0b1120; color:#e2e8f0; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }}
@@ -2020,7 +2020,7 @@ resize();
 
 
 # ==============================================================================
-# MAIN PIPELINE — GENERATE ALL 13 STLs, MANIFEST, PREVIEW, GUIDE & VIEWER
+# MAIN PIPELINE - GENERATE ALL 13 STLs, MANIFEST, PREVIEW, GUIDE & VIEWER
 # ==============================================================================
 def main() -> None:
     specs = [
@@ -2265,7 +2265,7 @@ def main() -> None:
 
     guide = [
         "================================================================================",
-        "  ZOE WORKSTATION V2 — COMPLETE 3D-PRINTABLE HARDWARE KIT (PARTS 1 + 2 + 3)",
+        "  ZOE WORKSTATION V2 - COMPLETE 3D-PRINTABLE HARDWARE KIT (PARTS 1 + 2 + 3)",
         "  13 Watertight Binary .STL Parts · 8 Parametric .SCAD Files · Kinematics 3D Viewer",
         "================================================================================",
         "",
@@ -2359,7 +2359,7 @@ def main() -> None:
         "    - 10x M3 x 8 mm flat-head screws (4x Part 12 blade cover + 6x Part 13 base cover)",
         "    - 4x Silicone anti-slip feet (12 mm dia) + optional steel/brass CoG ballast bars for V0",
         "",
-        "VERIFIED PART MANIFEST — PARTS 1 (01-06), 2 (07-11) & 3 (12-13) · 0 OPEN / 0 DEG",
+        "VERIFIED PART MANIFEST - PARTS 1 (01-06), 2 (07-11) & 3 (12-13) · 0 OPEN / 0 DEG",
         "--------------------------------------------------------------------------------",
     ]
     guide.append("  [Part 1 · Core Mechanisms]")

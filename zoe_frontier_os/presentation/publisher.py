@@ -1,4 +1,4 @@
-"""GEM Desktop Publisher Release 2 (F15) — Multi-column frames, pouring, .STY/.PUB/.GMP."""
+"""GEM Desktop Publisher Release 2 (F15) - Multi-column frames, pouring, .STY/.PUB/.GMP."""
 
 from __future__ import annotations
 

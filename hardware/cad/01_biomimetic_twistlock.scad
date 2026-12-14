@@ -1,5 +1,5 @@
 // ============================================================================
-// ZOE FOLDING WORKSTATION V2 — ASSEMBLY A: BIOMIMETIC HERMIT-SHELL TWIST-LOCK
+// ZOE FOLDING WORKSTATION V2 - ASSEMBLY A: BIOMIMETIC HERMIT-SHELL TWIST-LOCK
 // Parametric OpenSCAD Source (All dimensions in millimeters)
 // Author: Nicholas Michael Kloster · Creative Intelligence Frontier
 //

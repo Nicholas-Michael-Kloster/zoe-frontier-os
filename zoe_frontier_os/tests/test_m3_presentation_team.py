@@ -1,4 +1,4 @@
-"""Unit & integration tests for Milestone M3 — GEM Presentation Team Suite (F12–F16)."""
+"""Unit & integration tests for Milestone M3 - GEM Presentation Team Suite (F12–F16)."""
 
 from __future__ import annotations
 

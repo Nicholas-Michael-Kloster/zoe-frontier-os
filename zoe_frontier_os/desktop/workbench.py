@@ -566,7 +566,7 @@ class WorkbenchSession:
         raw_bullets = str(
             params.get(
                 "bullets",
-                "Zero Markdown Files — Native Presentation Team Docs\n"
+                "Zero Markdown Files - Native Presentation Team Docs\n"
                 "9-Sister Hexagonal Mesh + /teamwork/teamwork\n"
                 "ZoeMono Custom Typeface & Interactive Font Maker\n"
                 "MOS 6581 SID Synth · C64 Artline · 6-DOF Flight Sim\n"
@@ -1819,84 +1819,116 @@ def build_workbench_desktop_html(registry: SeatRegistry, shell: DesktopShell) ->
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
 <link rel="icon" href="data:,"/>
-<title>{html.escape(OS_NAME)} — GEM Desktop</title>
+<title>{html.escape(OS_NAME)} - GEM Desktop</title>
 <style>
   :root {{
-    --bg:#0b1120; --panel:#152036; --panel2:#0f172a; --border:#2b3d59;
-    --pink:#f35670; --violet:#7c3aed; --cyan:#38bdf8; --gold:#f2c45c; --mint:#34d399;
-    --text:#e2e8f0; --muted:#94a3b8;
+    --bg:#070709; --chrome:#0E1012; --panel:#141418; --panel2:#1A1A20; --stage:#0E1012;
+    --border:rgba(233,227,211,0.10); --border-strong:rgba(135,188,202,0.28);
+    --mineral:#2E6E86; --mineral-mid:#4E9CB9; --mineral-light:#87BCCA; --bone:#E9E3D3;
+    --caustic-grad:linear-gradient(100deg, #2E6E86 0%, #87BCCA 52%, #E9E3D3 100%);
+    --active-bg:rgba(46,110,134,0.20); --active-border:rgba(135,188,202,0.55);
+    --pink:#4E9CB9; --violet:#4E9CB9; --cyan:#87BCCA; --gold:#E9E3D3; --mint:#87BCCA;
+    --text:#F5F5F7; --text-sec:#C4C4CE; --muted:#A1A6AE;
+  }}
+  html[data-theme="bone"] {{
+    --bg:#E9E3D3; --chrome:#F3EFE4; --panel:#F3EFE4; --panel2:#FAF7F0; --stage:#FAF7F0;
+    --border:rgba(14,16,18,0.12); --border-strong:rgba(46,110,134,0.36);
+    --caustic-grad:linear-gradient(100deg, #0E1012 0%, #2E6E86 65%, #4E9CB9 100%);
+    --active-bg:rgba(46,110,134,0.14); --active-border:#2E6E86;
+    --pink:#2E6E86; --violet:#2E6E86; --cyan:#2E6E86; --gold:#0E1012; --mint:#2E6E86;
+    --text:#0E1012; --text-sec:#2A2E33; --muted:#4A4E54;
   }}
   * {{ box-sizing:border-box; }}
   body {{ margin:0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; background:var(--bg); color:var(--text); }}
-  header {{ background:#162238; border-bottom:2px solid var(--pink); padding:10px 18px; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; }}
-  .tabs {{ display:flex; flex-wrap:wrap; gap:6px; padding:10px 16px; background:#0f1829; border-bottom:1px solid var(--border); position:sticky; top:0; z-index:20; }}
-  .tab-btn {{ background:#1e293b; color:var(--text); border:1px solid var(--border); padding:7px 12px; border-radius:6px; cursor:pointer; font-family:inherit; font-size:12px; }}
-  .tab-btn.active {{ background:var(--pink); border-color:var(--pink); color:#fff; font-weight:bold; }}
+  header {{ background:var(--chrome); border-bottom:1px solid var(--border); padding:10px 18px; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; }}
+  html[data-embed="1"] header, html[data-embed="1"] footer {{ display:none; }}
+  .brand-wrap {{ display:flex; align-items:center; gap:9px; min-width:0; }}
+  .brand-squircle {{ width:28px; height:28px; border-radius:8px; display:inline-flex; align-items:center; justify-content:center; background:var(--panel2); border:1px solid var(--border-strong); color:var(--cyan); font-weight:bold; font-size:12px; flex-shrink:0; }}
+  .tabs {{ display:flex; flex-wrap:wrap; gap:6px; padding:10px 16px; background:var(--chrome); border-bottom:1px solid var(--border); position:sticky; top:0; z-index:20; }}
+  .tab-btn {{ background:var(--panel); color:var(--text-sec); border:1px solid var(--border); padding:7px 12px; border-radius:999px; cursor:pointer; font-family:inherit; font-size:12px; }}
+  .tab-btn:hover {{ border-color:var(--border-strong); color:var(--text); }}
+  .tab-btn.active {{ background:var(--active-bg); border-color:var(--active-border); color:var(--text); font-weight:bold; }}
   .tab-pane {{ display:none; padding:14px 16px 28px; }}
   .tab-pane.active {{ display:block; }}
   .grid {{ display:grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap:14px; }}
   @media (max-width: 960px) {{ .grid {{ grid-template-columns: minmax(0, 1fr); }} }}
-  .panel {{ background:var(--panel); border:1px solid var(--border); border-radius:8px; padding:14px; min-width:0; max-width:100%; overflow-x:auto; }}
-  .panel h2, .panel h3 {{ margin:0 0 10px; font-size:15px; color:#f8fafc; }}
+  .panel {{ background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:14px; min-width:0; max-width:100%; overflow-x:auto; }}
+  .panel h2, .panel h3 {{ margin:0 0 10px; font-size:15px; color:var(--text); }}
   .seats {{ display:grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap:8px; }}
   @media (max-width: 520px) {{ .seats {{ grid-template-columns: repeat(2, minmax(0, 1fr)); }} }}
-  .seat-card {{ border:1px solid #64748b; border-radius:5px; padding:8px; background:var(--panel2); font-size:12px; min-width:0; overflow-wrap:anywhere; }}
+  .seat-card {{ border:1px solid var(--border-strong); border-radius:8px; padding:8px; background:var(--panel2); font-size:12px; min-width:0; overflow-wrap:anywhere; }}
   .role {{ color:var(--muted); font-size:11px; margin-top:4px; }}
-  button {{ background:var(--pink); color:#fff; border:none; padding:7px 12px; border-radius:5px; cursor:pointer; font-family:inherit; font-size:12px; max-width:100%; }}
-  button.alt {{ background:#334155; }}
-  button.violet {{ background:var(--violet); }}
-  button.cyan {{ background:#0284c7; }}
-  button.mint {{ background:#059669; }}
+  button {{ background:var(--active-bg); color:var(--text); border:1px solid var(--active-border); padding:7px 12px; border-radius:999px; cursor:pointer; font-family:inherit; font-size:12px; max-width:100%; }}
+  button:hover {{ border-color:var(--cyan); }}
+  button.alt {{ background:var(--panel2); color:var(--text-sec); border-color:var(--border); }}
+  button.violet {{ background:var(--active-bg); color:var(--text); border-color:var(--border-strong); }}
+  button.cyan {{ background:var(--active-bg); color:var(--cyan); border-color:var(--border-strong); }}
+  button.mint {{ background:var(--caustic-grad); color:#070709; border-color:var(--active-border); font-weight:bold; }}
+  html[data-theme="bone"] button.mint {{ color:#FAF7F0; }}
   input, textarea, select, pre {{ max-width:100%; min-width:0; box-sizing:border-box; }}
-  input, textarea, select {{ width:100%; background:var(--panel2); color:#f8fafc; border:1px solid #475569; border-radius:4px; padding:6px 8px; font-family:inherit; font-size:12px; }}
+  input, textarea, select {{ width:100%; background:var(--panel2); color:var(--text); border:1px solid var(--border-strong); border-radius:8px; padding:6px 9px; font-family:inherit; font-size:12px; }}
+  select {{
+    appearance: none; -webkit-appearance: none; padding-right:28px;
+    background-image:linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+    background-position:calc(100% - 14px) 50%, calc(100% - 9px) 50%;
+    background-size:5px 5px, 5px 5px; background-repeat:no-repeat;
+  }}
+  select option, select optgroup {{ background:var(--panel2); color:var(--text); }}
   label {{ display:block; font-size:11px; color:var(--muted); margin:8px 0 3px; }}
   .row {{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:8px; min-width:0; }}
   .row2 {{ display:grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap:8px; min-width:0; }}
   .row3 {{ display:grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr); gap:8px; min-width:0; }}
-  pre {{ background:#020617; padding:10px; border-radius:5px; overflow:auto; max-height:240px; font-size:11px; border:1px solid #1e293b; }}
-  .vdi-frame {{ width:100%; border-radius:6px; border:1px solid #475569; background:#fff; display:block; }}
-  .svg-frame {{ width:100%; border-radius:6px; border:1px solid #475569; background:#fff; padding:6px; overflow:auto; }}
-  .pill {{ display:inline-block; background:#0f172a; border:1px solid var(--border); border-radius:999px; padding:3px 9px; font-size:11px; color:var(--cyan); margin:2px 4px 2px 0; max-width:100%; overflow-wrap:anywhere; }}
-  .px-grid {{ display:inline-grid; gap:1px; background:#334155; padding:2px; border-radius:4px; user-select:none; }}
+  pre {{ background:var(--stage); color:var(--text); padding:10px; border-radius:8px; overflow:auto; max-height:240px; font-size:11px; border:1px solid var(--border); }}
+  .vdi-frame {{ width:100%; border-radius:8px; border:1px solid var(--border-strong); background:#fff; display:block; }}
+  .svg-frame {{ width:100%; border-radius:8px; border:1px solid var(--border-strong); background:#fff; padding:6px; overflow:auto; }}
+  .pill {{ display:inline-block; background:var(--panel2); border:1px solid var(--border); border-radius:999px; padding:3px 9px; font-size:11px; color:var(--cyan); margin:2px 4px 2px 0; max-width:100%; overflow-wrap:anywhere; }}
+  .px-grid {{ display:inline-grid; gap:1px; background:var(--border-strong); padding:2px; border-radius:4px; user-select:none; }}
   .px-cell {{ width:15px; height:15px; cursor:pointer; }}
   .glyph-cell {{ width:18px; height:18px; cursor:pointer; }}
   .card-list {{ display:grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap:8px; }}
-  .mini-card {{ background:var(--panel2); border:1px solid var(--border); border-radius:6px; padding:9px; cursor:pointer; }}
-  .mini-card:hover {{ border-color:var(--gold); }}
-  .badge {{ font-size:10px; color:var(--gold); text-transform:uppercase; }}
-  .swatch-btn {{ width:22px; height:22px; padding:0; border:2px solid #334155; border-radius:4px; cursor:pointer; }}
-  .swatch-btn.active {{ border-color:#fff; box-shadow:0 0 0 2px var(--pink); }}
+  .mini-card {{ background:var(--panel2); border:1px solid var(--border); border-radius:8px; padding:9px; cursor:pointer; }}
+  .mini-card:hover {{ border-color:var(--active-border); }}
+  .badge {{ font-size:10px; color:var(--cyan); text-transform:uppercase; }}
+  .swatch-btn {{ width:22px; height:22px; padding:0; border:2px solid var(--border-strong); border-radius:4px; cursor:pointer; }}
+  .swatch-btn.active {{ border-color:var(--text); box-shadow:0 0 0 2px var(--active-border); }}
   .seq-table {{ width:100%; border-collapse:collapse; font-size:11px; }}
-  .seq-table th, .seq-table td {{ border:1px solid #23324d; padding:4px; text-align:center; vertical-align:middle; }}
-  .seq-step {{ min-width:34px; padding:4px 3px; background:#0f172a; color:var(--muted); border:1px solid #334155; border-radius:3px; cursor:pointer; font-size:10px; }}
-  .seq-step.on {{ background:#1d4ed8; color:#fff; border-color:var(--cyan); font-weight:bold; }}
+  .seq-table th, .seq-table td {{ border:1px solid var(--border); padding:4px; text-align:center; vertical-align:middle; }}
+  .seq-step {{ min-width:34px; padding:4px 3px; background:var(--panel2); color:var(--muted); border:1px solid var(--border); border-radius:4px; cursor:pointer; font-size:10px; }}
+  .seq-step.on {{ background:var(--active-bg); color:var(--text); border-color:var(--active-border); font-weight:bold; }}
   .ack-grid {{ display:grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap:10px; margin-top:8px; }}
-  .ack-card {{ background:var(--panel2); border:1px solid var(--border); border-radius:6px; padding:10px; font-size:11px; line-height:1.45; }}
-  .shorthand-bar {{ background:var(--panel2); border:1px solid var(--border); border-radius:6px; padding:8px; margin-top:8px; }}
+  .ack-card {{ background:var(--panel2); border:1px solid var(--border); border-radius:8px; padding:10px; font-size:11px; line-height:1.45; }}
+  .shorthand-bar {{ background:var(--panel2); border:1px solid var(--border); border-radius:8px; padding:8px; margin-top:8px; }}
   .shorthand-btn {{ display:inline-flex; align-items:center; gap:4px; padding:4px 8px; font-size:11px; }}
+  details.nuclide-drawer > summary {{ cursor:pointer; font-size:12px; font-weight:bold; color:var(--cyan); list-style:none; }}
+  details.nuclide-drawer > summary::-webkit-details-marker {{ display:none; }}
+  details.nuclide-drawer > summary::before {{ content:"+ "; }}
+  details.nuclide-drawer[open] > summary::before {{ content:"- "; }}
 </style>
 </head>
 <body>
-<header>
-  <div><strong>{html.escape(OS_NAME)}</strong> <span style="color:var(--muted)">v{html.escape(__version__)} ({html.escape(CONTRACT)})</span></div>
+<header class="nuclide-embed-hide">
+  <div class="brand-wrap">
+    <span class="brand-squircle" aria-hidden="true">F</span>
+    <div><strong>{html.escape(OS_NAME)}</strong> <span style="color:var(--muted)">v{html.escape(__version__)} ({html.escape(CONTRACT)})</span></div>
+  </div>
   <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-    <span id="hdrFont">Active Font: {html.escape(str(summary['active_font']))} | Drives: {html.escape(','.join(summary['drives']))}</span>
+    <span id="hdrFont" class="pill">Active Font: {html.escape(str(summary['active_font']))} | Drives: {html.escape(','.join(summary['drives']))}</span>
     <button type="button" class="mint" id="btnHostAccessToggle" onclick="toggleHostAccess()">Host Computer Access</button>
     <button type="button" class="violet" onclick="toggleWelcome()">Zoe / Zooey Greeting</button>
   </div>
 </header>
 
-<section id="welcomePanel" class="panel" style="display:none;margin:12px 16px 0;border-color:#7c3aed;">
+<section id="welcomePanel" class="panel" style="display:none;margin:12px 16px 0;border-color:var(--border-strong);">
   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-    <strong>Optional Studio Greeting — "Hi! I'm Zoe! Let's create something magical!" (Zoe / Zooey — always your choice)</strong>
+    <strong>Optional Studio Greeting - "Hi! I'm Zoe! Let's create something magical!" (Zoe / Zooey - always your choice)</strong>
     <button type="button" class="alt" onclick="toggleWelcome()">Hide</button>
   </div>
-  <video id="welcomeVideo" controls playsinline preload="none" poster="/media/zoe_welcome_poster.jpg" style="width:100%;max-width:720px;border-radius:6px;border:1px solid #475569;display:block;">
+  <video id="welcomeVideo" controls playsinline preload="none" poster="/media/zoe_welcome_poster.jpg" style="width:100%;max-width:720px;border-radius:6px;border:1px solid var(--border-strong);display:block;">
     <source src="/media/zoe_welcome.mp4" type="video/mp4"/>
   </video>
 </section>
 
-<section id="hostAccessPanel" class="panel" style="display:none;margin:12px 16px 0;border-color:#34d399;">
+<section id="hostAccessPanel" class="panel" style="display:none;margin:12px 16px 0;border-color:var(--border-strong);">
   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
     <div>
       <strong>Frontier Zoe - Full Host Computer Access (Loopback 127.0.0.1)</strong>
@@ -2084,21 +2116,23 @@ def build_workbench_desktop_html(registry: SeatRegistry, shell: DesktopShell) ->
   </div>
 
   <section class="panel" id="workstationDiagnosticsPanel" style="margin-top:14px;">
-    <h2>Workstation Telemetry, ZOEZ2 &amp; Crypto Silicon (Read-Only)</h2>
-    <div class="row">
-      <button type="button" class="cyan" onclick="loadWorkstationProfile()">Inspect Workstation Profile</button>
-      <label style="display:inline-flex;align-items:center;gap:6px;margin:0;">Bench MiB:
-        <input id="cryptoBenchMb" type="number" min="1" max="64" value="4" style="width:74px;"/>
-      </label>
-      <button type="button" class="mint" onclick="runCryptoBench()">Run SHA-256 / 384 / 512 Bench</button>
-      <button type="button" class="violet" onclick="loadPhaseBRecommendations()">Phase B Recommendations</button>
-    </div>
-    <div id="wsDiagPills" class="row" style="margin-top:8px;">
-      <span class="pill">Contract: zoe-workstation-bench/v1</span>
-      <span class="pill">ZOEZ2 Frame Limit: 64 MiB</span>
-      <span class="pill">advisory_only=true · executed=false</span>
-    </div>
-    <pre id="wsDiagOut" style="margin-top:8px;">Ready. Click Inspect Workstation Profile or Run SHA-256 / 384 / 512 Bench.</pre>
+    <details class="nuclide-drawer">
+      <summary>Workstation Telemetry, ZOEZ2 &amp; Crypto Silicon (Read-Only)</summary>
+      <div class="row" style="margin-top:10px;">
+        <button type="button" class="cyan" onclick="loadWorkstationProfile()">Inspect Workstation Profile</button>
+        <label style="display:inline-flex;align-items:center;gap:6px;margin:0;">Bench MiB:
+          <input id="cryptoBenchMb" type="number" min="1" max="64" value="4" style="width:74px;"/>
+        </label>
+        <button type="button" class="mint" onclick="runCryptoBench()">Run SHA-256 / 384 / 512 Bench</button>
+        <button type="button" class="violet" onclick="loadPhaseBRecommendations()">Phase B Recommendations</button>
+      </div>
+      <div id="wsDiagPills" class="row" style="margin-top:8px;">
+        <span class="pill">Contract: zoe-workstation-bench/v1</span>
+        <span class="pill">ZOEZ2 Frame Limit: 64 MiB</span>
+        <span class="pill">advisory_only=true · executed=false</span>
+      </div>
+      <pre id="wsDiagOut" style="margin-top:8px;">Ready. Click Inspect Workstation Profile or Run SHA-256 / 384 / 512 Bench.</pre>
+    </details>
   </section>
 </div>
 
@@ -2125,7 +2159,7 @@ def build_workbench_desktop_html(registry: SeatRegistry, shell: DesktopShell) ->
       <label>Slide Title</label>
       <input id="wcTitle" value="Zoe's Creative Intelligence Frontier"/>
       <label>Bullets (one per line)</label>
-      <textarea id="wcBullets" rows="4">Zero Markdown Files — Native Presentation Team Docs
+      <textarea id="wcBullets" rows="4">Zero Markdown Files - Native Presentation Team Docs
 9-Sister Hexagonal Mesh + /teamwork/teamwork
 ZoeMono Typeface &amp; Interactive Font Maker
 MOS 6581 SID Synth, C64 Artline &amp; 6-DOF Flight Sim</textarea>
@@ -2606,17 +2640,49 @@ STAR 90</textarea>
 </div>
 
 <footer id="studioAcknowledgements" class="panel" style="margin:0 16px 24px;">
-  <h3>Creative Studio Acknowledgements &amp; Inspiration</h3>
-  <div id="ackCards" class="ack-grid">
-    <div class="ack-card"><div class="badge">1985 · Deluxe Paint</div><strong>Dan Silva &amp; Electronic Arts</strong><div class="role">Inspired by Deluxe Paint (Commodore Amiga) radial symmetry brushes and color-register cycling.</div></div>
-    <div class="ack-card"><div class="badge">1967 · Logo</div><strong>Seymour Papert, Wally Feurzeig &amp; Cynthia Solomon</strong><div class="role">Inspired by Logo (BBN, 1967) and constructionist turtle geometry.</div></div>
-    <div class="ack-card"><div class="badge">1964 · BASIC</div><strong>John G. Kemeny &amp; Thomas E. Kurtz</strong><div class="role">Inspired by Dartmouth BASIC (1964) and 1980s microcomputer BASIC interpreters.</div></div>
-    <div class="ack-card"><div class="badge">1970 · Forth</div><strong>Charles H. Moore</strong><div class="role">Inspired by Forth (1970) and FIG-Forth / Forth-83 threaded stack machines.</div></div>
-    <div class="ack-card"><div class="badge">1982 · MOS 6581 SID</div><strong>Bob Yannes, Rob Hubbard &amp; Martin Galway</strong><div class="role">Honors MOS Technology 6581 SID (Commodore 64) architecture and pioneering C64 tracker composers.</div></div>
-  </div>
+  <details class="nuclide-drawer">
+    <summary>Creative Studio Acknowledgements &amp; Inspiration</summary>
+    <div id="ackCards" class="ack-grid">
+      <div class="ack-card"><div class="badge">1985 · Deluxe Paint</div><strong>Dan Silva &amp; Electronic Arts</strong><div class="role">Inspired by Deluxe Paint (Commodore Amiga) radial symmetry brushes and color-register cycling.</div></div>
+      <div class="ack-card"><div class="badge">1967 · Logo</div><strong>Seymour Papert, Wally Feurzeig &amp; Cynthia Solomon</strong><div class="role">Inspired by Logo (BBN, 1967) and constructionist turtle geometry.</div></div>
+      <div class="ack-card"><div class="badge">1964 · BASIC</div><strong>John G. Kemeny &amp; Thomas E. Kurtz</strong><div class="role">Inspired by Dartmouth BASIC (1964) and 1980s microcomputer BASIC interpreters.</div></div>
+      <div class="ack-card"><div class="badge">1970 · Forth</div><strong>Charles H. Moore</strong><div class="role">Inspired by Forth (1970) and FIG-Forth / Forth-83 threaded stack machines.</div></div>
+      <div class="ack-card"><div class="badge">1982 · MOS 6581 SID</div><strong>Bob Yannes, Rob Hubbard &amp; Martin Galway</strong><div class="role">Honors MOS Technology 6581 SID (Commodore 64) architecture and pioneering C64 tracker composers.</div></div>
+    </div>
+  </details>
 </footer>
 
 <script>
+(function () {{
+  function isLoopbackOrigin(origin) {{
+    if (!origin || origin === 'null') return false;
+    try {{
+      const u = new URL(origin);
+      if (u.protocol !== 'http:' && u.protocol !== 'https:') return false;
+      const h = (u.hostname || '').toLowerCase();
+      return h === '127.0.0.1' || h === 'localhost' || h === '[::1]' || h === '::1';
+    }} catch (_e) {{
+      return false;
+    }}
+  }}
+  const root = (typeof document !== 'undefined' && document.documentElement) ? document.documentElement : null;
+  if (root && typeof window !== 'undefined' && window.location && typeof URLSearchParams === 'function') {{
+    const sp = new URLSearchParams(window.location.search || '');
+    if (sp.get('embed') === '1' && typeof root.setAttribute === 'function') root.setAttribute('data-embed', '1');
+    const qTheme = sp.get('theme');
+    if (qTheme === 'bone' && typeof root.setAttribute === 'function') root.setAttribute('data-theme', 'bone');
+    else if (qTheme === 'obsidian' && typeof root.removeAttribute === 'function') root.removeAttribute('data-theme');
+  }}
+  if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {{
+    window.addEventListener('message', function (ev) {{
+      if (!ev || !isLoopbackOrigin(ev.origin)) return;
+      if (!ev.data || ev.data.type !== 'zoe-theme-sync' || !root) return;
+      if (ev.data.theme === 'bone' && typeof root.setAttribute === 'function') root.setAttribute('data-theme', 'bone');
+      else if (ev.data.theme === 'obsidian' && typeof root.removeAttribute === 'function') root.removeAttribute('data-theme');
+    }});
+  }}
+}})();
+
 let catalogCache = null;
 let currentGlyphRows = [];
 let brushColor = 2;

@@ -1,4 +1,4 @@
-"""GEM WordChart (F12) — Template-driven presentation word charts for Zoe Frontier OS."""
+"""GEM WordChart (F12) - Template-driven presentation word charts for Zoe Frontier OS."""
 
 from __future__ import annotations
 

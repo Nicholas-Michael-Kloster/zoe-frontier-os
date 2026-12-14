@@ -1,7 +1,7 @@
 """GEM Bitstream Fontware-inspired outline-to-bitmap engine, ZoeMono typeface,
 hot Font Switcher, and interactive Font Maker/Editor.
 
-Pure Python stdlib implementation — zero third-party packages and zero copied
+Pure Python stdlib implementation - zero third-party packages and zero copied
 proprietary font bytes. ZoeMono is constructed mathematically from parametric
 polyline and cubic Bezier outlines in normalized em-square coordinates.
 """

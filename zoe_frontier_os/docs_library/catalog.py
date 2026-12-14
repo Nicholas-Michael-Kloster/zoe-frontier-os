@@ -2,7 +2,7 @@
 
 All manuals, Digital Research & GEM references, Zoe/Teamwork guides, Typography
 guides, Creative Studio tutorials, PC-Era innovation research, PETSc solver docs,
-and Open-Archive catalogs live directly inside Python data structures — zero
+and Open-Archive catalogs live directly inside Python data structures - zero
 external markup files required.
 """
 
@@ -1047,7 +1047,7 @@ _EMBEDDED_CATALOG: tuple[DocEntry, ...] = (
             "zero-prompt Put Away, Set Aside desk icons, Global Undo, and workspace snapshots."
         ),
         body=(
-            "Historical Investigation — Why Ahead-of-Their-Time Ideas Vanished & How Zoe Revives Them:\n"
+            "Historical Investigation - Why Ahead-of-Their-Time Ideas Vanished & How Zoe Revives Them:\n"
             "1. Xerox Star (1981) & Apple Lisa 7/7 Office System (1983):\n"
             "   - Bill Atkinson and Larry Tesler pioneered document-centric computing: users tore sheets from "
             "Stationery Pads instead of launching empty apps, Set Aside working documents onto the desk, "
@@ -1099,7 +1099,7 @@ _EMBEDDED_CATALOG: tuple[DocEntry, ...] = (
             "Berkeley Softworks GEOS, Amiga EA IFF-85 & ARexx IPC, and Atari ST TOS/GEM."
         ),
         body=(
-            "Historical Investigation — Home-Computer Audio, Raster & Inter-App Scripting Pioneers:\n"
+            "Historical Investigation - Home-Computer Audio, Raster & Inter-App Scripting Pioneers:\n"
             "1. Commodore 64 (1982) & GEOS (1986):\n"
             "   - Bob Yannes's MOS 6581 SID packed analog-digital hybrid synthesis onto a single chip; "
             "Charpentier & Winterble's VIC-II introduced raster-line interrupts, badlines, and hardware "
@@ -1156,7 +1156,7 @@ _EMBEDDED_CATALOG: tuple[DocEntry, ...] = (
             "Apple HyperCard stacks/HyperTalk, and subLOGIC Flight Simulator II."
         ),
         body=(
-            "Historical Investigation — Database Filesystems, Unified Imaging & End-User Hypermedia:\n"
+            "Historical Investigation - Database Filesystems, Unified Imaging & End-User Hypermedia:\n"
             "1. BeOS BFS (1995):\n"
             "   - Dominic Giampaolo's BFS turned the filesystem itself into a live indexed attribute database, "
             "allowing instant queries like `rating >= 4 and kind == 'mail'` across files without a separate DB.\n"

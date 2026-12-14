@@ -199,7 +199,7 @@ class DocsTeacher:
             },
             {
                 "id": "reference",
-                "title": f"{entry.title} — Reference",
+                "title": f"{entry.title} - Reference",
                 "background": "bg_docs",
                 "fields": {
                     "body": entry.body[:700],

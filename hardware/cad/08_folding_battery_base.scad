@@ -1,5 +1,5 @@
 // ============================================================================
-// ZOE FOLDING WORKSTATION V2 — PART 3B: WEIGHTED 75 Wh FOLDING BATTERY BASE
+// ZOE FOLDING WORKSTATION V2 - PART 3B: WEIGHTED 75 Wh FOLDING BATTERY BASE
 // Parametric OpenSCAD Source (All dimensions in millimeters)
 // Author: Nicholas Michael Kloster · Creative Intelligence Frontier
 //

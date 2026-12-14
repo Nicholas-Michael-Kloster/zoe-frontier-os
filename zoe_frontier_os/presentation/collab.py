@@ -1,4 +1,4 @@
-"""Presentation Team Teamwork Bridge (F16) — Scrap, ARexx IPC, Sister/Petal Collab & Bundles."""
+"""Presentation Team Teamwork Bridge (F16) - Scrap, ARexx IPC, Sister/Petal Collab & Bundles."""
 
 from __future__ import annotations
 
@@ -365,7 +365,7 @@ class PresentationCollabHub:
         f1 = pub.add_frame(1, (20, 20, 380, 120), "text", "")
         pub.pour_text(
             [f1],
-            f"{tw.goal} — Participants: {', '.join(tw.participants)}",
+            f"{tw.goal} - Participants: {', '.join(tw.participants)}",
         )
         pub.add_frame(1, (20, 130, 200, 280), "gem", str(wch_gem))
         pub.add_frame(1, (210, 130, 380, 280), "img", str(drw_img))

@@ -1,4 +1,4 @@
-"""Comprehensive unit, HTTP, and UI integration tests for Milestone M3 — Frontier OS Workbench Studio."""
+"""Comprehensive unit, HTTP, and UI integration tests for Milestone M3 - Frontier OS Workbench Studio."""
 
 from __future__ import annotations
 
