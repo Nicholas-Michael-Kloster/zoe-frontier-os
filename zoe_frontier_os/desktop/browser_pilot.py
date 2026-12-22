@@ -60,10 +60,18 @@ ALLOWED_ACTIONS = frozenset(
         "click",
         "fill",
         "select",
+        "upload_file",
+        "reload_extension",
         "press_key",
         "scroll",
         "screenshot",
     }
+)
+
+_FORBIDDEN_UPLOAD_NAME_RE = re.compile(
+    r"(?:^|/)(?:\.env(?:\..+)?|\.ssh|\.gnupg|id_rsa|id_ed25519|cookies\.sqlite|login\s*data|local_config\.json|token)$"
+    r"|\.(?:pem|key|p12|pfx|kdbx)$",
+    re.IGNORECASE,
 )
 
 _CAPTCHA_PATTERNS: Tuple[re.Pattern[str], ...] = (
@@ -213,12 +221,27 @@ def check_action_safety(action: str, params: Dict[str, Any]) -> Dict[str, Any]:
         ok_url, detail = validate_navigation_url(str(params.get("url", "")))
         if not ok_url:
             return {"allowed": False, "verdict": "REJECT_BLOCKED_URL", "reason": detail}
-    if act in ("click", "fill", "select"):
+    if act in ("click", "fill", "select", "upload_file"):
         if is_sensitive_auth_target(params):
             return {
                 "allowed": False,
                 "verdict": "ABSTAIN_HUMAN_REQUIRED",
                 "reason": "Target appears to be a password, OTP/2FA, or CAPTCHA control; human action required.",
+            }
+    if act == "upload_file":
+        fname = str(params.get("filename") or "").strip()
+        if not fname or _FORBIDDEN_UPLOAD_NAME_RE.search(fname):
+            return {
+                "allowed": False,
+                "verdict": "REJECT_FORBIDDEN_FILE",
+                "reason": f"Refused empty or sensitive credential filename for upload_file: {fname!r}",
+            }
+        b64 = str(params.get("file_base64") or "")
+        if not b64 or len(b64) > 14 * 1024 * 1024:
+            return {
+                "allowed": False,
+                "verdict": "REJECT_INVALID_PAYLOAD",
+                "reason": "upload_file requires non-empty file_base64 <= 10 MiB raw.",
             }
     return {"allowed": True, "verdict": "PROCEED", "reason": "ok"}
 
@@ -505,7 +528,7 @@ class BrowserPilotState:
             "ts": round(time.time(), 3),
             "action": action,
             "verdict": verdict,
-            "meta": {k: v for k, v in meta.items() if k not in ("value", "text", "password", "token")},
+            "meta": {k: v for k, v in meta.items() if k not in ("value", "text", "password", "token", "file_base64")},
         }
         self._recent_audit.append(entry)
         try:
@@ -732,6 +755,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     p_fill.add_argument("--label", default=None)
     p_fill.add_argument("--selector", default=None)
     p_fill.add_argument("--value", required=True)
+    p_up = sub.add_parser("upload-file", help="Attach a local non-secret file to a file input or dropzone")
+    p_up.add_argument("--ref", dest="zoe_ref", default=None)
+    p_up.add_argument("--selector", default=None)
+    p_up.add_argument("--tab-id", dest="tab_id", type=int, default=None)
+    p_up.add_argument("--file", dest="file_path", required=True)
 
     args = parser.parse_args(argv)
     if args.cmd == "serve":
@@ -770,6 +798,34 @@ def main(argv: Sequence[str] | None = None) -> int:
             {k: v for k, v in (("zoe_ref", getattr(args, "zoe_ref", None)), ("label", getattr(args, "label", None)), ("selector", getattr(args, "selector", None)), ("value", getattr(args, "value", ""))) if v is not None},
         ),
     }
+    if args.cmd == "upload-file":
+        import mimetypes
+        fpath = Path(args.file_path).expanduser().resolve()
+        if not fpath.is_file():
+            print(json.dumps({"ok": False, "error": f"File not found: {fpath}"}), indent=2)
+            return 1
+        if _FORBIDDEN_UPLOAD_NAME_RE.search(str(fpath)):
+            print(json.dumps({"ok": False, "verdict": "REJECT_FORBIDDEN_FILE", "error": f"Refused sensitive file path: {fpath.name}"}), indent=2)
+            return 1
+        raw_bytes = fpath.read_bytes()
+        if len(raw_bytes) > 10 * 1024 * 1024:
+            print(json.dumps({"ok": False, "error": f"File exceeds 10 MiB limit: {len(raw_bytes)} bytes"}), indent=2)
+            return 1
+        mime, _ = mimetypes.guess_type(fpath.name)
+        up_params: Dict[str, Any] = {
+            "filename": fpath.name,
+            "mime_type": mime or "application/octet-stream",
+            "file_base64": base64.b64encode(raw_bytes).decode("ascii"),
+        }
+        if args.zoe_ref:
+            up_params["zoe_ref"] = args.zoe_ref
+        if args.selector:
+            up_params["selector"] = args.selector
+        if args.tab_id:
+            up_params["tab_id"] = args.tab_id
+        res = pilot_client_request("/api/pilot/command", method="POST", payload={"action": "upload_file", "params": up_params}, port=args.port)
+        print(json.dumps(res, indent=2))
+        return 0 if res.get("ok") else 1
     act, params = action_map[args.cmd]
     res = pilot_client_request("/api/pilot/command", method="POST", payload={"action": act, "params": params}, port=args.port)
     print(json.dumps(res, indent=2))

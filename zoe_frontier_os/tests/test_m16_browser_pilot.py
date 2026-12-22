@@ -439,7 +439,7 @@ function createEnv(pageSpec) {{
 def test_manifest_v12_permissions_and_scheme_boundaries() -> None:
     manifest = json.loads((_extension_dir() / "manifest.json").read_text(encoding="utf-8"))
     assert manifest["manifest_version"] == 3
-    assert manifest["version"] == "1.2.0"
+    assert manifest["version"] == "1.3.0"
     assert "debugger" in manifest["permissions"]
     host_perms = manifest["host_permissions"]
     assert "<all_urls>" in host_perms
@@ -491,6 +491,16 @@ def test_manifest_v12_permissions_and_scheme_boundaries() -> None:
     ]
     assert res["shot"]["ok"] is True
     assert res["shot"]["png_base64"]
+
+
+def test_upload_file_safety_firewall() -> None:
+    for bad_name in (".env", "id_rsa", "id_ed25519", "server.pem", "secret.key", "local_config.json", "token"):
+        verdict = check_action_safety("upload_file", {"filename": bad_name, "file_base64": "QQ=="})
+        assert verdict["allowed"] is False
+        assert verdict["verdict"] == "REJECT_FORBIDDEN_FILE"
+    ok_verdict = check_action_safety("upload_file", {"filename": "paper.pdf", "file_base64": "JVBERi0xLjQK"})
+    assert ok_verdict["allowed"] is True
+    assert ok_verdict["verdict"] == "PROCEED"
 
 
 def test_background_js_kloster_a_tau_strict_zero_match_ambiguity_and_empty_query() -> None:

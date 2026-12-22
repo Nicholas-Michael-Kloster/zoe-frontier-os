@@ -7,6 +7,14 @@ async function refresh() {
   const box = document.getElementById("statusBox");
   const btn = document.getElementById("toggleBtn");
   try {
+    const diskMfResp = await fetch(chrome.runtime.getURL("manifest.json"), { cache: "no-store" });
+    const diskMf = await diskMfResp.json();
+    const memVer = chrome.runtime.getManifest().version;
+    if (diskMf && diskMf.version && memVer !== diskMf.version) {
+      box.textContent = `Upgrading Zoe Pilot (${memVer} -> ${diskMf.version})...`;
+      setTimeout(() => chrome.runtime.reload(), 60);
+      return;
+    }
     const cfg = await loadCfg();
     const resp = await fetch(`${cfg.relay_url}/api/pilot/status`, {
       headers: { "X-Zoe-Pilot-Token": cfg.token },

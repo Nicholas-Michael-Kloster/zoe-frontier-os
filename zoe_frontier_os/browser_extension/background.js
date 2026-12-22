@@ -72,7 +72,10 @@ function injectedSnapshot() {
       if (lbl) labelText = (lbl.innerText || "").trim();
     }
     const text = (el.innerText || el.value || "").replace(/\s+/g, " ").trim().slice(0, 120);
-    elements.push({
+    const selectedFiles = (tag === "input" && inputType === "file" && el.files)
+      ? Array.from(el.files).map((f) => `${f.name} (${f.size}B)`)
+      : undefined;
+    const item = {
       zoe_ref: ref,
       tag,
       role: el.getAttribute("role") || "",
@@ -83,7 +86,9 @@ function injectedSnapshot() {
       sensitive_auth: isSecret,
       x: Math.round(rect.left + rect.width / 2),
       y: Math.round(rect.top + rect.height / 2),
-    });
+    };
+    if (selectedFiles && selectedFiles.length > 0) item.selected_files = selectedFiles;
+    elements.push(item);
     if (elements.length >= 320) break;
   }
 
@@ -163,6 +168,9 @@ function injectedDomAction(action, params, tau) {
   } else if (params.selector) {
     const found = Array.from(document.querySelectorAll(String(params.selector)));
     matches = found.map((el) => ({ el, score: 0.9 }));
+  } else if (action === "upload_file") {
+    const fileInputs = Array.from(document.querySelectorAll('input[type="file"]'));
+    matches = fileInputs.map((el) => ({ el, score: 0.9 }));
   } else {
     const query = String(params.text || params.label || "").trim().toLowerCase();
     if (!query) {
@@ -303,7 +311,104 @@ function injectedDomAction(action, params, tau) {
     };
   }
 
+  if (action === "upload_file") {
+    const b64 = String(params.file_base64 || "");
+    const fname = String(params.filename || "upload.bin");
+    const mime = String(params.mime_type || "application/octet-stream");
+    if (!b64) {
+      return { ok: false, error: "Missing file_base64 for upload_file", url: location.href };
+    }
+    const binStr = atob(b64);
+    const bytes = new Uint8Array(binStr.length);
+    for (let i = 0; i < binStr.length; i++) {
+      bytes[i] = binStr.charCodeAt(i);
+    }
+    const fileObj = new File([bytes], fname, { type: mime, lastModified: Date.now() });
+    const dt = new DataTransfer();
+    dt.items.add(fileObj);
+    if (target.tagName === "INPUT" && (target.getAttribute("type") || "").toLowerCase() === "file") {
+      target.files = dt.files;
+      target.dispatchEvent(new Event("input", { bubbles: true }));
+      target.dispatchEvent(new Event("change", { bubbles: true }));
+      return {
+        ok: true,
+        verdict: "PROCEED",
+        url: location.href,
+        tag: "input[file]",
+        filename: fname,
+        size_bytes: bytes.length,
+        attached_files: target.files ? target.files.length : 0,
+      };
+    }
+    for (const evName of ["dragenter", "dragover", "drop"]) {
+      const ev = new DragEvent(evName, { bubbles: true, cancelable: true, dataTransfer: dt });
+      target.dispatchEvent(ev);
+    }
+    return {
+      ok: true,
+      verdict: "PROCEED",
+      url: location.href,
+      tag: target.tagName.toLowerCase(),
+      filename: fname,
+      size_bytes: bytes.length,
+      drop_dispatched: true,
+    };
+  }
+
   return { ok: false, error: `Unsupported injected action: ${action}` };
+}
+
+async function captureTabPngWithFallback(tab) {
+  let timerId = null;
+  try {
+    const dataUrl = await Promise.race([
+      chrome.tabs.captureVisibleTab(tab.windowId, { format: "png" }),
+      new Promise((_, reject) => {
+        timerId = setTimeout(() => reject(new Error("captureVisibleTab_wayland_timeout")), 2500);
+      }),
+    ]);
+    if (timerId) clearTimeout(timerId);
+    if (typeof dataUrl === "string" && dataUrl.startsWith("data:image/png;base64,")) {
+      return {
+        capture_mode: "visible_tab",
+        png_data_url_prefix: dataUrl.slice(0, 64),
+        png_base64: dataUrl.split(",")[1] || "",
+      };
+    }
+  } catch (_visErr) {
+    if (timerId) clearTimeout(timerId);
+  }
+
+  // Wayland unfocused-surface fallback via chrome.debugger Page.captureScreenshot
+  const target = { tabId: tab.id };
+  let attached = false;
+  try {
+    await chrome.debugger.attach(target, "1.3");
+    attached = true;
+  } catch (err) {
+    const msg = String(err && err.message ? err.message : err);
+    if (!msg.includes("Already attached")) {
+      throw err;
+    }
+  }
+  try {
+    const res = await chrome.debugger.sendCommand(target, "Page.captureScreenshot", {
+      format: "png",
+    });
+    const b64 = String((res && res.data) || "");
+    const prefix = `data:image/png;base64,${b64.slice(0, 42)}`;
+    return {
+      capture_mode: "debugger_fallback",
+      png_data_url_prefix: prefix,
+      png_base64: b64,
+    };
+  } finally {
+    if (attached) {
+      try {
+        await chrome.debugger.detach(target);
+      } catch (_detachErr) {}
+    }
+  }
 }
 
 async function trustedClickViaDebugger(tabId, x, y) {
@@ -356,6 +461,10 @@ async function trustedClickViaDebugger(tabId, x, y) {
 async function executeCommand(cmd, cfg) {
   const { action, params = {} } = cmd;
   try {
+    if (action === "reload_extension") {
+      setTimeout(() => chrome.runtime.reload(), 120);
+      return { ok: true, verdict: "RELOADING", version: chrome.runtime.getManifest().version };
+    }
     if (action === "tabs") {
       const tabs = await chrome.tabs.query({});
       return {
@@ -395,10 +504,18 @@ async function executeCommand(cmd, cfg) {
       return { ok: true, tab_id: tab.id, url: targetUrl };
     }
     if (action === "screenshot") {
-      const tab = await getActiveTab();
-      if (!tab) return { ok: false, error: "No active Brave tab found" };
-      const dataUrl = await chrome.tabs.captureVisibleTab(tab.windowId, { format: "png" });
-      return { ok: true, tab_id: tab.id, url: tab.url, title: tab.title, png_data_url_prefix: dataUrl.slice(0, 64), png_base64: dataUrl.split(",")[1] || "" };
+      const tab = params.tab_id ? await chrome.tabs.get(Number(params.tab_id)) : await getActiveTab();
+      if (!tab || !tab.id) return { ok: false, error: "No active Brave tab found" };
+      const shot = await captureTabPngWithFallback(tab);
+      return {
+        ok: true,
+        tab_id: tab.id,
+        url: tab.url,
+        title: tab.title,
+        capture_mode: shot.capture_mode,
+        png_data_url_prefix: shot.png_data_url_prefix,
+        png_base64: shot.png_base64,
+      };
     }
 
     const tab = params.tab_id ? await chrome.tabs.get(Number(params.tab_id)) : await getActiveTab();
@@ -448,6 +565,15 @@ async function pollLoop() {
         continue;
       }
       try {
+        const mf = chrome.runtime.getManifest();
+        await fetch(`${cfg.relay_url}/api/pilot/heartbeat`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-Zoe-Pilot-Token": cfg.token,
+          },
+          body: JSON.stringify({ version: mf.version, name: mf.name }),
+        }).catch(() => {});
         const resp = await fetch(`${cfg.relay_url}/api/pilot/poll`, {
           method: "GET",
           headers: { "X-Zoe-Pilot-Token": cfg.token },
