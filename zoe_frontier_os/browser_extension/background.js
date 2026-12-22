@@ -292,6 +292,33 @@ function injectedDomAction(action, params, tau) {
   if (action === "fill" || action === "select") {
     const val = String(params.value ?? "");
     target.focus();
+    if (target.tagName === "SELECT") {
+      const opts = Array.from(target.options || []);
+      let idx = opts.findIndex((o) => o.value === val);
+      if (idx < 0) {
+        const lower = val.trim().toLowerCase();
+        idx = opts.findIndex((o) => (o.textContent || "").trim().toLowerCase() === lower);
+      }
+      if (idx < 0) {
+        const lower = val.trim().toLowerCase();
+        idx = opts.findIndex((o) => (o.textContent || "").trim().toLowerCase().includes(lower));
+      }
+      if (idx >= 0) {
+        target.selectedIndex = idx;
+      } else {
+        target.value = val;
+      }
+      target.dispatchEvent(new Event("input", { bubbles: true }));
+      target.dispatchEvent(new Event("change", { bubbles: true }));
+      return {
+        ok: true,
+        verdict: "PROCEED",
+        url: location.href,
+        tag: "select",
+        selected_value: target.value,
+        selected_text: target.options && target.selectedIndex >= 0 ? target.options[target.selectedIndex].textContent.trim() : "",
+      };
+    }
     if (target.isContentEditable && action === "fill") {
       target.innerText = val;
       target.dispatchEvent(new Event("input", { bubbles: true }));
@@ -477,6 +504,28 @@ async function executeCommand(cmd, cfg) {
     if (action === "reload_extension") {
       setTimeout(() => chrome.runtime.reload(), 120);
       return { ok: true, verdict: "RELOADING", version: chrome.runtime.getManifest().version };
+    }
+    if (action === "accept_dialog") {
+      const tab = params.tab_id ? await chrome.tabs.get(Number(params.tab_id)) : await getActiveTab();
+      if (!tab || !tab.id) return { ok: false, error: "No target tab for accept_dialog" };
+      const target = { tabId: tab.id };
+      let attached = false;
+      try {
+        await chrome.debugger.attach(target, "1.3");
+        attached = true;
+      } catch (err) {
+        if (!String(err && err.message ? err.message : err).includes("Already attached")) throw err;
+      }
+      try {
+        await chrome.debugger.sendCommand(target, "Page.handleJavaScriptDialog", {
+          accept: params.accept !== false,
+        });
+        return { ok: true, verdict: "PROCEED", tab_id: tab.id };
+      } finally {
+        if (attached) {
+          try { await chrome.debugger.detach(target); } catch (_e) {}
+        }
+      }
     }
     if (action === "tabs") {
       const tabs = await chrome.tabs.query({});

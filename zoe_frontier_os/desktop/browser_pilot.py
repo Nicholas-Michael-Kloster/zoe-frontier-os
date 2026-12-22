@@ -62,6 +62,7 @@ ALLOWED_ACTIONS = frozenset(
         "select",
         "upload_file",
         "reload_extension",
+        "accept_dialog",
         "press_key",
         "scroll",
         "screenshot",
