@@ -439,7 +439,7 @@ function createEnv(pageSpec) {{
 def test_manifest_v12_permissions_and_scheme_boundaries() -> None:
     manifest = json.loads((_extension_dir() / "manifest.json").read_text(encoding="utf-8"))
     assert manifest["manifest_version"] == 3
-    assert manifest["version"] == "1.3.0"
+    assert manifest["version"] == "1.3.1"
     assert "debugger" in manifest["permissions"]
     host_perms = manifest["host_permissions"]
     assert "<all_urls>" in host_perms

@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Zoe Native Browser Pilot",
-  "version": "1.3.0",
-  "description": "Zero-Playwright, loopback-only Brave Browser bridge for Zoe Frontier OS with Kloster A_tau(p) gating, chrome.debugger trusted clicks & Wayland screenshot fallback, and hard Anti-CAPTCHA / Auth abstention.",
+  "version": "1.3.1",
+  "description": "Zero-Playwright, loopback-only Brave Browser bridge for Zoe Frontier OS with Kloster A_tau(p) gating, chrome.debugger trusted clicks/contenteditable insertText & Wayland screenshot fallback, and hard Anti-CAPTCHA / Auth abstention.",
   "permissions": [
     "tabs",
     "activeTab",

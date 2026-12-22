@@ -320,12 +320,15 @@ function injectedDomAction(action, params, tau) {
       };
     }
     if (target.isContentEditable && action === "fill") {
-      target.innerText = val;
-      target.dispatchEvent(new Event("input", { bubbles: true }));
-      target.dispatchEvent(new Event("change", { bubbles: true }));
+      const rect = target.getBoundingClientRect();
+      const cx = Math.round(rect.left + Math.min(rect.width * 0.5, 48));
+      const cy = Math.round(rect.top + Math.min(rect.height * 0.5, 24));
       return {
         ok: true,
         verdict: "PROCEED",
+        needs_trusted_insert_text: true,
+        x: cx,
+        y: cy,
         url: location.href,
         tag: target.tagName.toLowerCase(),
         contenteditable: true,
@@ -498,6 +501,89 @@ async function trustedClickViaDebugger(tabId, x, y) {
   }
 }
 
+async function trustedInsertTextViaDebugger(tabId, x, y, text) {
+  const target = { tabId };
+  let attached = false;
+  try {
+    await chrome.debugger.attach(target, "1.3");
+    attached = true;
+  } catch (err) {
+    const msg = String(err && err.message ? err.message : err);
+    if (!msg.includes("Already attached")) {
+      throw err;
+    }
+  }
+  try {
+    await chrome.debugger.sendCommand(target, "Input.dispatchMouseEvent", {
+      type: "mouseMoved",
+      x,
+      y,
+      button: "none",
+      buttons: 0,
+    });
+    await new Promise((r) => setTimeout(r, 40));
+    await chrome.debugger.sendCommand(target, "Input.dispatchMouseEvent", {
+      type: "mousePressed",
+      x,
+      y,
+      button: "left",
+      buttons: 1,
+      clickCount: 1,
+    });
+    await new Promise((r) => setTimeout(r, 40));
+    await chrome.debugger.sendCommand(target, "Input.dispatchMouseEvent", {
+      type: "mouseReleased",
+      x,
+      y,
+      button: "left",
+      buttons: 0,
+      clickCount: 1,
+    });
+    await new Promise((r) => setTimeout(r, 140));
+
+    const lines = String(text ?? "").replace(/\r\n/g, "\n").split("\n");
+    for (let i = 0; i < lines.length; i++) {
+      if (lines[i].length > 0) {
+        await chrome.debugger.sendCommand(target, "Input.insertText", {
+          text: lines[i],
+        });
+      }
+      if (i < lines.length - 1) {
+        await chrome.debugger.sendCommand(target, "Input.dispatchKeyEvent", {
+          type: "rawKeyDown",
+          key: "Enter",
+          code: "Enter",
+          windowsVirtualKeyCode: 13,
+          nativeVirtualKeyCode: 13,
+        });
+        await chrome.debugger.sendCommand(target, "Input.dispatchKeyEvent", {
+          type: "char",
+          text: "\r",
+          unmodifiedText: "\r",
+          key: "Enter",
+          code: "Enter",
+          windowsVirtualKeyCode: 13,
+          nativeVirtualKeyCode: 13,
+        });
+        await chrome.debugger.sendCommand(target, "Input.dispatchKeyEvent", {
+          type: "keyUp",
+          key: "Enter",
+          code: "Enter",
+          windowsVirtualKeyCode: 13,
+          nativeVirtualKeyCode: 13,
+        });
+      }
+      await new Promise((r) => setTimeout(r, 25));
+    }
+  } finally {
+    if (attached) {
+      try {
+        await chrome.debugger.detach(target);
+      } catch (_detachErr) {}
+    }
+  }
+}
+
 async function executeCommand(cmd, cfg) {
   const { action, params = {} } = cmd;
   try {
@@ -607,6 +693,16 @@ async function executeCommand(cmd, cfg) {
         result.ok = false;
         result.trusted_click = false;
         result.error = `chrome.debugger trusted click failed: ${dbgErr && dbgErr.message ? dbgErr.message : dbgErr}`;
+      }
+    }
+    if (result && result.ok && result.needs_trusted_insert_text && typeof result.x === "number" && typeof result.y === "number") {
+      try {
+        await trustedInsertTextViaDebugger(tab.id, result.x, result.y, String(params.value ?? ""));
+        result.trusted_insert_text = true;
+      } catch (dbgErr) {
+        result.ok = false;
+        result.trusted_insert_text = false;
+        result.error = `chrome.debugger trusted insertText failed: ${dbgErr && dbgErr.message ? dbgErr.message : dbgErr}`;
       }
     }
     return result || { ok: false, error: "DOM action returned empty" };
