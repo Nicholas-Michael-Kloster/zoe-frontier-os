@@ -292,6 +292,19 @@ function injectedDomAction(action, params, tau) {
   if (action === "fill" || action === "select") {
     const val = String(params.value ?? "");
     target.focus();
+    if (target.isContentEditable && action === "fill") {
+      target.innerText = val;
+      target.dispatchEvent(new Event("input", { bubbles: true }));
+      target.dispatchEvent(new Event("change", { bubbles: true }));
+      return {
+        ok: true,
+        verdict: "PROCEED",
+        url: location.href,
+        tag: target.tagName.toLowerCase(),
+        contenteditable: true,
+        filled_length: val.length,
+      };
+    }
     const proto = target.tagName === "TEXTAREA"
       ? window.HTMLTextAreaElement.prototype
       : target.tagName === "SELECT"
