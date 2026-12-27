@@ -53,6 +53,7 @@ zoe_frontier_os/cli.py  (./zoe-frontier)
 | **5. PETSc Scientific Suite & Archive** | Pure-stdlib `IS`, `Vec`, `Mat`, `DMDA`/`DMPlex`, `PC`, `KSP` (`CG`/`GMRES`/`BiCGSTAB`), `SNES` (`Bratu`), `TS` (`Heat`), and `Tao` (`Rosenbrock`), plus offline `ls-lR` parser and 34-node `1974-2026` Software-Lineage DAG Explorer. |
 | **6. In-OS Embedded Docs (Zero Extra `.md`)** | `26` embedded reference manuals & `53` interactive tutorial steps openable inside GEM WordCharts, Publisher pages, or HyperCard stacks, enforced by `verify_invariants.py`. |
 | **7. Folding Workstation CAD Kit (`hardware/`)** | `13` watertight binary `.STL` parts (`0` open edges across twist-lock pucks, pen-clicker thrust cam, telescoping mast, tri-screen clamshell cradle, wing hinges, compute blade, and battery base), `8` parametric `.SCAD` files, `cad_kit_preview.png`, `PRINT_GUIDE.txt`, `manifest.json`, interactive `viewer.html`, and 2 `.pptx` prototype decks. |
+| **8. Bicameral OS & Intel VT-x Bridge (`core/bicameral_bridge.py`)** | `FrontierBicameralStack` bridging `RTMKernel` (`ccpm_kernel.py`), `BicameralVerifierWrapper` (`ccpm_math.py`), and `RealModeKvmGuest` (`ccpm_kvm_harness.py`) into `DRIEnvironment` (`DEFINE`/`RWED`), `CPNetBus` (`0xE0` framed SYSDAT broadcast), `AESKernel`/`VDIWorkstation`, and `kvm_sandbox.py` (`auto_flash_allowed=False`, `/boot` SHA-256 verified unchanged). Verify via `PYTHONPATH=. python3 -m pytest tests/test_bicameral_bridge.py`. |
 
 ## Repository Layout
 

@@ -17,6 +17,7 @@ from .aes import (
     rc_intersect,
     subtract_rect,
 )
+from .bicameral_bridge import BRIDGE_CONTRACT, FrontierBicameralStack
 from .crypto_engine import (
     ALG_SHA384_CODE,
     ALG_SHA512_CODE,
@@ -95,6 +96,7 @@ __all__ = [
     "AccessManagerISAM",
     "AssignSysConfig",
     "BITBLK",
+    "BRIDGE_CONTRACT",
     "BenchEntry",
     "CPNetBus",
     "CpuCryptoProfile",
@@ -105,6 +107,7 @@ __all__ = [
     "FontMetrics",
     "FontwareEngine",
     "FontwareError",
+    "FrontierBicameralStack",
     "GDOSManager",
     "GEM5_16_PALETTE",
     "GRECT",
