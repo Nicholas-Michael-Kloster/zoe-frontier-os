@@ -42,22 +42,42 @@ def _candidate_gem_src_paths() -> list[pathlib.Path]:
     return cands
 
 
-def _import_caustic_bicameral() -> tuple[Any, Any, Any]:
+def _import_caustic_bicameral() -> tuple[Any, Any, Any, Any, Any, Any, Any]:
     try:
+        from caustic.bicameral_live import BicameralLiveController, probe_bicameral_silicon_topology
         from caustic.ccpm_kernel import RTMKernel
         from caustic.ccpm_kvm_harness import probe_realmode_kvm_host
         from caustic.ccpm_math import BicameralVerifierWrapper
+        from caustic.silicon_pack import probe_intel_silicon_budget, probe_pixel_companion
 
-        return RTMKernel, BicameralVerifierWrapper, probe_realmode_kvm_host
+        return (
+            RTMKernel,
+            BicameralVerifierWrapper,
+            probe_realmode_kvm_host,
+            BicameralLiveController,
+            probe_bicameral_silicon_topology,
+            probe_intel_silicon_budget,
+            probe_pixel_companion,
+        )
     except ImportError:
         for cand in _candidate_gem_src_paths():
             if cand.is_dir() and str(cand) not in sys.path:
                 sys.path.insert(0, str(cand))
+        from caustic.bicameral_live import BicameralLiveController, probe_bicameral_silicon_topology
         from caustic.ccpm_kernel import RTMKernel
         from caustic.ccpm_kvm_harness import probe_realmode_kvm_host
         from caustic.ccpm_math import BicameralVerifierWrapper
+        from caustic.silicon_pack import probe_intel_silicon_budget, probe_pixel_companion
 
-        return RTMKernel, BicameralVerifierWrapper, probe_realmode_kvm_host
+        return (
+            RTMKernel,
+            BicameralVerifierWrapper,
+            probe_realmode_kvm_host,
+            BicameralLiveController,
+            probe_bicameral_silicon_topology,
+            probe_intel_silicon_budget,
+            probe_pixel_companion,
+        )
 
 
 def constitutional_metadata() -> dict[str, Any]:
@@ -78,11 +98,27 @@ def constitutional_metadata() -> dict[str, Any]:
 class FrontierBicameralStack:
     """Unified Frontier OS stack bridging RTMKernel, DRIEnvironment, AES/VDI, CPNetBus & KVM."""
 
-    def __init__(self, *, num_consoles: int = 4) -> None:
-        RTMKernel, BicameralVerifierWrapper, probe_realmode = _import_caustic_bicameral()
+    def __init__(self, *, num_consoles: int = 4, enable_c99_lockstep: bool = True) -> None:
+        (
+            RTMKernel,
+            BicameralVerifierWrapper,
+            probe_realmode,
+            BicameralLiveController,
+            probe_silicon_topology,
+            probe_silicon_budget,
+            probe_pixel,
+        ) = _import_caustic_bicameral()
         self.kernel = RTMKernel(num_consoles=num_consoles)
         self.verifier = BicameralVerifierWrapper()
         self._probe_realmode = probe_realmode
+        self._probe_silicon_topology = probe_silicon_topology
+        self._probe_silicon_budget = probe_silicon_budget
+        self._probe_pixel = probe_pixel
+        self.live = BicameralLiveController(
+            self.kernel,
+            self.verifier,
+            enable_c99_lockstep=enable_c99_lockstep,
+        )
         self.dri_env = DRIEnvironment()
         self.aes = AESKernel()
         self.vdi = VDIWorkstation()
@@ -90,6 +126,85 @@ class FrontierBicameralStack:
         self.cpnet.register_node(0, "CHAMBER_I_RTM")
         self.cpnet.register_node(1, "CHAMBER_II_LLM")
         self.sync_defines_to_bdos()
+
+    def propose_and_verify_live(
+        self,
+        goal: str,
+        *,
+        backend: str = "adaptive-cascade",
+        local_model: str = "gemma4:e4b",
+        witness_backend: str = "ollama",
+        agy_family: str = "neon",
+        peer_family: str = "carbon",
+        effort: str = "medium",
+        allow_failover: bool = True,
+        pixel_trinity: bool = False,
+        tainted_sources: tuple[str, ...] = (),
+        human_approved: bool = False,
+    ) -> dict[str, Any]:
+        """Run unified Bicameral OS Chamber-II proposal (`adaptive-cascade`, `agy-council`, `silicon-quorum`, `agy-hybrid`) through Core-3 Halbwachs + Tiny Zoe Q0.15 + CERN + ABLATION."""
+        turn = self.live.propose_and_verify(
+            goal,
+            backend=backend,
+            local_model=local_model,
+            witness_backend=witness_backend,
+            agy_family=agy_family,
+            peer_family=peer_family,
+            effort=effort,
+            allow_failover=allow_failover,
+            pixel_trinity=pixel_trinity,
+            tainted_sources=tainted_sources,
+            human_approved=human_approved,
+        )
+        cpnet_frame = self.broadcast_sysdat_over_cpnet()
+        return {
+            "contract": BRIDGE_CONTRACT,
+            "turn": turn,
+            "cpnet_broadcast": cpnet_frame,
+            "constitutional": constitutional_metadata(),
+        }
+
+    def silicon_pack_budget(self) -> dict[str, Any]:
+        """Return grounded Intel Core i5-1145G7 Iris Xe Vulkan0 + AVX-512 + zero-copy GGUF budget."""
+        return {
+            "contract": BRIDGE_CONTRACT,
+            "budget": self._probe_silicon_budget(),
+            "constitutional": constitutional_metadata(),
+        }
+
+    def pixel_companion_status(self) -> dict[str, Any]:
+        """Return strictly read-only USB Google Pixel 7 companion status (zero carrier eSIM access)."""
+        return {
+            "contract": BRIDGE_CONTRACT,
+            "pixel": self._probe_pixel(),
+            "constitutional": constitutional_metadata(),
+        }
+
+    def execute_verified_live(
+        self,
+        turn_or_packet: Mapping[str, Any] | None = None,
+        *,
+        human_approved: bool = False,
+    ) -> dict[str, Any]:
+        """Execute a verified live turn in Python+C99 lockstep (+ Core-0 KVM if active) and broadcast SYSDAT."""
+        turn = turn_or_packet.get("turn") if (isinstance(turn_or_packet, Mapping) and "turn" in turn_or_packet) else turn_or_packet
+        exec_res = self.live.execute_verified_turn(turn, human_approved=human_approved)
+        cpnet_frame = self.broadcast_sysdat_over_cpnet()
+        return {
+            "contract": BRIDGE_CONTRACT,
+            "execution": exec_res,
+            "cpnet_broadcast": cpnet_frame,
+            "constitutional": constitutional_metadata(),
+        }
+
+    def silicon_topology(self) -> dict[str, Any]:
+        """Return live 4-chamber Intel Core i5-1145G7 Willow Cove + agy.real readiness."""
+        return {
+            "contract": BRIDGE_CONTRACT,
+            "topology": self._probe_silicon_topology(),
+            "c99_mirror": self.live.c99_mirror.status() if self.live.c99_mirror else {"c99_active": False},
+            "constitutional": constitutional_metadata(),
+        }
 
     def sync_defines_to_bdos(self) -> dict[str, str]:
         """Mirror FlexOS DEFINE logical prefixes cleanly between DRIEnvironment and RTMKernel.bdos."""

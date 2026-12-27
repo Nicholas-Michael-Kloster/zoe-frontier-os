@@ -32,3 +32,20 @@ def test_frontier_bicameral_stack_cpnet_defines_and_halbwachs_gate() -> None:
     hw = stack.hardware_posture()
     assert hw["host_boot_unchanged"] is True
     assert hw["constitutional"]["auto_flash_allowed"] is False
+
+    # Live controller dry-heuristic + C99 lockstep integration over CP/NET
+    live_pkt = stack.propose_and_verify_live("Switch VC1 to buffered mode", backend="dry-heuristic")
+    assert live_pkt["turn"]["verdict"]["allowed"] is True
+    assert live_pkt["cpnet_broadcast"]["ok"] is True
+    exec_pkt = stack.execute_verified_live(live_pkt, human_approved=True)
+    assert exec_pkt["execution"]["executed"] is True
+    assert exec_pkt["execution"]["c99_lockstep"]["cumulative_divergences"] == 0
+    topo = stack.silicon_topology()
+    assert topo["topology"]["cloud_chamber_ii_agy"]["p15_2_gamma_id_weights"] == 0
+    assert topo["topology"]["cloud_chamber_ii_agy"]["hydrogen_fallback_allowed"] is False
+
+    budget = stack.silicon_pack_budget()
+    assert budget["budget"]["host_memory"]["mem_total_mib"] > 0
+    px = stack.pixel_companion_status()
+    assert px["pixel"]["carrier_esim_touched"] is False
+    assert px["pixel"]["esim_writes_forbidden"] is True
