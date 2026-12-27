@@ -6,6 +6,7 @@ import argparse
 import dataclasses
 import inspect
 import json
+import pathlib
 import sys
 from typing import Any
 
@@ -32,6 +33,14 @@ from zoe_frontier_os.desktop.web_server import (
     serve,
     validate_loopback_host,
 )
+from zoe_frontier_os.studio.cb80_bcd import CB80Error, CB80Real
+from zoe_frontier_os.studio.cb80_codegen import (
+    emit_cb86_exe,
+    emit_cbasic_int,
+    emit_dri_rel,
+    link_lk80,
+)
+from zoe_frontier_os.studio.cb80_compiler import CB80Compiler, CB80_SAMPLES, run_cb80_source
 from zoe_frontier_os.teamwork.engine import TeamworkEngine, VALID_MODES
 from zoe_frontier_os.teamwork.seats import SeatRegistry
 
@@ -283,6 +292,47 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_ws_bench.add_argument("--out", default=None, help="Optional JSON output file path")
     p_ws_bench.add_argument("--json", action="store_true")
+
+    # cb80 (Digital Research CB-80 / CB-86 / CBASIC compiler, codegen & GSX engine)
+    p_cb = sub.add_parser(
+        "cb80",
+        help="Run, compile, check, or decode Digital Research CB-80 / CB-86 / GSX programs",
+        **_parser_kwargs(),
+    )
+    cb_sub = p_cb.add_subparsers(dest="cb80_action")
+
+    p_cb_run = cb_sub.add_parser("run", help="Run a CB-80/GSX file or built-in sample", **_parser_kwargs())
+    p_cb_run.add_argument("source", help="Path to .BAS file or sample id (e.g., bcd_ledger, demograf_gsx)")
+    p_cb_run.add_argument("--mode", default="cb80", choices=["cb80", "cb86"])
+    p_cb_run.add_argument("--strict-u", action="store_true", help="Enable [U] strict undeclared-variable check")
+    p_cb_run.add_argument("--gsx-png", default=None, help="Write GSX VDI output PNG to path")
+    p_cb_run.add_argument("--gsx-gem", default=None, help="Write GSX VDI output .GEM metafile to path")
+    p_cb_run.add_argument("--json", action="store_true")
+
+    p_cb_cmp = cb_sub.add_parser("compile", help="Compile CB-80 source to .REL, .COM, .EXE, or .INT", **_parser_kwargs())
+    p_cb_cmp.add_argument("source", help="Path to .BAS file or built-in sample id")
+    p_cb_cmp.add_argument(
+        "--target",
+        default="cb80-com",
+        choices=["cb80-rel", "cb80-com", "cb86-exe", "cbasic-int"],
+    )
+    p_cb_cmp.add_argument("--gengraf", action="store_true", help="Inject GENGRAF BDOS 0x73 GSX stub (.COM)")
+    p_cb_cmp.add_argument("--interlist", action="store_true", help="Include [I] 8080/8086 assembly interlist")
+    p_cb_cmp.add_argument("--strict-u", action="store_true")
+    p_cb_cmp.add_argument("--out", default=None, help="Optional binary output file path")
+    p_cb_cmp.add_argument("--json", action="store_true")
+
+    p_cb_chk = cb_sub.add_parser("check", help="Static 0-token syntax and [U] declaration check", **_parser_kwargs())
+    p_cb_chk.add_argument("source", help="Path to .BAS file or built-in sample id")
+    p_cb_chk.add_argument("--strict-u", action="store_true")
+    p_cb_chk.add_argument("--json", action="store_true")
+
+    p_cb_bcd = cb_sub.add_parser("bcd", help="Encode decimal or decode 16-hex Figure 5-3 8-byte BCD", **_parser_kwargs())
+    p_cb_bcd.add_argument("value", help="Decimal string (e.g., 12.345) or 16-char hex (e.g., 4200000000503412)")
+    p_cb_bcd.add_argument("--json", action="store_true")
+
+    p_cb_smp = cb_sub.add_parser("samples", help="List built-in CB-80/GSX sample programs", **_parser_kwargs())
+    p_cb_smp.add_argument("--json", action="store_true")
 
     return parser
 
@@ -573,7 +623,122 @@ def main(argv: list[str] | None = None) -> int:
                 return int(exc.code) if isinstance(exc.code, int) else 0
             return 0
 
-    except (ValueError, KeyError, TypeError) as exc:
+        if args.command == "cb80":
+            def _load_cb80_src(spec: str) -> tuple[str, str]:
+                if spec in CB80_SAMPLES:
+                    return spec.upper(), CB80_SAMPLES[spec]["code"]
+                p = pathlib.Path(spec)
+                if p.exists() and p.is_file():
+                    return p.stem.upper(), p.read_text(encoding="utf-8")
+                raise ValueError(f"CB-80 source not found (not a sample id or file): {spec!r}")
+
+            if args.cb80_action == "samples":
+                out = {
+                    "ok": True,
+                    "samples": [
+                        {"id": k, "title": v["title"], "lines": len(v["code"].splitlines())}
+                        for k, v in CB80_SAMPLES.items()
+                    ],
+                    **EPISTEMIC_INVARIANTS,
+                }
+                if args.json:
+                    print(json.dumps(out, sort_keys=True, allow_nan=False))
+                else:
+                    for s in out["samples"]:
+                        print(f"{s['id']:20s} ({s['lines']:2d} lines)  {s['title']}")
+                return 0
+
+            if args.cb80_action == "bcd":
+                val_str = args.value.strip()
+                if len(val_str) == 16 and all(c in "0123456789abcdefABCDEF" for c in val_str):
+                    dec = CB80Real.from_bytes(bytes.fromhex(val_str))
+                    direction = "hex_to_decimal"
+                else:
+                    dec = CB80Real(val_str)
+                    direction = "decimal_to_hex"
+                raw = dec.to_bytes()
+                out = {
+                    "ok": True,
+                    "direction": direction,
+                    "decimal": dec.format_cb80(),
+                    "bcd_hex": raw.hex().upper(),
+                    "sign_negative": bool(raw[0] & 0x80),
+                    "exponent_byte_hex": f"0x{raw[0]:02X}",
+                    "unbiased_exponent": (raw[0] & 0x7F) - 0x40 if (raw[0] & 0x7F) else 0,
+                    **EPISTEMIC_INVARIANTS,
+                }
+                if args.json:
+                    print(json.dumps(out, sort_keys=True, allow_nan=False))
+                else:
+                    print(f"{out['decimal']}  <->  {out['bcd_hex']} (exp_byte={out['exponent_byte_hex']})")
+                return 0
+
+            if args.cb80_action == "check":
+                mname, src = _load_cb80_src(args.source)
+                toggles = ("N", "U") if args.strict_u else ("N",)
+                mod = CB80Compiler(toggles=toggles).compile(src, name=mname)
+                out = {"ok": True, "module": mod.summary(), **EPISTEMIC_INVARIANTS}
+                if args.json:
+                    print(json.dumps(out, sort_keys=True, allow_nan=False))
+                else:
+                    print(f"OK {mod.name}: {len(mod.logical_lines)} logical lines, gsx={mod.uses_gsx}")
+                return 0
+
+            if args.cb80_action == "run":
+                mname, src = _load_cb80_src(args.source)
+                toggles = ("N", "U") if args.strict_u else ("N",)
+                res, vm = run_cb80_source(src, name=mname, mode=args.mode, toggles=toggles)
+                if args.gsx_png:
+                    png = vm.gsx.to_png_bytes()
+                    pathlib.Path(args.gsx_png).write_bytes(png)
+                    res["gsx_png_path"] = args.gsx_png
+                    res["gsx_png_bytes"] = len(png)
+                if args.gsx_gem:
+                    gem = vm.gsx.to_gem_bytes()
+                    pathlib.Path(args.gsx_gem).write_bytes(gem)
+                    res["gsx_gem_path"] = args.gsx_gem
+                    res["gsx_gem_bytes"] = len(gem)
+                out = {**res, **EPISTEMIC_INVARIANTS}
+                if args.json:
+                    print(json.dumps(out, sort_keys=True, allow_nan=False))
+                else:
+                    print(res["output"])
+                return 0
+
+            if args.cb80_action == "compile":
+                mname, src = _load_cb80_src(args.source)
+                toggles = ("N", "U") if args.strict_u else ("N",)
+                mod = CB80Compiler(toggles=toggles).compile(src, name=mname)
+                if args.target == "cb80-rel":
+                    art = emit_dri_rel(mod)
+                elif args.target == "cb80-com":
+                    art = next(iter(link_lk80(mod, gengraf=args.gengraf).values()))
+                elif args.target == "cb86-exe":
+                    art = next(iter(emit_cb86_exe(mod).values()))
+                else:
+                    art = emit_cbasic_int(mod)
+                if args.out:
+                    pathlib.Path(args.out).write_bytes(art.data)
+                out = {"ok": True, "artifact": art.to_dict(), **EPISTEMIC_INVARIANTS}
+                if args.out:
+                    out["out_path"] = args.out
+                if args.interlist:
+                    out["interlist"] = art.interlist
+                if args.json:
+                    print(json.dumps(out, sort_keys=True, allow_nan=False))
+                else:
+                    print(f"Compiled {art.filename} ({len(art.data)} B, sha384={art.sha384[:16]}...)")
+                    if args.interlist:
+                        print(art.interlist)
+                return 0
+
+            try:
+                parser.parse_args(["cb80", "--help"])
+            except SystemExit as exc:
+                return int(exc.code) if isinstance(exc.code, int) else 0
+            return 0
+
+    except (ValueError, KeyError, TypeError, CB80Error) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
 

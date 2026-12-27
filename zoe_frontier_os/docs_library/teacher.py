@@ -57,6 +57,14 @@ from zoe_frontier_os.science.petsc_core import (
     PETScSuite,
     PetscOptions,
 )
+from zoe_frontier_os.studio.cb80_bcd import CB80Real
+from zoe_frontier_os.studio.cb80_codegen import (
+    emit_cb86_exe,
+    emit_cbasic_int,
+    emit_dri_rel,
+    link_lk80,
+)
+from zoe_frontier_os.studio.cb80_compiler import CB80Compiler, CB80_SAMPLES, run_cb80_source
 from zoe_frontier_os.studio.drawing_studio import DrawingStudio
 from zoe_frontier_os.studio.flight_sim import FlightSim
 from zoe_frontier_os.studio.kaleidoscope import KaleidoscopeEngine
@@ -1038,6 +1046,56 @@ class DocsTeacher:
             return (
                 f"Computed lineage path ({len(path)} node(s)) across {len(tl)} timeline nodes",
                 {"path": path, "timeline_len": len(tl)},
+            )
+
+        if action == "cb80_bcd_ledger":
+            res, _vm = run_cb80_source(CB80_SAMPLES["bcd_ledger"]["code"], name="LEDGER")
+            r12 = CB80Real("12.345")
+            return (
+                f"Executed CB-80 BCD ledger ({res['steps_used']} steps); 12.345 -> {r12.to_hex()}",
+                {
+                    "steps_used": res["steps_used"],
+                    "bcd_hex_12_345": r12.to_hex(),
+                    "lines": res["lines"],
+                },
+            )
+
+        if action == "cb80_codegen_roundtrip":
+            mod = CB80Compiler().compile(CB80_SAMPLES["kvm_8086_bcd_probe"]["code"], name="PROBE")
+            rel = emit_dri_rel(mod)
+            com = next(iter(link_lk80(mod, gengraf=True).values()))
+            exe = next(iter(emit_cb86_exe(mod).values()))
+            int_art = emit_cbasic_int(mod)
+            return (
+                f"Emitted {rel.filename} ({len(rel.data)}B), {com.filename} ({len(com.data)}B), {exe.filename} ({len(exe.data)}B), {int_art.filename} ({len(int_art.data)}B)",
+                {
+                    "rel_bytes": len(rel.data),
+                    "com_bytes": len(com.data),
+                    "exe_bytes": len(exe.data),
+                    "int_bytes": len(int_art.data),
+                    "exe_sha384": exe.sha384[:32],
+                },
+            )
+
+        if action == "cb80_gsx_render":
+            res, vm = run_cb80_source(CB80_SAMPLES["demograf_gsx"]["code"], name="DEMOGRAF")
+            png = vm.gsx.to_png_bytes()
+            return (
+                f"Rendered CB-80 GSX scene ({len(png)}B PNG, {res['gsx']['ops_count']} ops)",
+                {
+                    "png_bytes": len(png),
+                    "gsx_ops": res["gsx"]["ops_count"],
+                    "distinct_ops": res["gsx"]["distinct_ops"],
+                },
+            )
+
+        if action == "cb80_gsx_metafile":
+            _res, vm = run_cb80_source(CB80_SAMPLES["demograf_gsx"]["code"], name="DEMOGRAF")
+            gem = vm.gsx.to_gem_bytes()
+            recs = decode_gem_metafile(gem)
+            return (
+                f"Exported GSX scene to {len(gem)}B .GEM metafile ({len(recs['records'])} records)",
+                {"gem_bytes": len(gem), "gem_records": len(recs["records"])},
             )
 
         raise ValueError(f"Unsupported tutorial action: {action!r}")

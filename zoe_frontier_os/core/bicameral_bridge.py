@@ -273,3 +273,17 @@ class FrontierBicameralStack:
             "host_boot_unchanged": boot_chk["unchanged"],
             "constitutional": constitutional_metadata(),
         }
+
+    def verify_cb80_transfer_contract(self, *, with_c99: bool = True, with_kvm: bool = False) -> dict[str, Any]:
+        """Run Digital Research CB-80 EBNF, C99 BCD/bit-15 lockstep, overlay & BDOS lock verification."""
+        for cand in _candidate_gem_src_paths():
+            if cand.is_dir() and str(cand) not in sys.path:
+                sys.path.insert(0, str(cand))
+        from caustic.cb80_transfer import run_cb80_full_audit
+
+        audit = run_cb80_full_audit(with_c99=with_c99, with_kvm=with_kvm)
+        return {
+            "contract": BRIDGE_CONTRACT,
+            "cb80_audit": audit,
+            "constitutional": constitutional_metadata(),
+        }

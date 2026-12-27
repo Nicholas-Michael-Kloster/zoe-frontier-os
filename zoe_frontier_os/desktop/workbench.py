@@ -97,6 +97,17 @@ STUDIO_ATTRIBUTIONS: dict[str, dict[str, Any]] = {
             "machines. Original implementation for Zoe Frontier OS."
         ),
     },
+    "cb80": {
+        "tool": "Digital Research CB-80 / CB-86 & GSX Graphics",
+        "creators": "Gordon Eubanks (Compiler Systems) & Digital Research",
+        "work": "CBASIC Compiler (CB-80 / CB-86) & GSX Graphics Extension",
+        "year": 1982,
+        "note": (
+            "Clean-room pure-stdlib implementation honoring Digital Research's 1981-1983 CB-80/CB-86 "
+            "14-digit packed BCD compiler, bit-15 string ownership, LK-80/LINK86 overlays, multi-user "
+            "LOCK/UNLOCK I/O, and 24-construct GSX device-independent graphics."
+        ),
+    },
     "sid_music_maker": {
         "tool": "Multi-Track MOS 6581 SID Composer",
         "creators": "Bob Yannes, Rob Hubbard & Martin Galway",
@@ -294,6 +305,7 @@ class WorkbenchSession:
             VALID_FILTER_MODES,
             VALID_WAVEFORMS,
         )
+        from zoe_frontier_os.studio.cb80_compiler import CB80_SAMPLES
         from zoe_frontier_os.studio.retro_langs import BASIC_SAMPLES, FORTH_SAMPLES
         from zoe_frontier_os.studio.turtle_graphics import TURTLE_LESSONS
 
@@ -351,6 +363,10 @@ class WorkbenchSession:
                 {"id": k, "title": v["title"], "code": v["code"]}
                 for k, v in FORTH_SAMPLES.items()
             ],
+            "cb80_samples": [
+                {"id": k, "title": v["title"], "code": v["code"]}
+                for k, v in CB80_SAMPLES.items()
+            ],
             "sid_multitrack_presets": MultiTrackSIDComposer.list_presets(),
             "sid_waveforms": list(VALID_WAVEFORMS),
             "sid_filter_modes": list(VALID_FILTER_MODES),
@@ -400,6 +416,10 @@ class WorkbenchSession:
             return self._basic_run(params)
         if t == "forth_run":
             return self._forth_run(params)
+        if t == "cb80_run":
+            return self._cb80_run(params)
+        if t == "cb80_compile":
+            return self._cb80_compile(params)
         if t == "sid_multitrack":
             return self._sid_multitrack(params)
         if t == "workstation_profile":
@@ -1531,6 +1551,82 @@ class WorkbenchSession:
             **EPISTEMIC_INVARIANTS,
         }
 
+    def _cb80_run(self, params: dict[str, Any]) -> dict[str, Any]:
+        from zoe_frontier_os.studio.cb80_bcd import CB80Error
+        from zoe_frontier_os.studio.cb80_compiler import CB80_SAMPLES, run_cb80_source
+
+        sample_id = str(params.get("sample_id") or "").strip()
+        mode = str(params.get("mode") or "cb80").strip().lower()
+        if mode not in ("cb80", "cb86"):
+            raise ValueError(f"Unsupported CB-80 mode: {mode!r}")
+        if sample_id and "program" not in params and "source" not in params:
+            if sample_id not in CB80_SAMPLES:
+                raise KeyError(f"Unknown CB-80 sample: {sample_id!r}")
+            source = CB80_SAMPLES[sample_id]["code"]
+            name = sample_id.upper()
+        else:
+            source = str(params.get("program", params.get("source", CB80_SAMPLES["bcd_ledger"]["code"])))
+            name = str(params.get("name") or "MAIN").upper()
+        strict_u = bool(params.get("strict_u", False))
+        toggles = ("N", "U") if strict_u else ("N",)
+        try:
+            res, vm = run_cb80_source(source, name=name, mode=mode, toggles=toggles)
+            out: dict[str, Any] = {**res, **EPISTEMIC_INVARIANTS}
+            if res["gsx"]["ops_count"] > 0:
+                out["png_data_uri"] = _b64_png(vm.gsx.ws)
+                gem_blob = vm.gsx.to_gem_bytes()
+                out["gem_b64"] = _b64_raw(gem_blob)
+                out["gem_bytes"] = len(gem_blob)
+            return out
+        except CB80Error as exc:
+            return {
+                "ok": False,
+                "error": str(exc),
+                "error_code": exc.code,
+                "error_line": exc.line_num,
+                "output": "",
+                **EPISTEMIC_INVARIANTS,
+            }
+
+    def _cb80_compile(self, params: dict[str, Any]) -> dict[str, Any]:
+        from zoe_frontier_os.studio.cb80_codegen import (
+            emit_cb86_exe,
+            emit_cbasic_int,
+            emit_dri_rel,
+            link_lk80,
+        )
+        from zoe_frontier_os.studio.cb80_compiler import CB80Compiler, CB80_SAMPLES
+
+        sample_id = str(params.get("sample_id") or "").strip()
+        target = str(params.get("target") or "cb80-com").strip().lower()
+        gengraf = bool(params.get("gengraf", False))
+        if sample_id and "program" not in params and "source" not in params:
+            if sample_id not in CB80_SAMPLES:
+                raise KeyError(f"Unknown CB-80 sample: {sample_id!r}")
+            source = CB80_SAMPLES[sample_id]["code"]
+            name = sample_id.upper()
+        else:
+            source = str(params.get("program", params.get("source", CB80_SAMPLES["kvm_8086_bcd_probe"]["code"])))
+            name = str(params.get("name") or "MAIN").upper()
+        mod = CB80Compiler().compile(source, name=name)
+        if target == "cb80-rel":
+            art = emit_dri_rel(mod)
+        elif target == "cb80-com":
+            art = next(iter(link_lk80(mod, gengraf=gengraf).values()))
+        elif target == "cb86-exe":
+            art = next(iter(emit_cb86_exe(mod).values()))
+        elif target == "cbasic-int":
+            art = emit_cbasic_int(mod)
+        else:
+            raise ValueError(f"Unsupported CB-80 compile target: {target!r}")
+        return {
+            "ok": True,
+            "artifact": art.to_dict(),
+            "interlist": art.interlist,
+            "binary_b64": _b64_raw(art.data),
+            **EPISTEMIC_INVARIANTS,
+        }
+
     def _sid_multitrack(self, params: dict[str, Any]) -> dict[str, Any]:
         from zoe_frontier_os.studio.music_maker import MultiTrackSIDComposer
 
@@ -2591,6 +2687,34 @@ STAR 90</textarea>
       <pre id="forthOut" style="margin-top:8px;">Ready.</pre>
     </section>
   </div>
+  <section class="panel" style="margin-top:12px;">
+    <h2>Digital Research CB-80 / CB-86 Compiler &amp; GSX Graphics (14-Digit BCD · Pure Stdlib)</h2>
+    <div class="row3">
+      <div>
+        <label>CB-80 Sample</label>
+        <select id="cb80Sample"></select>
+      </div>
+      <div>
+        <label>Target / Overlay Mode</label>
+        <select id="cb80Target">
+          <option value="cb80-com">CB-80 LK-80 .COM (+GENGRAF)</option>
+          <option value="cb80-rel">CB-80 .REL Bitstream</option>
+          <option value="cb86-exe">CB-86 Small-Model MZ .EXE</option>
+          <option value="cbasic-int">CBASIC v2 .INT P-Code</option>
+        </select>
+      </div>
+      <div class="row" style="align-items:flex-end;margin-top:14px;">
+        <button class="violet" onclick="loadCb80Sample(true)">Load &amp; Run</button>
+        <button class="mint" onclick="runCb80Program()">RUN CB-80</button>
+        <button class="cyan" onclick="compileCb80Program()">Compile [I]</button>
+      </div>
+    </div>
+    <textarea id="cb80Code" rows="6">REM CB-80 14-Digit BCD Check
+PRINT "0.1 + 0.2 = "; 0.1 + 0.2
+END</textarea>
+    <img id="cb80Img" class="vdi-frame" style="display:none;margin-top:8px;max-width:480px;" alt="CB-80 GSX VDI Output"/>
+    <pre id="cb80Out" style="margin-top:8px;">Ready. Select bcd_ledger, multi_user_lock, overlay_chain, or demograf_gsx.</pre>
+  </section>
 </div>
 
 <!-- ==================== TAB 12: MULTI-TRACK SID COMPOSER ==================== -->
@@ -3469,6 +3593,45 @@ async function loadForthSample(runNow) {{
   if (runNow) forthApplyResponse(await wb('forth_run', {{action:'sample', sample_id: sid}}));
 }}
 
+function cb80ApplyResponse(d) {{
+  if (!d) return;
+  const img = document.getElementById('cb80Img');
+  if (d.png_data_uri) {{
+    img.src = d.png_data_uri;
+    img.style.display = 'block';
+  }} else {{
+    img.style.display = 'none';
+  }}
+  if (d.ok === false) {{
+    document.getElementById('cb80Out').textContent = `CB-80 Error: ${{d.error}}`;
+  }} else if (d.artifact) {{
+    document.getElementById('cb80Out').textContent =
+      `${{d.artifact.filename}} (${{d.artifact.bytes}} B, sha384=${{d.artifact.sha384.slice(0,16)}}...)\\n` +
+      (d.interlist || '');
+  }} else {{
+    document.getElementById('cb80Out').textContent =
+      (d.output || '') + `\\n[steps=${{d.steps_used || 0}}, gsx_ops=${{(d.gsx && d.gsx.ops_count) || 0}}]`;
+  }}
+}}
+async function runCb80Program() {{
+  cb80ApplyResponse(await wb('cb80_run', {{program: document.getElementById('cb80Code').value}}));
+}}
+async function compileCb80Program() {{
+  const tgt = document.getElementById('cb80Target').value;
+  cb80ApplyResponse(await wb('cb80_compile', {{
+    program: document.getElementById('cb80Code').value,
+    target: tgt,
+    gengraf: tgt === 'cb80-com'
+  }}));
+}}
+async function loadCb80Sample(runNow) {{
+  const sid = document.getElementById('cb80Sample').value;
+  const list = (catalogCache && catalogCache.cb80_samples) || [];
+  const found = list.find(s => s.id === sid);
+  if (found) document.getElementById('cb80Code').value = found.code;
+  if (runNow) cb80ApplyResponse(await wb('cb80_run', {{sample_id: sid}}));
+}}
+
 function renderSidMtGrid() {{
   const box = document.getElementById('sidMtGrid');
   if (!box || !sidMtProject) return;
@@ -3623,6 +3786,10 @@ async function bootCatalog() {{
   }}
   if (Array.isArray(catalogCache.forth_samples)) {{
     document.getElementById('forthSample').innerHTML = catalogCache.forth_samples
+      .map(s => `<option value="${{escapeHtml(s.id)}}">${{escapeHtml(s.title)}}</option>`).join('');
+  }}
+  if (Array.isArray(catalogCache.cb80_samples)) {{
+    document.getElementById('cb80Sample').innerHTML = catalogCache.cb80_samples
       .map(s => `<option value="${{escapeHtml(s.id)}}">${{escapeHtml(s.title)}}</option>`).join('');
   }}
   if (Array.isArray(catalogCache.sid_multitrack_presets)) {{

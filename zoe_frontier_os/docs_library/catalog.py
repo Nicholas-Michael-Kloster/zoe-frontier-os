@@ -1407,6 +1407,138 @@ _EMBEDDED_CATALOG: tuple[DocEntry, ...] = (
             ),
         ),
     ),
+    # ------------------------------------------------------------------
+    # Digital Research CB-80 / CB-86 Compiler, ABI & GSX Graphics
+    # ------------------------------------------------------------------
+    _entry(
+        entry_id="cb80_compiler_abi",
+        title="Digital Research CB-80 / CB-86 Compiler, BCD & Overlay ABI",
+        category="GEM & Digital Research",
+        domain="domain_1_gem_dri",
+        summary=(
+            "CBASIC v2 -> CB-80 -> CB-86 compiler lineage, exact 14-digit 8-byte packed BCD "
+            "reals (Fig 5-3), 2-byte big-endian bit-15 string ownership (Fig 5-5), ?GETS/?RELS "
+            "DSA heap, LK-80/LINK86 overlays, and MP/M-80 multi-user LOCK/UNLOCK I/O."
+        ),
+        body=(
+            "Digital Research CB-80 (1982) and CB-86 (1983) compiled Gordon Eubanks's commercial "
+            "CBASIC language to native 8080/Z80 (.REL -> LK-80 -> .COM/.OVL) and 8086 Intel Small "
+            "Model (.OBJ -> LINK86 -> .EXE/.OVR) executables.\n"
+            "1. Exact Binary Data Representation (CB86 Sec. 5.3):\n"
+            "   - Real numbers occupy 8 bytes: byte 0 holds sign bit 7 and a 0x40-biased decimal "
+            "exponent (0x42 = 10^2); bytes 1..7 hold 14 packed BCD digits with MSD in byte 7 "
+            "and decimal point immediately left of MSD (exact 0.1 + 0.2 == 0.3).\n"
+            "   - Integers are 16-bit little-endian two's complement (-32768..+32767).\n"
+            "   - Strings use a 2-byte big-endian length header (<= 32,762 bytes) whose bit 15 "
+            "encodes dynamic ownership (1 = owned/releasable via ?RELS, 0 = borrowed/immutable).\n"
+            "2. Overlays, Locking & Runtime Symbols:\n"
+            "   - CB-80 preserves COMMON and dynamic arrays across .OVL and root .COM CHAIN calls; "
+            "CB-86 preserves COMMON across .OVR overlays but resets COMMON on root re-entry.\n"
+            "   - Multi-user OPEN/CREATE LOCKED/UNLOCKED/READONLY, LOCK #, UNLOCK #, RECL, BUFF, "
+            "and IF END # bridge onto AccessManagerISAM.\n"
+            "   - Runtime symbols use '?' prefixes (?GETS, ?RELS, ?MFRE, ?IFRE, ?IMUL, ?IDIV).\n"
+            "3. Live OS Symbols: CB80Compiler, CB80VirtualMachine, CB80Real, CB80DynamicHeap, "
+            "emit_dri_rel, link_lk80, emit_cb86_exe, emit_cbasic_int."
+        ),
+        keywords=(
+            "cb80",
+            "cb86",
+            "cbasic",
+            "bcd",
+            "lk80",
+            "link86",
+            "overlay",
+            "common",
+            "chain",
+            "lock",
+            "bit15",
+            "gets",
+            "rels",
+        ),
+        sisters=("gemma", "sage", "tosi", "mono"),
+        related_modules=(
+            "zoe_frontier_os.studio.cb80_bcd",
+            "zoe_frontier_os.studio.cb80_compiler",
+            "zoe_frontier_os.studio.cb80_codegen",
+        ),
+        tutorial_steps=(
+            _step(
+                0,
+                "Execute 14-Digit Packed BCD Ledger & Verify Fig 5-3 Bytes",
+                "Run CB80_SAMPLES['bcd_ledger'] and verify exact 8-byte Figure 5-3 BCD encoding for 12.345 (4200000000503412).",
+                "cb80_bcd_ledger",
+                "Exact BCD ledger output and 8-byte Figure 5-3 roundtrip",
+            ),
+            _step(
+                1,
+                "Compile CB-80 .REL/.COM (+GENGRAF) & CB-86 MZ .EXE",
+                "Compile kvm_8086_bcd_probe to authentic .REL, LK-80 .COM, CB-86 MZ .EXE, and CBASIC .INT binaries.",
+                "cb80_codegen_roundtrip",
+                "Verified multi-target binary sizes and SHA-384 receipts",
+            ),
+        ),
+    ),
+    _entry(
+        entry_id="cb80_gsx_graphics",
+        title="CBASIC Compiler GSX / GSX-86 Graphics Extensions",
+        category="GEM & Digital Research",
+        domain="domain_1_gem_dri",
+        summary=(
+            "All 24 device-independent GSX graphics statements and functions from the May 1983 "
+            "CBASIC Compiler Graphics Guide bridged onto GEM VDIWorkstation and GDOS ASSIGN.SYS."
+        ),
+        body=(
+            "Digital Research's CBASIC Compiler Graphics Guide (May 1983) layered 24 device-independent "
+            "graphics statements over GSX / GSX-86 (direct ancestor of GEM VDI):\n"
+            "1. Five Canonical Statement Groups (Table 1-1):\n"
+            "   - OUTPUT: PLOT, MAT PLOT, MAT FILL, MAT MARKER, GRAPHIC PRINT.\n"
+            "   - FORMAT: COLOR, COLOR COUNT, LINE STYLE, STYLE COUNT, MARKER TYPE, MARKER HEIGHT, "
+            "CHARACTER HEIGHT, TEXT ANGLE, JUSTIFY.\n"
+            "   - VIEWING AREA: DEVICE, BOUNDS, VIEWPORT, WINDOW (lower-left NDC [0.0, 1.0]^2).\n"
+            "   - INPUT: GRAPHIC INPUT.\n"
+            "   - CONTROL: GRAPHIC OPEN, GRAPHIC CLOSE, CLEAR, CLIP, BEAM, POSITION.\n"
+            "2. Runtime & VDI Bridge:\n"
+            "   - Source programs include %INCLUDE GRAPHCOM.BAS; CB-80 links GENGRAF (BDOS 0x73) "
+            "while CB-86 calls resident GRAPHICS.CMD (INT 0xEF) configured via ASSIGN.SYS.\n"
+            "   - CB80GSXEngine transforms world WINDOW -> NDC VIEWPORT/BOUNDS with Liang-Barsky "
+            "clipping directly onto VDIWorkstation with native PNG, .GEM, and .IMG export.\n"
+            "3. Live OS Symbols: CB80GSXEngine, GSX_CONSTRUCT_CATALOG, GSX_GRAPHCOM_CONSTANTS."
+        ),
+        keywords=(
+            "gsx",
+            "gengraf",
+            "graphcom",
+            "demograf",
+            "assign.sys",
+            "cb80",
+            "vdi",
+            "viewport",
+            "window",
+            "mat plot",
+            "mat fill",
+        ),
+        sisters=("gemma", "tosi", "tetra"),
+        related_modules=(
+            "zoe_frontier_os.studio.cb80_gsx",
+            "zoe_frontier_os.core.vdi",
+        ),
+        tutorial_steps=(
+            _step(
+                0,
+                "Run DEMOGRAF-Class GSX Program & Export VDI PNG",
+                "Execute CB80_SAMPLES['demograf_gsx'] through CB80GSXEngine -> VDIWorkstation and validate PNG output.",
+                "cb80_gsx_render",
+                "Valid PNG image and GSX operation telemetry",
+            ),
+            _step(
+                1,
+                "Export GSX Scene to Binary .GEM Metafile & Roundtrip",
+                "Export the rendered GSX workstation to binary .GEM metafile bytes and decode via decode_gem_metafile().",
+                "cb80_gsx_metafile",
+                "Roundtripped .GEM metafile record count and bytes",
+            ),
+        ),
+    ),
 )
 
 
