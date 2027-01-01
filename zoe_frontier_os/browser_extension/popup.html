@@ -54,6 +54,45 @@
     button.xray-btn:hover {
       background: #1c3a52;
     }
+    .gem-section {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid #3c1828;
+    }
+    .gem-head {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      color: #93c5fd;
+      margin-bottom: 6px;
+    }
+    button.gem-btn {
+      margin-top: 6px;
+      min-height: 32px;
+      padding: 6px 10px;
+      font-size: 12px;
+      background: #111827;
+      border: 1px solid #3b82f6;
+      color: #dbeafe;
+    }
+    button.gem-btn:hover {
+      background: #1d2d4e;
+    }
+    button.gem-btn-pink {
+      border-color: #f43f85;
+      color: #ffe4ef;
+      background: #28101e;
+    }
+    button.gem-btn-pink:hover {
+      background: #3d182e;
+    }
+    .gem-msg {
+      margin-top: 6px;
+      font-size: 11px;
+      color: #cbd5e1;
+      min-height: 15px;
+    }
     .meta {
       margin-top: 10px;
       font-size: 11px;
@@ -67,6 +106,13 @@
   <div id="statusBox" class="status">Checking loopback relay...</div>
   <button id="toggleBtn" type="button">Pause Zoe (Emergency Stop)</button>
   <button id="openXrayBtn" class="xray-btn" type="button">Open Live Brain X-Ray (:8080/xray)</button>
+  <div class="gem-section">
+    <div class="gem-head">GEM Burp Workbench</div>
+    <button id="gemCaptureBtn" class="gem-btn" type="button">Capture Tab -&gt; GEM</button>
+    <button id="gemTaintBtn" class="gem-btn gem-btn-pink" type="button">Hidden-DOM Taint Scan</button>
+    <button id="gemRepeaterBtn" class="gem-btn" type="button">Send Selection -&gt; GEM Repeater</button>
+    <div id="gemFeedback" class="gem-msg"></div>
+  </div>
   <div class="meta">
     Loopback only (127.0.0.1:8781)<br />
     Zero Playwright · Zero Cloud Tokens<br />

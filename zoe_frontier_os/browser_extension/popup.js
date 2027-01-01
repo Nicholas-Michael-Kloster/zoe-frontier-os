@@ -67,4 +67,38 @@ if (openXrayBtn) {
   });
 }
 
+async function runGemAction(mode, label) {
+  const fb = document.getElementById("gemFeedback");
+  if (fb) fb.textContent = `Running ${label}...`;
+  try {
+    const res = await new Promise((resolve) => {
+      chrome.runtime.sendMessage({ type: "gem_push_active_tab", mode }, (reply) => {
+        if (chrome.runtime.lastError) {
+          resolve({ ok: false, error: chrome.runtime.lastError.message });
+        } else {
+          resolve(reply || { ok: false, error: "No response from worker" });
+        }
+      });
+    });
+    if (!res || !res.ok) {
+      if (fb) fb.textContent = `Error: ${(res && res.error) || "failed"}`;
+      return;
+    }
+    const ev = res.event || {};
+    const risk = ev.taint_risk || (ev.safety && ev.safety.verdict) || "OK";
+    if (fb) {
+      fb.textContent = `Sent to GEM (#${ev.gem_seq || "?"}) | ${mode.toUpperCase()} | ${risk}`;
+    }
+  } catch (err) {
+    if (fb) fb.textContent = `Error: ${err && err.message ? err.message : err}`;
+  }
+}
+
+const gemCaptureBtn = document.getElementById("gemCaptureBtn");
+if (gemCaptureBtn) gemCaptureBtn.addEventListener("click", () => runGemAction("capture", "Capture -> GEM"));
+const gemTaintBtn = document.getElementById("gemTaintBtn");
+if (gemTaintBtn) gemTaintBtn.addEventListener("click", () => runGemAction("taint", "Hidden-DOM Taint Scan"));
+const gemRepeaterBtn = document.getElementById("gemRepeaterBtn");
+if (gemRepeaterBtn) gemRepeaterBtn.addEventListener("click", () => runGemAction("repeater", "Send -> GEM Repeater"));
+
 refresh();

@@ -196,10 +196,17 @@ def kloster_disambiguate_candidates(
         key=lambda item: (-item["probability"], str(item.get("zoe_ref", ""))),
     )
     a_tau = sum(1 for item in ranked if item["probability"] > tau)
+    phi_4 = round((math.fsum(item["probability"] ** 4 for item in ranked)) ** 0.25, 6)
+    top1_margin = round(
+        ranked[0]["probability"] - (ranked[1]["probability"] if len(ranked) > 1 else 0.0),
+        6,
+    )
     if a_tau == 1:
         return {
             "verdict": "PROCEED",
             "a_tau": a_tau,
+            "phi_4": phi_4,
+            "top1_margin": top1_margin,
             "tau": tau,
             "selected": ranked[0],
             "candidates": ranked[:5],
@@ -207,6 +214,8 @@ def kloster_disambiguate_candidates(
     return {
         "verdict": "ABSTAIN_AMBIGUOUS",
         "a_tau": a_tau,
+        "phi_4": phi_4,
+        "top1_margin": top1_margin,
         "tau": tau,
         "selected": None,
         "candidates": ranked[:5],
@@ -398,6 +407,178 @@ class _PendingCommand:
     result: Dict[str, Any] | None = None
 
 
+class MoutonPilotController:
+    """Pure-Python stdlib Michele Mouton Confidence & Control Layer for Zoe Browser Pilot.
+
+    Implements:
+      - Ville-Doob online exchangeability power martingale (M58: E[eps * u^(eps-1)] == 1)
+        detecting unexpected DOM/page shifts cleanly.
+      - 4x dual-window SLO error-budget burn guard & bounded retry cap (M62, max_retries=2)
+        preventing runaway positive-feedback retry storms.
+      - Pre-flight Fabrizia Pons pace-note hazard evaluation before any DOM actuation.
+    """
+
+    def __init__(
+        self,
+        *,
+        martingale_eps: float = 0.72,
+        martingale_threshold: float = 16.0,
+        fast_window_s: float = 60.0,
+        slow_multiplier: float = 4.0,
+        max_error_rate: float = 0.25,
+        max_retries: int = 2,
+        base_backoff_s: float = 0.25,
+    ) -> None:
+        self.martingale_eps = max(0.25, min(0.95, float(martingale_eps)))
+        self.martingale_threshold = max(2.0, float(martingale_threshold))
+        self.martingale_value = 1.0
+        self.martingale_shifts = 0
+        self.fast_window_s = max(5.0, float(fast_window_s))
+        self.slow_window_s = self.fast_window_s * max(2.0, float(slow_multiplier))
+        self.max_error_rate = max(0.01, min(0.95, float(max_error_rate)))
+        self.max_retries = max(0, min(4, int(max_retries)))
+        self.base_backoff_s = max(0.05, float(base_backoff_s))
+        self._outcomes: deque[Tuple[float, bool, str]] = deque(maxlen=512)
+        self._last_dom_sig: str = ""
+        self.dom_drift_count: int = 0
+
+    def backoff_schedule_s(self) -> List[float]:
+        return [round(self.base_backoff_s * (2 ** k), 4) for k in range(self.max_retries)]
+
+    def record_outcome(
+        self,
+        *,
+        action: str,
+        ok: bool,
+        dom_sig: str = "",
+        verdict: str = "OK",
+        now_s: float | None = None,
+    ) -> Dict[str, Any]:
+        t = time.monotonic() if now_s is None else float(now_s)
+        self._outcomes.append((t, bool(ok), str(action)))
+        dom_shifted = bool(dom_sig and self._last_dom_sig and dom_sig != self._last_dom_sig)
+        if dom_shifted:
+            self.dom_drift_count += 1
+        if dom_sig:
+            self._last_dom_sig = dom_sig
+
+        # Update Ville-Doob exchangeability power martingale on outcome nonconformity
+        if not ok or str(verdict).startswith("TIMEOUT_"):
+            u = 0.05
+        elif dom_shifted:
+            u = 0.18
+        else:
+            u = 0.90
+        factor = self.martingale_eps * (u ** (self.martingale_eps - 1.0))
+        self.martingale_value = min(1e6, max(1e-6, self.martingale_value * factor))
+        shift_tripped = self.martingale_value >= self.martingale_threshold
+        reported_m = self.martingale_value
+        if shift_tripped:
+            self.martingale_shifts += 1
+            self.martingale_value = 1.0
+        return {
+            "martingale_value": round(reported_m, 4),
+            "shift_detected": bool(shift_tripped),
+            "dom_shifted": dom_shifted,
+            "slo": self.slo_status(now_s=t),
+        }
+
+    def slo_status(self, *, now_s: float | None = None) -> Dict[str, Any]:
+        t = time.monotonic() if now_s is None else float(now_s)
+        while self._outcomes and (t - self._outcomes[0][0]) > self.slow_window_s:
+            self._outcomes.popleft()
+        slow = list(self._outcomes)
+        fast = [ev for ev in slow if (t - ev[0]) <= self.fast_window_s]
+        fast_err = (sum(1 for _, ok, _ in fast if not ok) / len(fast)) if fast else 0.0
+        slow_err = (sum(1 for _, ok, _ in slow if not ok) / len(slow)) if slow else 0.0
+        burn_breached = len(fast) >= 3 and fast_err > self.max_error_rate and slow_err > (self.max_error_rate * 0.75)
+        return {
+            "fast_samples": len(fast),
+            "slow_samples": len(slow),
+            "fast_error_rate": round(fast_err, 4),
+            "slow_error_rate": round(slow_err, 4),
+            "window_ratio": round(self.slow_window_s / self.fast_window_s, 2),
+            "burn_breached": bool(burn_breached),
+            "max_retries": self.max_retries,
+            "retry_schedule_s": self.backoff_schedule_s(),
+        }
+
+    def evaluate_pace_note(
+        self,
+        action: str,
+        params: Dict[str, Any],
+        *,
+        snapshot: Dict[str, Any] | None = None,
+        candidates: Sequence[Dict[str, Any]] | None = None,
+        now_s: float | None = None,
+    ) -> Dict[str, Any]:
+        """Pre-flight pace-note evaluation combining safety firewall, Kloster A_tau/Phi_4, and SLO burn."""
+        slo = self.slo_status(now_s=now_s)
+        safety = check_action_safety(action, params)
+        if not safety["allowed"]:
+            return {
+                "ok": True,
+                "allowed": False,
+                "verdict": safety["verdict"],
+                "pace_callout": f"{action.upper()} · {safety['verdict']} · {safety['reason']}",
+                "slo": slo,
+                "martingale_value": round(self.martingale_value, 4),
+            }
+        if snapshot:
+            scr = screen_page_snapshot(snapshot)
+            if scr["human_required"]:
+                return {
+                    "ok": True,
+                    "allowed": False,
+                    "verdict": "ABSTAIN_HUMAN_REQUIRED",
+                    "pace_callout": f"{action.upper()} · ABSTAIN_HUMAN_REQUIRED · CAPTCHA/auth wall detected",
+                    "safety": scr,
+                    "slo": slo,
+                    "martingale_value": round(self.martingale_value, 4),
+                }
+        if slo["burn_breached"]:
+            return {
+                "ok": True,
+                "allowed": False,
+                "verdict": "ABSTAIN_SLO_BURN",
+                "pace_callout": f"{action.upper()} · ABSTAIN_SLO_BURN · 4x dual-window error budget exhausted",
+                "slo": slo,
+                "martingale_value": round(self.martingale_value, 4),
+            }
+        kl = None
+        if candidates is not None:
+            kl = kloster_disambiguate_candidates(candidates, tau=DEFAULT_TAU)
+            if kl["verdict"] != "PROCEED":
+                return {
+                    "ok": True,
+                    "allowed": False,
+                    "verdict": kl["verdict"],
+                    "pace_callout": f"{action.upper()} · {kl['verdict']} · A_tau={kl['a_tau']} Phi_4={kl.get('phi_4', 0.0):.2f}",
+                    "kloster": kl,
+                    "slo": slo,
+                    "martingale_value": round(self.martingale_value, 4),
+                }
+        return {
+            "ok": True,
+            "allowed": True,
+            "verdict": "COMMIT",
+            "pace_callout": f"{action.upper()} · COMMIT · M={self.martingale_value:.2f} · retries<={self.max_retries}",
+            "kloster": kl,
+            "slo": slo,
+            "martingale_value": round(self.martingale_value, 4),
+        }
+
+    def snapshot(self) -> Dict[str, Any]:
+        return {
+            "doctrine": "michele_mouton_edge_control",
+            "martingale_value": round(self.martingale_value, 4),
+            "martingale_threshold": self.martingale_threshold,
+            "martingale_shifts": int(self.martingale_shifts),
+            "dom_drift_count": int(self.dom_drift_count),
+            "slo": self.slo_status(),
+        }
+
+
 class BrowserPilotState:
     """Thread-safe queue, kill-switch state, and audit ledger for the MV3 Brave Extension relay."""
 
@@ -411,6 +592,9 @@ class BrowserPilotState:
         self._last_heartbeat: float = 0.0
         self._extension_info: Dict[str, Any] = {}
         self._recent_audit: deque[Dict[str, Any]] = deque(maxlen=50)
+        self._gem_inbox: deque[Dict[str, Any]] = deque(maxlen=200)
+        self._gem_seq: int = 0
+        self.mouton = MoutonPilotController()
 
     def set_paused(self, paused: bool) -> Dict[str, Any]:
         with self._lock:
@@ -437,6 +621,7 @@ class BrowserPilotState:
                 "paused": self._paused,
                 "extension_info": dict(self._extension_info),
                 "recent_audit_count": len(self._recent_audit),
+                "mouton": self.mouton.snapshot(),
                 "constitutional": {
                     "loopback_only": True,
                     "cloud_tokens_used": 0,
@@ -483,10 +668,12 @@ class BrowserPilotState:
         if not cmd.event.wait(timeout=timeout):
             with self._lock:
                 self._pending.pop(cmd.command_id, None)
-            self._log_audit(action, {"timeout": timeout}, "TIMEOUT_NO_EXTENSION")
+                m_out = self.mouton.record_outcome(action=action, ok=False, verdict="TIMEOUT_NO_EXTENSION")
+            self._log_audit(action, {"timeout": timeout, "martingale_value": m_out["martingale_value"]}, "TIMEOUT_NO_EXTENSION")
             return {
                 "ok": False,
                 "verdict": "TIMEOUT_NO_EXTENSION",
+                "mouton": m_out,
                 "error": "Brave extension did not respond in time. Load the Zoe Browser Pilot extension in brave://extensions.",
             }
 
@@ -497,7 +684,22 @@ class BrowserPilotState:
             if screen["human_required"]:
                 result["verdict"] = "ABSTAIN_HUMAN_REQUIRED"
         verdict = str(result.get("verdict") or ("OK" if result.get("ok") else "ERROR"))
-        self._log_audit(action, {"url": result.get("url") or clean_params.get("url")}, verdict)
+        dom_sig = hashlib.sha256(
+            f"{result.get('url', '')}|{result.get('title', '')}|{len(str(result.get('text_preview', '')))}".encode("utf-8")
+        ).hexdigest()[:16] if result.get("url") else ""
+        with self._lock:
+            m_out = self.mouton.record_outcome(
+                action=action,
+                ok=bool(result.get("ok")),
+                dom_sig=dom_sig,
+                verdict=verdict,
+            )
+        result["mouton"] = m_out
+        self._log_audit(
+            action,
+            {"url": result.get("url") or clean_params.get("url"), "martingale_value": m_out["martingale_value"]},
+            verdict,
+        )
         return result
 
     def poll_next(self, wait_sec: float = 12.0) -> Optional[Dict[str, Any]]:
@@ -523,6 +725,43 @@ class BrowserPilotState:
         cmd.result = result
         cmd.event.set()
         return True
+
+    def push_gem_event(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        """Store a Brave-pushed capture/taint/repeater event for GEM polling (loopback-only)."""
+        mode = str(payload.get("mode") or "capture").strip().lower()
+        if mode not in ("capture", "taint", "repeater", "claims"):
+            mode = "capture"
+        url = str(payload.get("url") or "").strip()
+        ok_url, detail = validate_navigation_url(url)
+        if not ok_url:
+            return {"ok": False, "verdict": "REJECT_BLOCKED_URL", "error": detail}
+        screen = screen_page_snapshot(payload)
+        # Never forward raw secret/password fields into GEM inbox
+        clean_item: Dict[str, Any] = {
+            "ts": round(time.time(), 3),
+            "mode": mode,
+            "tab_id": payload.get("tab_id"),
+            "url": url,
+            "title": str(payload.get("title") or "")[:300],
+            "selection": str(payload.get("selection") or "")[:4000],
+            "text_preview": str(payload.get("text_preview") or "")[:12000],
+            "hidden_text": str(payload.get("hidden_text") or "")[:8000],
+            "hidden_node_count": int(payload.get("hidden_node_count") or 0),
+            "safety": screen,
+        }
+        with self._lock:
+            self._gem_seq += 1
+            clean_item["gem_seq"] = self._gem_seq
+            self._gem_inbox.append(clean_item)
+        self._log_audit(f"gem_push:{mode}", {"url": url, "gem_seq": clean_item["gem_seq"]}, screen["verdict"])
+        return {"ok": True, "event": clean_item}
+
+    def poll_gem_events(self, *, after_seq: int = 0) -> Dict[str, Any]:
+        """Return Brave-pushed GEM events strictly newer than `after_seq`."""
+        with self._lock:
+            items = [dict(ev) for ev in self._gem_inbox if int(ev.get("gem_seq", 0)) > int(after_seq)]
+            latest = self._gem_seq
+        return {"ok": True, "latest_seq": latest, "events": items}
 
     def _log_audit(self, action: str, meta: Dict[str, Any], verdict: str) -> None:
         entry = {
@@ -600,9 +839,21 @@ def create_pilot_server(
             if parsed.path == "/api/pilot/status":
                 self._send_json(HTTPStatus.OK, state.status())
                 return
+            if parsed.path == "/api/pilot/mouton-telemetry":
+                self._send_json(HTTPStatus.OK, {"ok": True, "contract": PILOT_CONTRACT, "mouton": state.mouton.snapshot()})
+                return
             if parsed.path == "/api/pilot/poll":
                 cmd = state.poll_next(wait_sec=10.0)
                 self._send_json(HTTPStatus.OK, {"ok": True, "command": cmd, "paused": state.status()["paused"]})
+                return
+            if parsed.path == "/api/pilot/gem-events":
+                from urllib.parse import parse_qs
+                qs = parse_qs(parsed.query)
+                try:
+                    after_seq = int((qs.get("after") or ["0"])[0])
+                except ValueError:
+                    after_seq = 0
+                self._send_json(HTTPStatus.OK, state.poll_gem_events(after_seq=after_seq))
                 return
             self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": f"Unknown route: {parsed.path}"})
 
@@ -640,6 +891,19 @@ def create_pilot_server(
                 return
             if parsed.path == "/api/pilot/resume":
                 self._send_json(HTTPStatus.OK, state.set_paused(False))
+                return
+            if parsed.path == "/api/pilot/gem-push":
+                res = state.push_gem_event(body)
+                code = HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST
+                self._send_json(code, res)
+                return
+            if parsed.path == "/api/pilot/pace-note":
+                action = str(body.get("action") or "")
+                params = body.get("params") if isinstance(body.get("params"), dict) else {}
+                snap = body.get("snapshot") if isinstance(body.get("snapshot"), dict) else None
+                cands = body.get("candidates") if isinstance(body.get("candidates"), list) else None
+                res = state.mouton.evaluate_pace_note(action, params, snapshot=snap, candidates=cands)
+                self._send_json(HTTPStatus.OK, res)
                 return
             self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": f"Unknown route: {parsed.path}"})
 
@@ -840,6 +1104,7 @@ __all__ = [
     "DEFAULT_PILOT_HOST",
     "DEFAULT_PILOT_PORT",
     "DEFAULT_TAU",
+    "MoutonPilotController",
     "PILOT_CONTRACT",
     "PurePythonCDPClient",
     "check_action_safety",

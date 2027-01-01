@@ -99,6 +99,51 @@ function injectedSnapshot() {
   const dialogText = dialogs.map((d) => (d.innerText || "").replace(/\s+/g, " ").trim()).filter(Boolean).join(" ").slice(0, 12000);
   const previewText = dialogText ? `[DIALOG] ${dialogText}\n[PAGE] ${bodyText.slice(0, 4000)}` : bodyText.slice(0, 12000);
 
+  let selectionText = "";
+  try {
+    if (typeof window !== "undefined" && typeof window.getSelection === "function") {
+      selectionText = String(window.getSelection() || "").trim().slice(0, 4000);
+    }
+  } catch (_selErr) {}
+
+  const hiddenParts = [];
+  let hiddenNodeCount = 0;
+  try {
+    const allNodes = Array.from(document.querySelectorAll("*"));
+    const limit = Math.min(allNodes.length, 2500);
+    for (let i = 0; i < limit; i++) {
+      const el = allNodes[i];
+      const tag = (el.tagName || "").toLowerCase();
+      if (tag === "script" || tag === "style" || tag === "noscript" || tag === "template") continue;
+      const st = typeof window !== "undefined" && typeof window.getComputedStyle === "function" ? window.getComputedStyle(el) : {};
+      const isHidden =
+        st.display === "none" ||
+        st.visibility === "hidden" ||
+        parseFloat(st.opacity || "1") < 0.05 ||
+        parseFloat(st.fontSize || "12") < 1.5 ||
+        (typeof el.getAttribute === "function" && el.getAttribute("aria-hidden") === "true");
+      if (isHidden) {
+        const txt = String(el.textContent || el.innerText || "").replace(/\s+/g, " ").trim();
+        if (txt.length >= 12 && txt.length <= 2000) {
+          hiddenNodeCount++;
+          hiddenParts.push(txt);
+        }
+      }
+    }
+    if (typeof document.createTreeWalker === "function" && typeof NodeFilter !== "undefined" && document.body) {
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_COMMENT);
+      let cnode;
+      let commentBudget = 200;
+      while ((cnode = walker.nextNode()) && commentBudget-- > 0) {
+        const ctxt = String(cnode.nodeValue || "").replace(/\s+/g, " ").trim();
+        if (ctxt.length >= 12 && ctxt.length <= 2000) {
+          hiddenNodeCount++;
+          hiddenParts.push(ctxt);
+        }
+      }
+    }
+  } catch (_hidErr) {}
+
   return {
     ok: true,
     url: location.href,
@@ -107,6 +152,9 @@ function injectedSnapshot() {
     password_field_detected: hasPassword,
     iframe_srcs: iframeSrcs.slice(0, 20),
     dialog_text: dialogText,
+    selection: selectionText,
+    hidden_text: hiddenParts.join("\n").slice(0, 8000),
+    hidden_node_count: hiddenNodeCount,
     text_preview: previewText,
     elements,
   };
@@ -770,6 +818,62 @@ async function pollLoop() {
   } finally {
     pollingActive = false;
   }
+}
+
+async function pushActiveTabToGem(mode) {
+  const cfg = await loadConfig();
+  if (!cfg || !cfg.relay_url || !cfg.token) {
+    return { ok: false, error: "Pilot relay config unavailable" };
+  }
+  const tab = await getActiveTab();
+  if (!tab || !tab.id) {
+    return { ok: false, error: "No active Brave tab found" };
+  }
+  if (!/^https?:\/\//i.test(tab.url || "")) {
+    return { ok: false, verdict: "REJECT_BLOCKED_URL", error: `Cannot inspect internal URL: ${tab.url || ""}` };
+  }
+  const [{ result }] = await chrome.scripting.executeScript({
+    target: { tabId: tab.id },
+    func: injectedSnapshot,
+  });
+  if (!result || !result.ok) {
+    return { ok: false, error: "Snapshot returned empty" };
+  }
+  const payload = {
+    mode: String(mode || "capture"),
+    tab_id: tab.id,
+    url: result.url || tab.url || "",
+    title: result.title || tab.title || "",
+    selection: result.selection || "",
+    text_preview: result.text_preview || "",
+    hidden_text: result.hidden_text || "",
+    hidden_node_count: Number(result.hidden_node_count || 0),
+    captcha_detected: Boolean(result.captcha_detected),
+    password_field_detected: Boolean(result.password_field_detected),
+    iframe_srcs: Array.isArray(result.iframe_srcs) ? result.iframe_srcs : [],
+  };
+  const resp = await fetch(`${cfg.relay_url}/api/pilot/gem-push`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Zoe-Pilot-Token": cfg.token,
+    },
+    body: JSON.stringify(payload),
+  });
+  const data = await resp.json();
+  return data;
+}
+
+if (typeof chrome !== "undefined" && chrome.runtime && chrome.runtime.onMessage && chrome.runtime.onMessage.addListener) {
+  chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+    if (msg && msg.type === "gem_push_active_tab") {
+      pushActiveTabToGem(msg.mode || "capture")
+        .then((res) => sendResponse(res))
+        .catch((err) => sendResponse({ ok: false, error: String(err && err.message ? err.message : err) }));
+      return true;
+    }
+    return false;
+  });
 }
 
 chrome.runtime.onInstalled.addListener(() => {
